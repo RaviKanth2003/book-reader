@@ -1,0 +1,8 @@
+# Keep LF line endings in the repo and working copy, so agents, hooks and tools see the same bytes
+* text=auto eol=lf
+
+# Binary files: never touch line endings
+*.pdf binary
+*.png binary
+*.ico binary
+*.woff2 binary

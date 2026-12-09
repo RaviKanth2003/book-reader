@@ -1,0 +1,47 @@
+# Stack
+
+Moved out of CLAUDE.md on 2026-11-22 (every agent loads CLAUDE.md; this reference table
+is read only when a dependency is added or checked). `package.json` is the source of truth for
+versions.
+
+## Versions (recorded 2026-11-20)
+
+| Package | Version | Role |
+|---|---|---|
+| Node.js | 24.x (installed) | Runtime |
+| electron | 45.4.1 | Desktop shell |
+| electron-vite | 6.0.0 | Build tool |
+| vite | 8.3.8 | Bundler / dev server |
+| react | 19.3.1 | UI |
+| typescript | 6.0.3 | Types. Not 7.0.2: typescript-eslint 8.73.0 (latest) supports only `typescript <6.1.0` |
+| pdfjs-dist | 6.5.438 | PDF parsing and rendering |
+| tailwindcss | 4.3.5 | Styling |
+| @tailwindcss/vite | 4.3.5 | Tailwind's Vite plugin |
+| zustand | 5.1.0 | App state |
+| @fontsource-variable/nunito | 5.3.0 | UI font, bundled for offline use |
+| lucide-react | 1.70.0 | Icons (ISC), first used by F-002's page error placeholder. The newest release at least 2 weeks old when pinned (2026-11-06; 1.77.0 is from 2026-11-20) |
+| electron-log | 5.4.4 | Local log files (v0.1b) |
+| tesseract.js | 7.0.0 | OCR of scanned pages (F-019, Apache-2.0). devDependency: Vite bundles its API into the renderer and `vite-plugins/ocr-assets.ts` copies its `dist/worker.min.js` into `out/renderer/ocr/` |
+| tesseract.js-core | 7.0.0 | The OCR WebAssembly engine (F-019, Apache-2.0). devDependency: only the `relaxedsimd-lstm` and `simd-lstm` builds are copied into `out/renderer/ocr/` |
+| @tesseract.js-data/eng | 1.0.0 | English OCR data (F-019, MIT; data Apache-2.0). devDependency: only `4.0.0_best_int/eng.traineddata.gz` is copied into `out/renderer/ocr/` |
+| vitest | 5.1.1 | Unit tests |
+| @playwright/test | 1.65.1 | End-to-end tests (drives Electron) |
+| eslint | 10.15.0 | Linting |
+| @eslint/js | 10.0.1 | ESLint recommended rules |
+| typescript-eslint | 8.73.0 | ESLint for TypeScript |
+| eslint-plugin-react-hooks | 7.1.1 | ESLint rules for React hooks |
+| @types/node, @types/react, @types/react-dom | 24.19.2, 19.3.0, 19.3.0 | Type definitions |
+| electron-builder | 26.18.0 | `npm run package`: the unpacked `release\win-unpacked` folder (`dir` target) and its fuses, offline (F-018) |
+| rcedit | 5.0.2 | Tooling: stamps the icon and version info into `Book Reader.exe` in the after-pack hook with its bundled `rcedit-x64.exe`, no download (F-018). The newest release at least 2 weeks old when pinned (2025-11-24) |
+| @cantoo/pdf-lib | 2.11.1 | Tooling: builds the generated test PDFs, including AES-256 encryption (C-002) |
+| @cantoo/fontkit | 2.0.12 | Tooling: font subsetting for @cantoo/pdf-lib and `cjk.pdf` (C-002) |
+| @napi-rs/canvas | 1.1.0 | Tooling: canvas for PDF.js in Node: scan images, rotated reference images, fixture checks (C-002). Not 1.1.1: published 2026-11-12, under 2 weeks old when pinned; 1.1.0 (2026-10-30) satisfies pdfjs-dist's `^1.0.13` and gives byte-identical fixtures |
+| @fontsource/noto-sans-hebrew | 5.3.0 | Tooling: Hebrew font (OFL) for `rtl.pdf` (C-002) |
+| @fontsource/noto-sans-sc | 5.3.1 | Tooling: Chinese font (OFL) for `cjk.pdf` (C-002) |
+
+Left out on purpose (don't add them without revisiting the reason):
+- `eslint-plugin-react`: its latest (7.37.5) supports only ESLint 9, not ESLint 10. TypeScript
+  already checks JSX; `eslint-plugin-react-hooks` covers the hooks rules.
+- `@vitejs/plugin-react`: Vite builds the TSX without it. Its React Refresh preamble is an
+  inline script, which the dev CSP (`script-src 'self'`) blocks. Cost: no Fast Refresh; an edit
+  reloads the whole page in `npm run dev`.

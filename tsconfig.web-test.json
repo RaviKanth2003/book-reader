@@ -1,0 +1,10 @@
+{
+  // Renderer unit tests run in Node (Vitest): the renderer's settings plus Node types.
+  "extends": "./tsconfig.web.json",
+  "compilerOptions": {
+    "types": ["vite/client", "node"],
+    "outDir": "./node_modules/.tsc/web-test"
+  },
+  "include": ["src/renderer/src/**/*", "src/shared/**/*", "test-utils/**/*"],
+  "exclude": []
+}

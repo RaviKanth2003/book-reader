@@ -1,0 +1,167 @@
+---
+id: F-004
+title: Navigation
+release: v0.1a
+status: done
+depends_on: [F-003]
+---
+
+## User story
+As a reader, I want to turn pages with the keyboard, mouse or buttons, jump to any page by its
+printed label or number, and always see where I am, so that moving through a book is effortless
+in either reading direction.
+
+## Scope
+In:
+- Next and previous spread by keyboard, mouse wheel and on-screen buttons
+- First and last spread
+- Go to a page by printed label or number
+- A page indicator that always matches what is shown
+- The input map: the single source for keys and mouse (`CLAUDE.md` points here)
+Out (goes to docs/backlog.md):
+- Panning a zoomed page with the wheel or arrows (product spec F-004's zoomed-in behavior
+  arrives with F-006, which adds it to this map)
+- Saving the reading position between sessions (F-012)
+- Table of contents (F-013), search (F-014), bookmarks (backlog)
+
+## Input map
+
+| Input | Left-to-right book | Right-to-left book |
+|---|---|---|
+| `→` | Fits: next spread. Overflows sideways: scroll right 10% of the area width (nothing more at the edge) | Fits: previous spread. Overflows sideways: scroll right, same |
+| `←` | Fits: previous spread. Overflows sideways: scroll left 10% of the area width | Fits: next spread. Overflows sideways: scroll left, same |
+| `PageDown`, `Space` | Next spread (starts at its top and reading-start edge) | Next spread |
+| `PageUp`, `Shift+Space` | Previous spread | Previous spread |
+| `Home` / `End` | First / last spread | First / last spread |
+| `↑` / `↓` | Fits vertically: not used. Overflows vertically: scroll up / down 10% of the area height | Same |
+| Wheel `deltaY` | Fits: accumulated, next / previous spread when the total reaches 100. Overflows vertically: scroll by `deltaY`, never turns the spread | Same |
+| Wheel `deltaX`, `Shift` + wheel | Ignored when fitting; scrolls sideways when it overflows | Same |
+| `Ctrl` + wheel, pinch | Zoom one step per 100 of accumulated delta (`deltaY` < 0 → in); prevented in every state | Same |
+| `Ctrl+=`, `Ctrl++` / `Ctrl+-` / `Ctrl+0` | Zoom in / zoom out / fit spread (F-006) | Same |
+| Click on a link area | Follow the link (F-025); a click outside every link area does nothing | Same |
+| `Ctrl+,` | Open settings (F-022), any state, also in a text input | Same |
+| `Ctrl+G` | Open go-to-page | Open go-to-page |
+| `Escape` (in go-to-page) | Close go-to-page | Close go-to-page |
+| `Ctrl+O` | Open a book (F-001) | Open a book |
+| `Tab` / `Enter` / `Space` on a button | Focus / press that button only (other keys still work) | Same |
+| "Next spread" button | Right edge, arrow points right | Left edge, arrow points left |
+| "Previous spread" button | Left edge, arrow points left | Right edge, arrow points right |
+
+- **Highlight inputs (v0.2, same in both directions):** drag on a text or scanned page, `H`,
+  click on a highlight, `Delete`/`Backspace`, the `Escape` order, `Ctrl+A`, `Ctrl+C` and
+  `Ctrl+Shift+H` (highlights panel) are in `docs/releases/v0.2.md` "Input map additions" (F-008,
+  F-009, F-010). The side panel is not modal: it doesn't set `modalOpen`.
+- "Fits" = the shown spread is no larger than the reading area; "overflows" = it is wider or
+  taller (F-006 has the full rules). With no book open, loading, or while a dialog or panel is
+  open (`modalOpen`), page keys, the wheel and zoom keys do nothing; `Ctrl+,` still opens
+  settings, except while the link question is open (F-028 AC-5): then `Ctrl+,` and `Ctrl+O` are
+  blocked too. Accumulated wheel paging: `|deltaY|` adds up while the sign stays the same, the
+  spread turns at 100, the total restarts after 300 ms idle or on a sign change.
+- In single-page mode (F-003) a spread is one page.
+- The reading-direction toggle (F-003) has no shortcut.
+- A focused button keeps only `Space` and `Enter` for itself; every other key still goes to the
+  global handler. A focused text input (go-to-page) keeps typing keys, `Escape` and `Enter`;
+  `Ctrl+O` and `Ctrl+G` still work there. The reading-direction toggle (F-003) is two buttons, so
+  the same rule applies.
+- The arrows are 56 px round buttons centered in the 80 px strips beside the reading area
+  (F-003), so they never cover a page.
+- **Rate limit:** wheel events and held-down (`repeat`) key events share one limit of one spread
+  change per 200 ms. Separate key presses and button clicks are not limited. `deltaX` is ignored.
+- With no book open, or while a book is loading: navigation keys and the wheel do nothing,
+  `Ctrl+G` doesn't open go-to-page, and the arrows and indicator are hidden.
+
+## Acceptance criteria
+- AC-1: Given left-to-right `DeepWork.pdf` showing [2, 3], when I press `→`, `PageDown` or
+  `Space`, then [4, 5] is shown; when I then press `←`, `PageUp` or `Shift+Space`, then [2, 3] is
+  shown again.
+- AC-2: Given `rtl.pdf` with the toolbar's reading direction set to Right to left (the file's own
+  `/ViewerPreferences` is ignored in v0.1a) showing [2, 3], when I press `←`, then [4, 5] is
+  shown, and
+  `→` goes back; `PageDown` and `Space` move forward; the "Next spread" button is on the left edge
+  and "Previous spread" on the right.
+- AC-3: Given the first spread, when I go back by any input, then nothing changes and "Previous
+  spread" is disabled; given the last spread, going forward changes nothing and "Next spread" is
+  disabled; `Home` and `End` show the first and last spread; with no book open, the keys do
+  nothing and the arrows are hidden. In both directions.
+- AC-4: Given fit zoom, when a wheel event with `deltaY` 100 arrives, then the next spread is
+  shown; when 10 such events arrive within 150 ms, then exactly one spread change happens, and an
+  event 200 ms after the first moves one more; held-down `→` follows the same limit, while two
+  separate quick presses move two spreads.
+- AC-5: Given `DeepWork.pdf` (190 pages, no page labels), when I press `Ctrl+G` and enter "120",
+  then the spread containing page 120 is shown and go-to-page closes; when I enter "0", "191",
+  "abc" or "12.5", then the message "Enter a page from 1 to 190." appears, go-to-page stays open
+  and the view doesn't move; `Escape` closes it.
+- AC-6: Given `Effective Java (2017, Addison-Wesley).pdf` (413 pages, labels "Cover", "i" to "xx",
+  then "1" to "392"), when I enter "xii" or "XII", then page 13 is shown in spread [12, 13] and the
+  indicator reads exactly "xi–xii (12–13 of 413)"; when I enter "1", then the page labelled 1
+  (page 22) is shown and the indicator reads "1–2 (22–23 of 413)"; when I enter "zzz", then the
+  message is "Enter a printed page number or a page from 1 to 413.".
+- AC-7: Given any book, when the view changes by any route (key, wheel, button, go-to, resize into
+  single-page mode), then the indicator matches the pages shown; with `Tab` I can reach "Previous
+  spread" and "Next spread", and `Enter` or `Space` on a focused button moves exactly one spread;
+  when the focused button becomes disabled, focus moves to the other arrow.
+
+## Indicator format
+- With labels, when any label shown differs from its page number:
+  `<first label>–<last label> (<first>–<last> of <count>)`; for one page:
+  `<label> (<number> of <count>)`, e.g. "Cover (1 of 413)"
+- Otherwise: `<first>–<last> of <count>`; for one page: `<number> of <count>`
+- The separator is an en dash (U+2013)
+
+## Go-to rule
+1. Trim spaces.
+2. If the text equals a page label (ignoring case), go to the first page with that label.
+3. Otherwise, if it is a whole number from 1 to the page count, go to that page. A whole number
+   is digits `0`–`9` only; leading zeros are allowed (`012` is page 12); `+12`, `1e2` and `12.5`
+   are not whole numbers.
+4. Otherwise show: "Enter a page from 1 to <count>." for a book without labels, or "Enter a
+   printed page number or a page from 1 to <count>." for a book with labels.
+
+After a successful jump go-to-page closes; after an error it stays open with the message.
+
+## Data and interfaces
+- `currentPage` (1-based, D16) is the field of F-001's open-book store; opening a book never read resets it
+  to 1 (F-001 AC-6). The shown spread is derived with `spreadIndexForPage` (F-003); the
+  current-page rule is in F-003
+- Pure functions (unit-tested):
+  - `keyToAction({ key, shiftKey, ctrlKey, altKey, repeat }, direction)
+    → 'next' | 'previous' | 'first' | 'last' | 'goto' | 'open' | null`
+  - `nextPage(spreads, currentPage) → number` and `previousPage(...)`: return `currentPage`
+    unchanged at the ends
+  - `resolveGoTo(input, pageCount, labels: string[] | null)
+    → { ok: true, page: number } | { ok: false, message: string }`
+  - `formatIndicator(spread, pageCount, labels: string[] | null) → string`
+- Page labels come from `PdfDocument.getPageLabels()` (F-002); `null` when the book has none
+- Nothing is saved by this feature
+
+## UI
+- "Previous spread" and "Next spread": large round IconButtons at the reading area's edges
+- The indicator: a pill below the spread, tabular numbers; clicking it opens go-to-page
+- Go-to-page: a small panel with a visible "Go to page" label, an input with a placeholder, a
+  primary "Go" button (so mouse users can submit), and its message below it; an error message
+  has a `--danger` icon and is linked to the input (`aria-invalid`, `aria-describedby`). Added at
+  Gate 2, learner decision 2026-11-21 (code-review-F-004.md finding 4)
+- Follows the `ui-design` skill
+
+## Edge cases
+- `one-page.pdf`, `two-pages.pdf`: buttons disabled correctly
+- Spreads with one page (wide pages, the cover): single-page indicator form
+- `java precisely.pdf`: labels equal the numbers, so the indicator uses the plain form
+- `Java SE 17 BOOK.pdf`: labels without a "1"; typing "1" goes to page 1
+
+## Test plan
+AC-3 to AC-7 run in both directions (direction is a setting, so the same fixture is used;
+`rtl.pdf` is for AC-2).
+
+| AC | Test type | Fixture |
+|---|---|---|
+| AC-1 | unit (`keyToAction`, `nextPage`, `previousPage`) + e2e | DeepWork.pdf |
+| AC-2 | unit + e2e (keys, button positions) | rtl.pdf |
+| AC-3 | unit (ends) + e2e (both directions; no book open) | two-pages.pdf, java precisely.pdf |
+| AC-4 | unit (rate limit with a fake clock) + e2e (synthetic wheel and key events) | Atomic Habits by James Clear.pdf |
+| AC-5 | unit (`resolveGoTo` table) + e2e | DeepWork.pdf |
+| AC-6 | unit (`formatIndicator` table: all four forms, "Cover", labels equal to numbers) + e2e | Effective Java (2017, Addison-Wesley).pdf, java precisely.pdf, Java SE 17 BOOK.pdf |
+| AC-7 | e2e (keyboard only; focus moves when a button is disabled; single-page indicator; click "Next spread" with the mouse, then `→`, `Home` and `Ctrl+G` still work; `Ctrl+O` works while go-to-page has focus) | buffalo-nationalism-1.pdf |
+
+## Open questions
+(none)

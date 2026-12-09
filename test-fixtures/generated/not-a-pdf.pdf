@@ -1,0 +1,2 @@
+This is a plain text file with a .pdf name. It is not a PDF.
+Book Reader must refuse it with a friendly message instead of crashing.

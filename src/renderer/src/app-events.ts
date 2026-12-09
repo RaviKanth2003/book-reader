@@ -1,0 +1,158 @@
+// App-wide events (F-001): main's messages, the Ctrl+O shortcut and the window title.
+//
+// main.tsx calls startAppEvents once, at module level, outside React: StrictMode runs effects
+// twice, and a second subscription would show every storage notice twice. Nothing unsubscribes:
+// the page keeps listening for as long as it lives (a reload starts a new page).
+import type { StoreApi } from 'zustand/vanilla'
+import type { BookReaderApi } from '../../shared/ipc'
+import type { BookOpener } from './features/open-book/book-opener'
+import { windowTitle } from './lib/book-file'
+import { displayTitle } from './lib/book-title'
+import { isContentsKey, isPanelKey, isSearchKey, isSettingsKey, searchStepKey } from './lib/input-map'
+import { keyToAction } from './lib/navigation'
+import { isLibraryKey } from './lib/library-keys'
+import type { LibraryState } from './stores/library-store'
+import type { ModalStore } from './stores/modal-store'
+import type { NoticesStore } from './stores/notices-store'
+import type { OpenBookStore } from './stores/open-book-store'
+
+export interface AppEventsDeps {
+  api: Pick<BookReaderApi, 'onStorageNotice' | 'onOpenPath' | 'onAppNotice'>
+  opener: Pick<BookOpener, 'open' | 'openWithDialog'>
+  books: OpenBookStore
+  notices: NoticesStore
+  target: Pick<Window, 'addEventListener'>
+  doc: { title: string }
+  /** F-022: opens the settings panel. */
+  openSettings(): void
+  /** F-022: while `modalOpen`, Ctrl+O does nothing. F-011: the library's own flag doesn't count. */
+  modal: ModalStore
+  /** F-011: Ctrl+L toggles the library over a book; Escape closes it. */
+  library: StoreApi<Pick<LibraryState, 'shown' | 'show' | 'hide'>>
+  /** F-010: toggles the highlights panel (Ctrl+Shift+H); it does nothing with no book open. */
+  togglePanel?(): void
+  /** F-013: toggles the contents panel (Ctrl+Shift+C); same guards as the highlights key. */
+  toggleContents?(): void
+  /** F-014: Ctrl+F opens the search box (same guards as the panel keys); F3 / Shift+F3 step while it is open. */
+  search?: { open(): void; isOpen(): boolean; step(dir: 1 | -1): void }
+}
+
+/** The api objects already started: a second call with the same one does nothing. */
+const started = new WeakSet<object>()
+
+/**
+ * Subscribes to storage and app notices (→ a storage toast) and second-launch paths (→ open), listens for
+ * Ctrl+O (→ the file dialog), prevents Ctrl + wheel (F-006), and keeps `doc.title` on the open
+ * book's name.
+ *
+ * Ctrl+O comes from keyToAction (F-004's Input map), whose 'open' doesn't depend on the reading
+ * direction. This listener has no focus filter, so Ctrl+O also works inside the go-to-page input;
+ * the navigation listener (F-004) ignores 'open', so one press opens one dialog.
+ */
+export function startAppEvents(deps: AppEventsDeps): void {
+  const { api, opener, books, notices, target, doc, openSettings, modal, library, togglePanel, toggleContents, search } = deps
+  if (started.has(api)) return
+  started.add(api)
+
+  api.onStorageNotice((notice) => {
+    notices.getState().push('storage', notice.message)
+  })
+  // F-023: main's own messages (e.g. "the window was reloaded") use the storage toast's tone.
+  api.onAppNotice((notice) => {
+    notices.getState().push('storage', notice.message)
+  })
+  api.onOpenPath((path) => {
+    void opener.open(path)
+  })
+
+  target.addEventListener('keydown', (event: KeyboardEvent) => {
+    // F-022: Ctrl+, opens the settings panel from any focus and in any state.
+    if (isSettingsKey(event)) {
+      event.preventDefault()
+      openSettings()
+      return
+    }
+    // F-011: Ctrl+L from any focus toggles the library over a book (with no book it is the
+    // screen already); Escape closes it unless another handler (go-to-page) used the press.
+    // Neither acts while a dialog other than the library holds `modalOpen` (Settings).
+    if (isLibraryKey(event)) {
+      event.preventDefault()
+      if (books.getState().book === null || modal.getState().isModalOpenExcept('library')) return
+      if (library.getState().shown) library.getState().hide()
+      else library.getState().show()
+      return
+    }
+    // F-010: Ctrl+Shift+H from any focus (the go-to input gets no "H") toggles the highlights
+    // panel; nothing with no book, or while a dialog other than the library holds `modalOpen`.
+    if (isPanelKey(event)) {
+      event.preventDefault()
+      if (books.getState().book === null || modal.getState().isModalOpenExcept('library')) return
+      if (library.getState().shown) return // the library covers the book: no panel beside it
+      togglePanel?.()
+      return
+    }
+    if (isContentsKey(event)) {
+      event.preventDefault()
+      if (books.getState().book === null || modal.getState().isModalOpenExcept('library')) return
+      if (library.getState().shown) return // F-011 AC-3: nothing opens while the library covers the book
+      toggleContents?.()
+      return
+    }
+    // F-014: Ctrl+F from any focus (also inside a text input) opens the search box; nothing with
+    // no book, a dialog other than the library, or the library shown over the book.
+    if (isSearchKey(event)) {
+      event.preventDefault()
+      if (books.getState().book === null || modal.getState().isModalOpenExcept('library')) return
+      if (library.getState().shown) return
+      search?.open()
+      return
+    }
+    // F-014: F3 and Shift+F3 step through the matches from any focus while the box is open.
+    const searchDir = searchStepKey(event)
+    if (searchDir !== null && search?.isOpen() === true) {
+      event.preventDefault()
+      if (books.getState().book === null || modal.getState().isModalOpenExcept('library')) return
+      if (library.getState().shown) return // the library covers the book: F3 does nothing (v0.3)
+      search.step(searchDir)
+      return
+    }
+    if (event.key === 'Escape') {
+      if (
+        event.defaultPrevented ||
+        books.getState().book === null ||
+        !library.getState().shown ||
+        modal.getState().isModalOpenExcept('library')
+      ) {
+        return
+      }
+      event.preventDefault()
+      library.getState().hide()
+      return
+    }
+    if (keyToAction(event, 'ltr') !== 'open') return
+    // A dialog or panel is open: Ctrl+O does nothing (F-022). The library isn't a dialog: Ctrl+O
+    // works over it (F-011).
+    if (modal.getState().isModalOpenExcept('library')) return
+    event.preventDefault()
+    void opener.openWithDialog()
+  })
+
+  // F-006: Ctrl + wheel (and touchpad pinch, which Chromium sends as Ctrl + wheel) never reaches
+  // Chromium's own zoom, in every state: no book, loading, or a dialog open. The navigation
+  // input (only there while a book is shown) turns it into the app's zoom.
+  target.addEventListener(
+    'wheel',
+    (event: WheelEvent) => {
+      if (event.ctrlKey) event.preventDefault()
+    },
+    { passive: false }
+  )
+
+  // Electron's window title follows document.title.
+  const updateTitle = (): void => {
+    const { book, metaTitle } = books.getState()
+    doc.title = windowTitle(book === null ? null : displayTitle(metaTitle, book.fileName))
+  }
+  updateTitle()
+  books.subscribe(updateTitle)
+}

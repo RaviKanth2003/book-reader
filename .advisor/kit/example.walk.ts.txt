@@ -1,0 +1,61 @@
+import { test } from '@playwright/test'
+import {
+  answerFolderDialog, makeLibrary, note, pause, resetLog, setSize, shot, startApp, tabOrder, timed, waitForAllCovers
+} from '../kit/advisor-kit'
+
+const F = '01-first'
+test('first start and library', async () => {
+  resetLog(F)
+  const launched = await startApp()
+  const { app, window } = launched
+  const lib = await makeLibrary(undefined, ['corrupt.pdf', 'password.pdf', 'not-a-pdf.pdf', 'scanned.pdf', 'rtl.pdf'])
+  try {
+    await setSize(app, 1280, 800)
+    await pause(window, 800)
+    await shot(window, F, '01-empty-1280')
+    // keyboard only: tab order on first start
+    await tabOrder(window, F, 'empty')
+    await shot(window, F, '02-empty-focus', false)
+    await setSize(app, 640, 480)
+    await pause(window, 500)
+    await shot(window, F, '03-empty-640', false)
+    await setSize(app, 1280, 800)
+    await pause(window, 300)
+
+    // cancel the folder dialog first: what does the reader see?
+    await answerFolderDialog(app, null)
+    await window.getByRole('button', { name: 'Add a library folder', exact: true }).click()
+    await pause(window, 500)
+    await shot(window, F, '04-add-folder-cancelled', false)
+
+    await answerFolderDialog(app, lib.dir)
+    const t0 = Date.now()
+    await window.getByRole('button', { name: 'Add a library folder', exact: true }).click()
+    await window.locator('[data-book-card]').first().waitFor({ timeout: 30_000 })
+    note(F, `TIME first card after add folder: ${Date.now() - t0} ms`)
+    await shot(window, F, '05-library-just-scanned', false)
+    await pause(window, 1500)
+    await shot(window, F, '06-library-covers-1.5s', false)
+    await timed(F, 'all covers (22 files) since scan shown', () => waitForAllCovers(window, 180_000))
+    note(F, `TIME all covers since click: ${Date.now() - t0} ms`)
+    await shot(window, F, '07-library-all-covers')
+    // scroll down
+    await window.mouse.move(640, 500)
+    await window.mouse.wheel(0, 900)
+    await pause(window, 500)
+    await shot(window, F, '08-library-scrolled', false)
+    await window.mouse.wheel(0, 3000)
+    await pause(window, 500)
+    await shot(window, F, '09-library-bottom', false)
+    await window.mouse.wheel(0, -6000)
+    await setSize(app, 640, 480)
+    await pause(window, 600)
+    await shot(window, F, '10-library-640', false)
+    await setSize(app, 1600, 900)
+    await pause(window, 600)
+    await shot(window, F, '11-library-1600', false)
+  } finally {
+    await launched.close()
+    await lib.remove()
+  }
+})

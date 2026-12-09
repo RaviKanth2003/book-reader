@@ -1,0 +1,570 @@
+@import 'tailwindcss';
+
+/*
+ * Design tokens (.claude/skills/ui-design/tokens.md).
+ * Each theme defines the same variables on <html data-theme="...">; components only use the
+ * Tailwind utilities mapped below, so they never check the theme in code.
+ */
+
+html[data-theme='light'] {
+  --bg: #f7f5ff;
+  --surface: #ffffff;
+  --surface-raised: #ffffff;
+  --reading-bg: #ede9fb;
+  --text: #2b2440;
+  --text-muted: #6b6385;
+  --border: #e4dff5;
+  --accent: #6d4aff;
+  --accent-hover: #5a36f0;
+  --accent-contrast: #ffffff;
+  --accent-soft: #ece6ff;
+  --coral: #ff7a59;
+  --success: #1f9d6b;
+  --warning: #c27c0e;
+  --warning-text: #946009;
+  --danger: #d33b4c;
+  --focus-ring: #6d4aff;
+  --page-shadow: 0 2px 6px #2b244014, 0 12px 32px #6d4aff1f;
+  --page-filter: none;
+  --page-filter-scanned: none;
+  /* F-008: highlights (tuned for AC-5; tokens.md has the final values). */
+  --highlight-sunny: #ffd84d;
+  --highlight-mint: #7ee0b5;
+  --highlight-sky: #7cc7ff;
+  --highlight-pink: #ff9bc8;
+  --highlight-lavender: #c3b1ff;
+  --highlight-blend: multiply;
+  --highlight-opacity: 0.45;
+  --highlight-selected: 2px solid var(--accent);
+  /* F-014: search marks: every match, and the current one (with a 2px coral outline). */
+  --search-hit: #ff7a5933;
+  --search-hit-current: #ff7a5966;
+  /* F-028: the dimmed backdrop behind the link question. */
+  --scrim: #2b244066;
+}
+
+html[data-theme='sepia'] {
+  --bg: #f4ecd8;
+  --surface: #fbf5e6;
+  --surface-raised: #fffaef;
+  --reading-bg: #eadfc6;
+  --text: #3e2f1c;
+  --text-muted: #705e46;
+  --border: #e3d5b8;
+  --accent: #7a4fe0;
+  --accent-hover: #6840cc;
+  --accent-contrast: #ffffff;
+  --accent-soft: #eee3fa;
+  --coral: #e8684a;
+  --success: #3c8a55;
+  --warning: #a9690a;
+  --warning-text: #855508;
+  --danger: #b83a3a;
+  --focus-ring: #7a4fe0;
+  --page-shadow: 0 2px 6px #3e2f1a1a, 0 12px 28px #7a4fe014;
+  --page-filter: sepia(0.35) brightness(0.97);
+  --page-filter-scanned: sepia(0.35) brightness(0.97);
+  --highlight-sunny: #ffd84d;
+  --highlight-mint: #7ee0b5;
+  --highlight-sky: #7cc7ff;
+  --highlight-pink: #ff9bc8;
+  --highlight-lavender: #c3b1ff;
+  --highlight-blend: multiply;
+  --highlight-opacity: 0.45;
+  --highlight-selected: 2px solid var(--accent);
+  /* F-014: search marks: every match, and the current one (with a 2px coral outline). */
+  --search-hit: #e8684a33;
+  --search-hit-current: #e8684a66;
+  /* F-028: the dimmed backdrop behind the link question. */
+  --scrim: #3e2f1c66;
+}
+
+html[data-theme='dark'] {
+  --bg: #17141f;
+  --surface: #211d2c;
+  --surface-raised: #2b2639;
+  --reading-bg: #120f18;
+  --text: #ede9f7;
+  --text-muted: #a9a1c2;
+  --border: #3a3450;
+  --accent: #9b87ff;
+  --accent-hover: #b1a1ff;
+  --accent-contrast: #17141f;
+  --accent-soft: #2f2852;
+  --coral: #ff9478;
+  --success: #5fd3a0;
+  --warning: #f2b84b;
+  --warning-text: #f2b84b;
+  --danger: #ff7a88;
+  --focus-ring: #b1a1ff;
+  --page-shadow: 0 2px 8px #00000066, 0 12px 32px #00000080;
+  /* Text pages are inverted; scanned pages are only dimmed, so scans keep natural colors instead
+     of looking like negatives (F-005, learner decision 2026-11-21, option a). */
+  --page-filter: invert(0.88) hue-rotate(180deg);
+  --page-filter-scanned: brightness(0.7) contrast(0.95);
+  --highlight-sunny: #ffd84d;
+  --highlight-mint: #7ee0b5;
+  --highlight-sky: #7cc7ff;
+  --highlight-pink: #ff9bc8;
+  --highlight-lavender: #c3b1ff;
+  --highlight-blend: normal;
+  --highlight-opacity: 0.35;
+  --highlight-selected: 2px solid var(--accent);
+  /* F-014: search marks: every match, and the current one (with a 2px coral outline). */
+  --search-hit: #ff947840;
+  --search-hit-current: #ff947866;
+  /* F-028: the dimmed backdrop behind the link question. */
+  --scrim: #00000099;
+}
+
+/*
+ * F-033: the Japanese look. Each block redefines only the palette-table tokens of the theme's Classic
+ * block (page filters, highlight and search tokens are inherited); --art-opacity is the Library art's
+ * opacity (Japanese only). Values: .claude/skills/ui-design/tokens.md.
+ */
+/* Washi & Sumi */
+html[data-look='japanese'][data-theme='light'] {
+  --bg: #f3efe4;
+  --surface: #faf7ef;
+  --surface-raised: #fffdf8;
+  --reading-bg: #e7e1d2;
+  --text: #26252a;
+  --text-muted: #5f5a50;
+  --border: #d9d2c1;
+  --accent: #165e83;
+  --accent-hover: #0f4a69;
+  --accent-contrast: #ffffff;
+  --accent-soft: #dce8ee;
+  --coral: #d9482b;
+  --success: #2f7a4d;
+  --warning: #b26a00;
+  --warning-text: #855000;
+  --danger: #b3243a;
+  --focus-ring: #165e83;
+  --scrim: #26252a66;
+  --page-shadow: 0 2px 6px #26252a1a, 0 12px 28px #165e831a;
+  --art-opacity: 0.08;
+}
+
+/* Sakura Dusk */
+html[data-look='japanese'][data-theme='sepia'] {
+  --bg: #f3e8e1;
+  --surface: #faf1eb;
+  --surface-raised: #fff8f3;
+  --reading-bg: #e9dad1;
+  --text: #3b2a2e;
+  --text-muted: #645052;
+  --border: #e0ccc5;
+  --accent: #8e3b5c;
+  --accent-hover: #732a48;
+  --accent-contrast: #ffffff;
+  --accent-soft: #f3dde3;
+  --coral: #cc4a70;
+  --success: #3f7a50;
+  --warning: #a8660a;
+  --warning-text: #825006;
+  --danger: #b02a3b;
+  --focus-ring: #8e3b5c;
+  --scrim: #3b2a2e66;
+  --page-shadow: 0 2px 6px #3b2a2e1a, 0 12px 28px #8e3b5c1a;
+  --art-opacity: 0.1;
+}
+
+/* Aizome Night */
+html[data-look='japanese'][data-theme='dark'] {
+  --bg: #121826;
+  --surface: #1a2233;
+  --surface-raised: #232d42;
+  --reading-bg: #0c111b;
+  --text: #e9e6dc;
+  --text-muted: #9fa9bc;
+  --border: #33405a;
+  --accent: #86b6dc;
+  --accent-hover: #a8cdeb;
+  --accent-contrast: #0c111b;
+  --accent-soft: #22344f;
+  --coral: #f2906f;
+  --success: #6fcf9b;
+  --warning: #f0b955;
+  --warning-text: #f0b955;
+  --danger: #ff8a93;
+  --focus-ring: #a8cdeb;
+  --scrim: #00000099;
+  --page-shadow: 0 2px 8px #00000066, 0 12px 32px #00000080;
+  --art-opacity: 0.15;
+}
+
+/* Map the tokens into Tailwind. `--color-*: initial` drops Tailwind's default palette so only
+   token colors exist (bg-surface, text-muted, ...), never raw ones like gray-500. */
+@theme inline {
+  --color-*: initial;
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-raised: var(--surface-raised);
+  --color-reading-bg: var(--reading-bg);
+  --color-text: var(--text);
+  --color-muted: var(--text-muted);
+  --color-border: var(--border);
+  --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
+  --color-accent-contrast: var(--accent-contrast);
+  --color-accent-soft: var(--accent-soft);
+  --color-coral: var(--coral);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-warning-text: var(--warning-text);
+  --color-danger: var(--danger);
+  --color-focus-ring: var(--focus-ring);
+  --color-scrim: var(--scrim);
+
+  --shadow-page: var(--page-shadow);
+}
+
+@theme {
+  --font-sans: 'Nunito Variable', system-ui, sans-serif;
+
+  --text-xs: 12px;
+  --text-xs--line-height: 1.5;
+  --text-sm: 14px;
+  --text-sm--line-height: 1.5;
+  --text-base: 16px;
+  --text-base--line-height: 1.5;
+  --text-lg: 20px;
+  --text-lg--line-height: 1.5;
+  --text-xl: 24px;
+  --text-xl--line-height: 1.2;
+  --text-2xl: 32px;
+  --text-2xl--line-height: 1.2;
+
+  --font-weight-normal: 400;
+  --font-weight-semibold: 600;
+  --font-weight-extrabold: 800;
+
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 20px;
+  --radius-pill: 999px;
+
+  /* 4 px spacing scale; h-toolbar = 48 px. */
+  --spacing: 4px;
+  --spacing-toolbar: 48px;
+
+  --ease-soft: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --duration-fast: 150ms;
+  --duration-panel: 250ms;
+
+  /* F-010: the highlights panel's content slides in from the right edge and back out (200 ms);
+     with reduced motion the base layer turns animations off. */
+  --animate-panel-in: panel-in 200ms var(--ease-soft);
+  --animate-panel-out: panel-out 200ms var(--ease-soft) forwards;
+  @keyframes panel-in {
+    from {
+      transform: translateX(100%);
+    }
+    to {
+      transform: translateX(0);
+    }
+  }
+  @keyframes panel-out {
+    from {
+      transform: translateX(0);
+    }
+    to {
+      transform: translateX(100%);
+    }
+  }
+  /* animate-fade-in: the drop zone appears with a short fade (a fade only, so it is also
+     fine with reduced motion). */
+  --animate-fade-in: fade-in var(--duration-fast) var(--ease-soft);
+  @keyframes fade-in {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+  /* F-028: the link question fades out over 150 ms when it closes (a fade only). */
+  --animate-fade-out: fade-out var(--duration-fast) var(--ease-soft) forwards;
+  @keyframes fade-out {
+    from {
+      opacity: 1;
+    }
+    to {
+      opacity: 0;
+    }
+  }
+}
+
+@layer base {
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
+
+  body {
+    margin: 0;
+    background-color: var(--bg);
+    color: var(--text);
+    font-family: var(--font-sans);
+    font-size: var(--text-base);
+    line-height: 1.5;
+    font-weight: 400;
+  }
+
+  h1,
+  h2,
+  h3 {
+    line-height: 1.2;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: 2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      transition-property: opacity !important;
+      animation: none !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
+
+/*
+ * F-005: a theme change fades colors over 150 ms. Only while <html data-theme-fading> is set
+ * (apply-theme.ts sets it for 200 ms after a change from the theme control), so a direct
+ * `data-theme` change stays instant. Unlayered, so it beats utilities' transitions only while it
+ * applies. `filter` is deliberately not transitioned: page canvases switch in one step.
+ */
+@media (prefers-reduced-motion: no-preference) {
+  html[data-theme-fading] *,
+  html[data-theme-fading] *::before,
+  html[data-theme-fading] *::after {
+    transition-property: color, background-color, border-color, fill, stroke, box-shadow;
+    transition-duration: var(--duration-fast, 150ms);
+    transition-timing-function: var(--ease-soft, cubic-bezier(0.2, 0.8, 0.2, 1));
+  }
+}
+
+/*
+ * F-008: highlights. The layer blends with the drawn page (multiply in Light and Sepia); each rect
+ * is filled inline with its colour token (--highlight-<color>) and fades in (animate-fade-in, a plain fade). The selected
+ * highlight's outline is a sibling of the layer, so it is never blended.
+ */
+.highlight-layer {
+  mix-blend-mode: var(--highlight-blend);
+  opacity: var(--highlight-opacity);
+}
+
+.search-mark {
+  background-color: var(--search-hit);
+  border-radius: 2px;
+}
+
+.search-mark[data-current='true'] {
+  background-color: var(--search-hit-current);
+  outline: 2px solid var(--coral);
+}
+
+.highlight-outline {
+  outline: var(--highlight-selected);
+  outline-offset: 1px;
+  border-radius: 2px;
+}
+
+/*
+ * F-009: the area tool over a scanned page, and its dashed selection box. No selection of text
+ * and no browser panning starts on the tool; the box has no transition (it follows the pointer).
+ */
+.area-tool {
+  cursor: crosshair;
+  user-select: none;
+  touch-action: none;
+}
+
+.area-box {
+  border: 2px dashed var(--accent);
+  background-color: color-mix(in srgb, var(--accent-soft) 40%, transparent);
+  border-radius: var(--radius-sm);
+}
+
+/*
+ * F-008: the text layer. These rules are copied from pdfjs-dist 6.5.438's web/pdf_viewer.css
+ * (`.textLayer`, `.endOfContent`, `[data-main-rotation]`), unnested and scoped to `.textLayer`;
+ * left out: the find highlights, images and forced-colours parts the app doesn't use. The spans
+ * stay transparent; a selection shows in --accent at 35 %.
+ */
+.textLayer {
+  color-scheme: only light;
+  position: absolute;
+  text-align: initial;
+  inset: 0;
+  overflow: clip;
+  opacity: 1;
+  line-height: 1;
+  letter-spacing: normal;
+  word-spacing: normal;
+  text-size-adjust: none;
+  forced-color-adjust: none;
+  transform-origin: 0 0;
+  caret-color: CanvasText;
+  z-index: 0;
+  --min-font-size: 1;
+  --text-scale-factor: calc(var(--total-scale-factor) * var(--min-font-size));
+  --min-font-size-inv: calc(1 / var(--min-font-size));
+}
+
+.textLayer :is(span, br) {
+  color: transparent;
+  position: absolute;
+  white-space: pre;
+  cursor: text;
+  transform-origin: 0% 0%;
+  user-select: text;
+}
+
+.textLayer > :not(.markedContent),
+.textLayer .markedContent span:not(.markedContent) {
+  z-index: 1;
+  --font-height: 0;
+  font-size: calc(var(--text-scale-factor) * var(--font-height));
+  --scale-x: 1;
+  --rotate: 0deg;
+  transform: rotate(var(--rotate)) scaleX(var(--scale-x)) scale(var(--min-font-size-inv));
+}
+
+.textLayer .markedContent {
+  display: contents;
+}
+
+/*
+ * F-008 (not from PDF.js): a few px of invisible hit area before and after each span. In the
+ * layer's empty area Chromium maps the pointer to an unrelated caret position, so a drag that
+ * starts just before a line or ends just past it would select the wrong text; on these
+ * extensions it maps to the span's first or last character instead. They have no text, so the
+ * selection's rects (the text nodes' own boxes) don't change.
+ */
+.textLayer span:not(.markedContent)::before,
+.textLayer span:not(.markedContent)::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: max(4px, 0.3em);
+}
+
+.textLayer span:not(.markedContent)::before {
+  right: 100%;
+}
+
+.textLayer span:not(.markedContent)::after {
+  left: 100%;
+}
+
+.textLayer span[role='img'] {
+  user-select: none;
+  cursor: default;
+}
+
+.textLayer ::selection {
+  /* See-through, so the words stay readable under the selection. */
+  background: color-mix(in srgb, var(--accent) 35%, transparent);
+  color: transparent;
+}
+
+.textLayer br::selection {
+  background: transparent;
+}
+
+.textLayer .endOfContent {
+  display: block;
+  position: absolute;
+  inset: 100% 0 0;
+  z-index: 0;
+  cursor: default;
+  user-select: none;
+}
+
+.textLayer.selecting .endOfContent {
+  top: 0;
+}
+
+/*
+ * F-020: the OCR text layer (features/ocr/ocr-text-layer.tsx), on top of F-008's `.textLayer`
+ * rules. The pointer passes through the layer except on words (and their 4 px edges), so a press
+ * in a gap or a margin reaches F-009's area tool below; while a drag runs, `.endOfContent` takes
+ * the pointer so a drag that leaves a word stays a text selection.
+ */
+.ocrTextLayer {
+  pointer-events: none;
+  font-family: sans-serif;
+}
+
+.ocrTextLayer > span {
+  pointer-events: auto;
+}
+
+.ocrTextLayer > span.ocrSpace,
+.ocrTextLayer > br {
+  pointer-events: none;
+}
+
+.ocrTextLayer.selecting > .endOfContent {
+  pointer-events: auto;
+}
+
+/*
+ * F-020 (AC-5, decision 3): while a text drag runs, the area tools let the pointer through. A drag
+ * from a text page onto a scanned page not read yet then keeps the first page's text selected (over
+ * the tool's `user-select: none` Chromium would collapse the selection).
+ */
+[data-testid='book-content']:has(.textLayer.selecting) .area-tool {
+  pointer-events: none;
+}
+
+.textLayer[data-main-rotation='90'] {
+  transform: rotate(90deg) translateY(-100%);
+}
+
+.textLayer[data-main-rotation='180'] {
+  transform: rotate(180deg) translate(-100%, -100%);
+}
+
+.textLayer[data-main-rotation='270'] {
+  transform: rotate(270deg) translateX(-100%);
+}
+
+/* Every scrolling area (Library, Contents, Highlights, Settings, reading area): thin, in token
+   colours, never the system's white. Inherited, so one rule covers them all. */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--text-muted) var(--reading-bg);
+}
+
+/*
+ * F-033: the Library art layer (components/art/library-art.tsx): one decorative inline SVG; each
+ * theme shows its own motifs. Hidden under forced colours. After F-005's fade rule: the art never
+ * transitions, so `transition-duration` is 0s at any moment.
+ */
+[data-art-layer] [data-art] {
+  display: none;
+}
+html[data-theme='light'] [data-art-layer] :is([data-art='fibres'], [data-art='hills'], [data-art='ring']),
+html[data-theme='dark'] [data-art-layer] :is([data-art='waves'], [data-art='moon'], [data-art='asanoha']),
+html[data-theme='sepia'] [data-art-layer] :is([data-art='dusk'], [data-art='branch'], [data-art='mist'], [data-art='petals']) {
+  display: inline;
+}
+html[data-theme-fading] [data-art-layer],
+html[data-theme-fading] [data-art-layer] * {
+  transition: none;
+}
+@media (forced-colors: active) {
+  [data-art-layer] {
+    display: none;
+  }
+}

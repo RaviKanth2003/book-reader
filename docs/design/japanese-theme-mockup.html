@@ -1,0 +1,326 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Book Reader: Japanese theme mockup</title>
+<style>
+:root{--m-bg:#ECE9E2;--m-card:#F8F6F1;--m-text:#24232A;--m-muted:#5E5A55;--m-line:#D6D1C6}
+@media (prefers-color-scheme:dark){:root{--m-bg:#14161B;--m-card:#1C1F26;--m-text:#E8E6E0;--m-muted:#A29F98;--m-line:#30343D}}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--m-bg);color:var(--m-text);font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+.top{max-width:1500px;margin:0 auto;padding:28px 16px 8px}
+.top h1{margin:0 0 6px;font-size:26px;line-height:1.2;text-wrap:balance}
+.top p{margin:0;max-width:70ch;color:var(--m-muted);font-size:15px}
+.dirs{max-width:1500px;margin:0 auto;padding:16px;display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr))}
+.dir{background:var(--m-card);border:1px solid var(--m-line);border-radius:16px;padding:16px;min-width:0}
+.dir-head h2{margin:0;font:700 24px/1.2 var(--font-display)}
+.eyebrow{margin:0 0 2px;font-size:12px;color:var(--m-muted);letter-spacing:.02em}
+.lede{margin:4px 0 0;font-size:14px;color:var(--m-muted)}
+.cap{margin:18px 0 6px;font-size:12px;font-weight:600;color:var(--m-muted)}
+.note{margin:12px 0 0;font-size:12px;color:var(--m-muted)}
+
+/* a mock app window, coloured only by the direction's tokens */
+.win{border:1px solid var(--border);border-radius:10px;overflow:hidden;background:var(--bg);color:var(--text);font-size:11px;line-height:1.3;box-shadow:0 6px 18px #0000001f}
+.tb{height:30px;display:flex;align-items:center;gap:7px;padding:0 9px;background:var(--surface);border-bottom:1px solid var(--border)}
+.tb .app{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.sp{flex:1}
+.seal{width:15px;height:15px;flex:none}
+.ib{width:14px;height:14px;border-radius:5px;background:var(--border);flex:none}
+.seg{display:inline-flex;gap:2px;padding:2px;border-radius:999px;background:var(--bg);border:1px solid var(--border);flex:none}
+.seg i{width:13px;height:11px;border-radius:999px}
+.seg i.on{background:var(--accent)}
+.art{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;color:var(--text)}
+.art.top{bottom:auto;height:auto}.art.bot{top:auto;height:auto}
+.lib{position:relative;background:var(--reading-bg);padding:12px 12px 44px;overflow:hidden}
+.lib-in{position:relative}
+.row{display:flex;align-items:flex-end;gap:6px;margin-bottom:10px;flex-wrap:wrap;min-height:86px}
+.h-lib{font:700 15px/1.2 var(--font-display);color:var(--text);margin-right:4px}
+.chip{padding:2px 8px;border-radius:999px;background:var(--accent-soft);color:var(--accent);font-weight:600}
+.chip.ghost{background:var(--surface);color:var(--text-muted);border:1px solid var(--border)}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:9px;padding:6px;display:flex;flex-direction:column;gap:5px;min-width:0}
+.cover{aspect-ratio:3/4;border-radius:5px;overflow:hidden;box-shadow:var(--page-shadow)}
+.cover svg{display:block;width:100%;height:100%}
+.t{color:var(--text);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bar{height:3px;border-radius:999px;background:var(--border);overflow:hidden}
+.bar i{display:block;height:100%;background:var(--accent)}
+
+.read{position:relative;background:var(--reading-bg);padding:16px 8px 38px;display:flex;align-items:center;justify-content:center;gap:6px}
+.spread{position:relative;display:flex;gap:2px;flex:1;max-width:330px;min-width:0}
+/* pages are opaque: nothing of the art shows through them */
+.page{flex:1;aspect-ratio:1/1.36;background:var(--page);box-shadow:var(--page-shadow);padding:9% 8% 0;overflow:hidden;min-width:0}
+.page i{display:block;position:relative}
+.page .h{width:56%;height:4px;background:var(--ink-strong);margin-bottom:9px}
+.page .p{height:calc(var(--n)*7px - 5px);background:repeating-linear-gradient(to bottom,var(--ink) 0 2px,transparent 2px 7px);margin-bottom:9px}
+.hl{position:absolute;top:calc(var(--r)*7px - 2px);height:6px;border-radius:1px;opacity:var(--highlight-opacity);mix-blend-mode:var(--highlight-blend)}
+.arrow{position:relative;flex:none;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;background:var(--surface-raised);color:var(--text-muted);border:1px solid var(--border);font-size:14px;line-height:1;opacity:.85}
+.pill{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);padding:2px 10px;border-radius:999px;background:var(--surface-raised);border:1px solid var(--border);color:var(--text-muted);font-variant-numeric:tabular-nums;white-space:nowrap}
+
+.trio{display:grid;grid-template-columns:1.25fr 1.25fr .8fr;gap:8px}
+.mini{min-height:132px;display:grid;place-items:center;padding:8px;background:var(--reading-bg);min-width:0}
+.empty,.dialog{display:flex;flex-direction:column;align-items:center;gap:5px;text-align:center;min-width:0}
+.empty svg{width:76px;height:auto}
+.empty .h-lib,.dialog .h-lib{margin:0;font-size:12.5px}
+.hint{color:var(--text-muted);font-size:10px;overflow-wrap:anywhere}
+.btn{padding:3px 10px;border-radius:8px;background:var(--accent);color:var(--accent-contrast);font-weight:600;white-space:nowrap}
+.btn.quiet{background:transparent;color:var(--text);border:1px solid var(--border)}
+.btns{display:flex;gap:5px;margin-top:3px;flex-wrap:wrap;justify-content:center}
+.scrimmed{background:linear-gradient(var(--scrim),var(--scrim)),var(--reading-bg)}
+.dialog{background:var(--surface-raised);border:1px solid var(--border);border-radius:12px;padding:10px 9px;align-items:stretch;text-align:left;width:100%;box-shadow:0 8px 20px #00000033}
+.icon-box{background:var(--bg)}
+.icon-box svg{width:100%;max-width:74px;height:auto}
+
+.sw,.hls{list-style:none;margin:0;padding:0;display:grid;gap:6px;font-size:12px}
+.sw{grid-template-columns:repeat(auto-fill,minmax(138px,1fr))}
+.sw li{display:grid;grid-template-columns:22px 1fr;column-gap:8px;align-items:center}
+.sw i{grid-row:span 2;width:22px;height:22px;border-radius:6px;border:1px solid var(--m-line)}
+.sw code{font:600 12px/1.3 ui-monospace,Consolas,monospace}
+.sw span{color:var(--m-muted);font-size:11px}
+.hls{grid-template-columns:repeat(auto-fill,minmax(84px,1fr))}
+.hls li{display:flex;align-items:center;gap:6px}
+.hls i{width:22px;height:10px;border-radius:3px;border:1px solid var(--m-line)}
+.foot{max-width:1500px;margin:0 auto;padding:4px 16px 36px;color:var(--m-muted);font-size:13px}
+.foot ul{margin:6px 0 0;padding-left:18px}
+@media (max-width:380px){.trio{grid-template-columns:1fr 1fr}.icon-box{grid-column:span 2;min-height:96px}}
+</style>
+</head>
+<body>
+<header class="top">
+  <h1>Book Reader: three Japanese-themed directions</h1>
+  <p>A static sketch for picking a direction (proposal: docs/reviews/ui-art-proposal-2026-11-29.md). Each column is one direction, shown as a Library and a reading view. Every shape is original inline SVG; covers and pages are placeholders. Nothing here is app code.</p>
+</header>
+<main class="dirs">
+<section class="dir" id="washi" style="--bg:#F3EFE4;--surface:#FAF7EF;--surface-raised:#FFFDF8;--reading-bg:#E7E1D2;--text:#26252A;--text-muted:#5F5A50;--border:#D9D2C1;--accent:#165E83;--accent-hover:#0F4A69;--accent-contrast:#FFFFFF;--accent-soft:#DCE8EE;--coral:#D9482B;--scrim:#26252A66;--highlight-sunny:#FFD84D;--highlight-mint:#7EE0B5;--highlight-sky:#7CC7FF;--highlight-pink:#FF9BC8;--highlight-lavender:#C3B1FF;--page-shadow:0 2px 6px #26252A1A, 0 10px 24px #165E831A;--page:#FFFFFF;--ink:#BDBDBD;--ink-strong:#8C8C8C;--highlight-blend:multiply;--highlight-opacity:0.45;--font-display:'Shippori Mincho', 'Yu Mincho', 'Hiragino Mincho ProN', Georgia, serif">
+  <header class="dir-head">
+    <p class="eyebrow">For the Light reading theme · <span lang="ja">和紙・墨</span></p>
+    <h2>Washi & Sumi</h2>
+    <p class="lede">Unbleached paper, ink-wash hills, one indigo accent and a vermilion seal.</p>
+  </header>
+
+  <h3 class="cap">Library</h3>
+  <div class="win" role="img" aria-label="Washi & Sumi: Library mockup with six placeholder covers">
+    <div class="tb"><svg class="seal" viewBox="0 0 16 16" aria-hidden="true"><rect width="16" height="16" rx="3" fill="var(--coral)"/><path d="M8 5.2C6.6 4.3 5 4.1 3.4 4.4v6.8C5 10.9 6.6 11.1 8 12c1.4-.9 3-1.1 4.6-.8V4.4C11 4.1 9.4 4.3 8 5.2Zm0 0V12" fill="none" stroke="var(--surface-raised)" stroke-width="1.1" stroke-linejoin="round"/></svg><b class="app">Book Reader</b><span class="sp"></span><span class="seg" aria-hidden="true"><i class="on"></i><i></i><i></i></span><i class="ib"></i></div>
+    <div class="lib">
+      <svg class="art" viewBox="0 0 400 250" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><pattern id="washi-lf" width="120" height="120" patternUnits="userSpaceOnUse"><g fill="none" stroke="currentColor" stroke-width=".7" stroke-linecap="round">
+<path d="M8 14c9-3 17 2 27-2"/><path d="M62 9c6 5 15 4 20 10"/><path d="M96 32c-7 6-6 13-13 18"/><path d="M20 52c8 1 12 8 21 7"/>
+<path d="M54 44c2 8 9 10 10 18"/><path d="M104 74c-9-1-14 5-23 3"/><path d="M12 92c7-5 15-2 22-8"/><path d="M58 96c7 3 9 11 17 13"/>
+<path d="M92 104c4-6 12-6 15-13"/><path d="M38 28c4 4 4 9 9 12"/></g>
+<g fill="currentColor"><circle cx="46" cy="76" r=".9"/><circle cx="84" cy="58" r=".7"/><circle cx="16" cy="36" r=".7"/><circle cx="110" cy="12" r=".8"/></g></pattern></defs><rect width="400" height="250" fill="url(#washi-lf)" opacity=".16"/></svg><svg class="art top" viewBox="0 0 400 250" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-linecap="round"><circle cx="330" cy="58" r="32" stroke-width="8" stroke-dasharray="172 40" transform="rotate(-72 330 58)" opacity=".1"/>
+<circle cx="330" cy="58" r="26.5" stroke-width="1.2" stroke-dasharray="120 60" transform="rotate(-40 330 58)" opacity=".12"/></g></svg><svg class="art bot" viewBox="0 0 400 250" aria-hidden="true"><g fill="currentColor"><path opacity=".06" d="M0 178C40 158 70 138 110 153c40 15 60-25 105-15 45 10 75 35 115 20 30-10 55 2 70-5V250H0Z"/>
+<path opacity=".09" d="M0 208c50-20 90-10 130-25 45-18 75 10 120 15 50 5 90-15 150-5V250H0Z"/>
+<path opacity=".13" d="M0 232c60-13 120-3 180-9 70-8 140 10 220-2V250H0Z"/></g></svg>
+      <div class="lib-in">
+        <div class="row"><span class="h-lib">Recent</span><span class="chip">Books folder</span><span class="chip ghost">+ Add folder</span></div>
+        <div class="grid"><div class="card"><div class="cover"><svg viewBox="0 0 60 80" preserveAspectRatio="none" aria-hidden="true"><rect width="60" height="80" fill="#165E83"/><circle cx="30" cy="30" r="13" fill="none" stroke="#F3EFE4" stroke-width="2.5" opacity=".7"/><path d="M12 50h30M12 56h20" stroke="#F3EFE4" stroke-width="3" opacity=".8"/></svg></div><span class="t">Placeholder 1</span><span class="bar"><i style="width:62%"></i></span></div><div class="card"><div class="cover"><svg viewBox="0 0 60 80" preserveAspectRatio="none" aria-hidden="true"><rect width="60" height="80" fill="#26252A"/><path d="M0 62c10-8 20-8 30 0s20 8 30 0V80H0Z" fill="#D9D2C1" opacity=".35"/><path d="M0 54c10-8 20-8 30 0s20 8 30 0" fill="none" stroke="#D9D2C1" stroke-width="1.5" opacity=".6"/><path d="M12 14h30M12 20h20" stroke="#D9D2C1" stroke-width="3" opacity=".8"/></svg></div><span class="t">Placeholder 2</span><span class="bar"><i style="width:18%"></i></span></div><div class="card"><div class="cover"><svg viewBox="0 0 60 80" preserveAspectRatio="none" aria-hidden="true"><rect width="60" height="80" fill="#B8A77A"/><rect x="9" y="9" width="42" height="62" fill="none" stroke="#26252A" stroke-width="1.2" opacity=".6"/><path d="M12 50h30M12 56h20" stroke="#26252A" stroke-width="3" opacity=".8"/></svg></div><span class="t">Placeholder 3</span><span class="bar"><i style="width:91%"></i></span></div><div class="card"><div class="cover"><svg viewBox="0 0 60 80" preserveAspectRatio="none" aria-hidden="true"><rect width="60" height="80" fill="#D9482B"/><rect x="40" y="0" width="9" height="80" fill="#FFFDF8" opacity=".35"/><path d="M12 14h30M12 20h20" stroke="#FFFDF8" stroke-width="3" opacity=".8"/></svg></div><span class="t">Placeholder 4</span><span class="bar"><i style="width:5%"></i></span></div><div class="card"><div class="cover"><svg viewBox="0 0 60 80" preserveAspectRatio="none" aria-hidden="true"><rect width="60" height="80" fill="#6E7F6A"/><path d="M0 80L30 44 60 80Z" fill="#F3EFE4" opacity=".3"/><circle cx="43" cy="22" r="7" fill="#F3EFE4" opacity=".5"/><path d="M12 50h30M12 56h20" stroke="#F3EFE4" stroke-width="3" opacity=".8"/></svg></div><span class="t">Placeholder 5</span><span class="bar"><i style="width:40%"></i></span></div><div class="card"><div class="cover"><svg viewBox="0 0 60 80" preserveAspectRatio="none" aria-hidden="true"><rect width="60" height="80" fill="#E7E1D2"/><path d="M10 16h40M10 22h26" stroke="#26252A" stroke-width="3" opacity=".75"/><path d="M10 66h18" stroke="#26252A" stroke-width="2" opacity=".5"/></svg></div><span class="t">Placeholder 6</span><span class="bar"><i style="width:77%"></i></span></div></div>
+      </div>
+    </div>
+  </div>
+
+  <h3 class="cap">Reading view</h3>
+  <div class="win" role="img" aria-label="Washi & Sumi: reading view mockup, a two-page spread of blank pages with grey text lines">
+    <div class="tb"><svg class="seal" viewBox="0 0 16 16" aria-hidden="true"><rect width="16" height="16" rx="3" fill="var(--coral)"/><path d="M8 5.2C6.6 4.3 5 4.1 3.4 4.4v6.8C5 10.9 6.6 11.1 8 12c1.4-.9 3-1.1 4.6-.8V4.4C11 4.1 9.4 4.3 8 5.2Zm0 0V12" fill="none" stroke="var(--surface-raised)" stroke-width="1.1" stroke-linejoin="round"/></svg><b class="app">Placeholder book title</b><span class="sp"></span><i class="ib"></i><i class="ib"></i><span class="seg" aria-hidden="true"><i class="on"></i><i></i><i></i></span><i class="ib"></i></div>
+    <div class="read">
+      <svg class="art" viewBox="0 0 400 250" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><defs><pattern id="washi-rf" width="120" height="120" patternUnits="userSpaceOnUse"><g fill="none" stroke="currentColor" stroke-width=".7" stroke-linecap="round">
+<path d="M8 14c9-3 17 2 27-2"/><path d="M62 9c6 5 15 4 20 10"/><path d="M96 32c-7 6-6 13-13 18"/><path d="M20 52c8 1 12 8 21 7"/>
+<path d="M54 44c2 8 9 10 10 18"/><path d="M104 74c-9-1-14 5-23 3"/><path d="M12 92c7-5 15-2 22-8"/><path d="M58 96c7 3 9 11 17 13"/>
+<path d="M92 104c4-6 12-6 15-13"/><path d="M38 28c4 4 4 9 9 12"/></g>
+<g fill="currentColor"><circle cx="46" cy="76" r=".9"/><circle cx="84" cy="58" r=".7"/><circle cx="16" cy="36" r=".7"/><circle cx="110" cy="12" r=".8"/></g></pattern></defs>
+<rect width="400" height="250" fill="url(#washi-rf)" opacity=".1"/>
+<g fill="currentColor"><path opacity=".06" d="M0 226c50-12 90-4 140-10 40-5 60 6 90 8H0Z M400 222c-40-10-80 0-120 6-20 3-40 4-60 4h180Z"/>
+<path opacity=".09" d="M0 240c70-8 150 0 220-4 60-3 120 4 180-2V250H0Z"/></g></svg>
+      <span class="arrow">‹</span>
+      <div class="spread">
+        <div class="page"><i class="h"></i><i class="p" style="--n:5"></i><i class="p" style="--n:4"><b class="hl" style="--r:1;left:0%;width:100%;background:var(--highlight-sunny)"></b><b class="hl" style="--r:2;left:0%;width:64%;background:var(--highlight-sunny)"></b></i><i class="p" style="--n:6"></i><i class="p" style="--n:3"></i></div>
+        <div class="page"><i class="p" style="--n:6"><b class="hl" style="--r:3;left:22%;width:78%;background:var(--highlight-mint)"></b><b class="hl" style="--r:4;left:0%;width:40%;background:var(--highlight-mint)"></b></i><i class="p" style="--n:4"></i><i class="p" style="--n:5"><b class="hl" style="--r:2;left:10%;width:55%;background:var(--highlight-pink)"></b></i><i class="p" style="--n:3"></i></div>
+      </div>
+      <span class="arrow">›</span>
+      <span class="pill">12–13 of 340</span>
+    </div>
+  </div>
+
+  <h3 class="cap">Empty state, dialog, icon</h3>
+  <div class="trio">
+    <div class="win mini">
+      <div class="empty">
+        <svg viewBox="0 0 120 80" aria-hidden="true"><circle cx="60" cy="40" r="27" fill="none" stroke="var(--text)" stroke-width="6" stroke-linecap="round" stroke-dasharray="140 30" transform="rotate(-70 60 40)" opacity=".28"/><path d="M60 30C50 23 36 21 22 24v40c14-3 28-1 38 6Z" fill="var(--surface-raised)" stroke="var(--accent)" stroke-width="2.5" stroke-linejoin="round"/><path d="M60 30c10-7 24-9 38-6v40c-14-3-28-1-38 6Z" fill="var(--surface-raised)" stroke="var(--accent)" stroke-width="2.5" stroke-linejoin="round"/><path d="M76 25v22l5-4 5 4V23.5c-3.500 0-7 .5-10 1.500Z" fill="var(--coral)"/></svg>
+        <span class="h-lib">No books yet</span>
+        <span class="btn">Open a book</span>
+        <span class="hint">or drop a PDF here</span>
+      </div>
+    </div>
+    <div class="win mini scrimmed">
+      <div class="dialog">
+        <span class="h-lib">Open in your browser?</span>
+        <span class="hint">example.org/placeholder-link</span>
+        <span class="btns"><span class="btn quiet">Cancel</span><span class="btn">Open</span></span>
+      </div>
+    </div>
+    <div class="win mini icon-box">
+      <svg viewBox="0 0 256 256" role="img" aria-label="Washi & Sumi: app icon sketch"><rect x="8" y="8" width="240" height="240" rx="56" fill="var(--accent)"/>
+      <g fill="none" stroke="#FFFFFF" stroke-width="5" opacity=".22"><path d="M-4 232a44 44 0 0 1 88 0"/><path d="M10 232a30 30 0 0 1 60 0"/><path d="M24 232a16 16 0 0 1 32 0"/><path d="M54 232a44 44 0 0 1 88 0"/><path d="M68 232a30 30 0 0 1 60 0"/><path d="M82 232a16 16 0 0 1 32 0"/><path d="M112 232a44 44 0 0 1 88 0"/><path d="M126 232a30 30 0 0 1 60 0"/><path d="M140 232a16 16 0 0 1 32 0"/><path d="M170 232a44 44 0 0 1 88 0"/><path d="M184 232a30 30 0 0 1 60 0"/><path d="M198 232a16 16 0 0 1 32 0"/></g>
+      <path d="M128 76C108 62 78 58 48 64v116c30-6 60-2 80 12Z" fill="#FFFDF8"/><path d="M128 76c20-14 50-18 80-12v116c-30-6-60-2-80 12Z" fill="#FFFDF8"/><path d="M128 76v116" stroke="var(--accent)" stroke-width="6" stroke-linecap="round"/>
+      <path d="M160 68v62l14-12 14 12V62c-10 0-20 2-28 6Z" fill="#D9482B"/></svg>
+    </div>
+  </div>
+
+  <h3 class="cap">Palette</h3>
+  <ul class="sw"><li><i style="background:var(--bg)"></i><code>--bg</code><span>#F3EFE4 · kinari</span></li><li><i style="background:var(--surface)"></i><code>--surface</code><span>#FAF7EF</span></li><li><i style="background:var(--reading-bg)"></i><code>--reading-bg</code><span>#E7E1D2</span></li><li><i style="background:var(--text)"></i><code>--text</code><span>#26252A · sumi</span></li><li><i style="background:var(--text-muted)"></i><code>--text-muted</code><span>#5F5A50</span></li><li><i style="background:var(--accent)"></i><code>--accent</code><span>#165E83 · ai</span></li><li><i style="background:var(--accent-soft)"></i><code>--accent-soft</code><span>#DCE8EE</span></li><li><i style="background:var(--coral)"></i><code>--coral</code><span>#D9482B · shu</span></li></ul>
+  <h3 class="cap">Highlights (unchanged values, drawn on the page only)</h3>
+  <ul class="hls"><li><i style="background:var(--highlight-sunny)"></i>Sunny</li><li><i style="background:var(--highlight-mint)"></i>Mint</li><li><i style="background:var(--highlight-sky)"></i>Sky</li><li><i style="background:var(--highlight-pink)"></i>Pink</li><li><i style="background:var(--highlight-lavender)"></i>Lavender</li></ul>
+  <p class="note">Headings: Shippori Mincho (OFL 1.1). This page shows a system fallback; the app would bundle the font.</p>
+</section>
+
+<section class="dir" id="aizome" style="--bg:#121826;--surface:#1A2233;--surface-raised:#232D42;--reading-bg:#0C111B;--text:#E9E6DC;--text-muted:#9FA9BC;--border:#33405A;--accent:#86B6DC;--accent-hover:#A8CDEB;--accent-contrast:#0C111B;--accent-soft:#22344F;--coral:#F2906F;--scrim:#00000099;--highlight-sunny:#FFD84D;--highlight-mint:#7EE0B5;--highlight-sky:#7CC7FF;--highlight-pink:#FF9BC8;--highlight-lavender:#C3B1FF;--page-shadow:0 2px 8px #00000066, 0 10px 26px #00000080;--page:#1F1F1F;--ink:#5E5E5E;--ink-strong:#8A8A8A;--highlight-blend:normal;--highlight-opacity:0.35;--font-display:'Zen Maru Gothic', 'Yu Gothic UI', 'Hiragino Maru Gothic ProN', system-ui, sans-serif">
+  <header class="dir-head">
+    <p class="eyebrow">For the Dark reading theme · <span lang="ja">藍染の夜</span></p>
+    <h2>Aizome Night</h2>
+    <p class="lede">Deep indigo cloth, seigaiha waves under a pale moon, soft sky-blue accent.</p>
+  </header>
+
+  <h3 class="cap">Library</h3>
+  <div class="win" role="img" aria-label="Aizome Night: Library mockup with six placeholder covers">
+    <div class="tb"><svg class="seal" viewBox="0 0 16 16" aria-hidden="true"><rect width="16" height="16" rx="3" fill="var(--coral)"/><path d="M8 5.2C6.6 4.3 5 4.1 3.4 4.4v6.8C5 10.9 6.6 11.1 8 12c1.4-.9 3-1.1 4.6-.8V4.4C11 4.1 9.4 4.3 8 5.2Zm0 0V12" fill="none" stroke="var(--surface-raised)" stroke-width="1.1" stroke-linejoin="round"/></svg><b class="app">Book Reader</b><span class="sp"></span><span class="seg" aria-hidden="true"><i></i><i></i><i class="on"></i></span><i class="ib"></i></div>
+    <div class="lib">
+      <svg class="art top" viewBox="0 0 400 250" aria-hidden="true"><defs><pattern id="aizome-la" width="40" height="69.28" patternUnits="userSpaceOnUse" patternTransform="scale(.62)"><path d="M0 0L40 0M0 34.64L40 34.64M0 69.28L40 69.28M0 0L40 69.28M40 0L0 69.28M0 0L0 69.28M40 0L40 69.28M20 11.55L0 0M20 11.55L40 0M20 11.55L20 34.64M20 57.74L20 34.64M20 57.74L0 69.28M20 57.74L40 69.28M0 23.09L20 34.64M40 23.09L20 34.64M0 46.19L20 34.64M40 46.19L20 34.64" fill="none" stroke="currentColor" stroke-width="1"/></pattern>
+<radialGradient id="aizome-lrg" cx="0" cy="0" r="1"><stop offset=".2" stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient><mask id="aizome-lam"><rect width="230" height="170" fill="url(#aizome-lrg)"/></mask></defs>
+<rect width="230" height="170" fill="url(#aizome-la)" mask="url(#aizome-lam)" opacity=".2" style="color:var(--accent)"/>
+<circle cx="338" cy="50" r="27" fill="var(--text)" opacity=".13"/><circle cx="338" cy="50" r="36" fill="none" stroke="var(--text)" stroke-width=".8" opacity=".12"/></svg><svg class="art bot" viewBox="0 0 400 250" aria-hidden="true"><defs><pattern id="aizome-ls" width="40" height="20" patternUnits="userSpaceOnUse"><g stroke="currentColor" stroke-width="1"><circle cx="0" cy="0" r="20" fill="var(--reading-bg)"/><circle cx="0" cy="0" r="20" fill="none"/><circle cx="0" cy="0" r="15" fill="none"/><circle cx="0" cy="0" r="10" fill="none"/><circle cx="0" cy="0" r="5" fill="none"/><circle cx="40" cy="0" r="20" fill="var(--reading-bg)"/><circle cx="40" cy="0" r="20" fill="none"/><circle cx="40" cy="0" r="15" fill="none"/><circle cx="40" cy="0" r="10" fill="none"/><circle cx="40" cy="0" r="5" fill="none"/><circle cx="20" cy="10" r="20" fill="var(--reading-bg)"/><circle cx="20" cy="10" r="20" fill="none"/><circle cx="20" cy="10" r="15" fill="none"/><circle cx="20" cy="10" r="10" fill="none"/><circle cx="20" cy="10" r="5" fill="none"/><circle cx="0" cy="20" r="20" fill="var(--reading-bg)"/><circle cx="0" cy="20" r="20" fill="none"/><circle cx="0" cy="20" r="15" fill="none"/><circle cx="0" cy="20" r="10" fill="none"/><circle cx="0" cy="20" r="5" fill="none"/><circle cx="40" cy="20" r="20" fill="var(--reading-bg)"/><circle cx="40" cy="20" r="20" fill="none"/><circle cx="40" cy="20" r="15" fill="none"/><circle cx="40" cy="20" r="10" fill="none"/><circle cx="40" cy="20" r="5" fill="none"/><circle cx="20" cy="30" r="20" fill="var(--reading-bg)"/><circle cx="20" cy="30" r="20" fill="none"/><circle cx="20" cy="30" r="15" fill="none"/><circle cx="20" cy="30" r="10" fill="none"/><circle cx="20" cy="30" r="5" fill="none"/></g></pattern><linearGradient id="aizome-lmg" x1="0" y1="0" x2="0" y2="1"><stop offset="0.3" stop-color="#fff" stop-opacity="0"/><stop offset="0.9" stop-color="#fff"/></linearGradient><mask id="aizome-lm"><rect width="400" height="250" fill="url(#aizome-lmg)"/></mask></defs><g mask="url(#aizome-lm)" style="color:var(--accent)" opacity=".34"><rect width="400" height="250" fill="url(#aizome-ls)"/></g></svg>
+      <div class="lib-in">
+        <div class="row"><span class="h-lib">Recent</span><span class="chip">Books folder</span><span class="chip ghost">+ Add folder</span></div>
+        <div class="grid"><div class="card"><div class="cover"><svg viewBox="0 0 60 80" preserveAspectRatio="none" aria-hidden="true"><rect width="60" height="80" fill="#22344F"/><circle cx="30" cy="30" r="13" fill="none" stroke="#86B6DC" stroke-width="2.5" opacity=".7"/><path d="M12 50h30M12 56h20" stroke="#86B6DC" stroke-width="3" opacity=".8"/></svg></div><span class="t">Placeholder 1</span><span class="bar"><i style="width:62%"></i></span></div><div class="card"><div class="cover"><svg viewBox="0 0 60 80" preserveAspectRatio="none" aria-hidden="true"><rect width="60" height="80" fill="#E9E6DC"/><path d="M0 62c10-8 20-8 30 0s20 8 30 0V80H0Z" fill="#121826" opacity=".35"/><path d="M0 54c10-8 20-8 30 0s20 8 30 0" fill="none" stroke="#121826" stroke-width="1.5" opacity=".6"/><path d="M12 14h30M12 20h20" stroke="#121826" stroke-width="3" opacity=".8"/></svg></div><span class="t">Placeholder 2</span><span class="bar"><i style="width:18%"></i></span></div><div class="card"><div class="cover"><svg viewBox="0 0 60 80" preserveAspectRatio="none" aria-hidden="true"><rect width="60" height="80" fill="#2F5D7C"/><rect x="9" y="9" width="42" height="62" fill="none" stroke="#E9E6DC" stroke-width="1.2" opacity=".6"/><path d="M12 50h30M12 56h20" stroke="#E9E6DC" stroke-width="3" opacity=".8"/></svg></div><span class="t">Placeholder 3</span><span class="bar"><i style="width:91%"></i></span></div><div class="card"><div class="cover"><svg viewBox="0 0 60 80" preserveAspectRatio="none" aria-hidden="true"><rect width="60" height="80" fill="#F2906F"/><rect x="40" y="0" width="9" height="80" fill="#121826" opacity=".35"/><path d="M12 14h30M12 20h20" stroke="#121826" stroke-width="3" opacity=".8"/></svg></div><span class="t">Placeholder 4</span><span class="bar"><i style="width:5%"></i></span></div><div class="card"><div class="cover"><svg viewBox="0 0 60 80" preserveAspectRatio="none" aria-hidden="true"><rect width="60" height="80" fill="#33405A"/><path d="M0 80L30 44 60 80Z" fill="#E9E6DC" opacity=".3"/><circle cx="43" cy="22" r="7" fill="#E9E6DC" opacity=".5"/><path d="M12 50h30M12 56h20" stroke="#E9E6DC" stroke-width="3" opacity=".8"/></svg></div><span class="t">Placeholder 5</span><span class="bar"><i style="width:40%"></i></span></div><div class="card"><div class="cover"><svg viewBox="0 0 60 80" preserveAspectRatio="none" aria-hidden="true"><rect width="60" height="80" fill="#86B6DC"/><path d="M10 16h40M10 22h26" stroke="#0C111B" stroke-width="3" opacity=".75"/><path d="M10 66h18" stroke="#0C111B" stroke-width="2" opacity=".5"/></svg></div><span class="t">Placeholder 6</span><span class="bar"><i style="width:77%"></i></span></div></div>
+      </div>
+    </div>
+  </div>
+
+  <h3 class="cap">Reading view</h3>
+  <div class="win" role="img" aria-label="Aizome Night: reading view mockup, a two-page spread of blank pages with grey text lines">
+    <div class="tb"><svg class="seal" viewBox="0 0 16 16" aria-hidden="true"><rect width="16" height="16" rx="3" fill="var(--coral)"/><path d="M8 5.2C6.6 4.3 5 4.1 3.4 4.4v6.8C5 10.9 6.6 11.1 8 12c1.4-.9 3-1.1 4.6-.8V4.4C11 4.1 9.4 4.3 8 5.2Zm0 0V12" fill="none" stroke="var(--surface-raised)" stroke-width="1.1" stroke-linejoin="round"/></svg><b class="app">Placeholder book title</b><span class="sp"></span><i class="ib"></i><i class="ib"></i><span class="seg" aria-hidden="true"><i></i><i></i><i class="on"></i></span><i class="ib"></i></div>
+    <div class="read">
+      <svg class="art" viewBox="0 0 400 250" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><defs><pattern id="aizome-rs" width="40" height="20" patternUnits="userSpaceOnUse"><g stroke="currentColor" stroke-width="1"><circle cx="0" cy="0" r="20" fill="var(--reading-bg)"/><circle cx="0" cy="0" r="20" fill="none"/><circle cx="0" cy="0" r="15" fill="none"/><circle cx="0" cy="0" r="10" fill="none"/><circle cx="0" cy="0" r="5" fill="none"/><circle cx="40" cy="0" r="20" fill="var(--reading-bg)"/><circle cx="40" cy="0" r="20" fill="none"/><circle cx="40" cy="0" r="15" fill="none"/><circle cx="40" cy="0" r="10" fill="none"/><circle cx="40" cy="0" r="5" fill="none"/><circle cx="20" cy="10" r="20" fill="var(--reading-bg)"/><circle cx="20" cy="10" r="20" fill="none"/><circle cx="20" cy="10" r="15" fill="none"/><circle cx="20" cy="10" r="10" fill="none"/><circle cx="20" cy="10" r="5" fill="none"/><circle cx="0" cy="20" r="20" fill="var(--reading-bg)"/><circle cx="0" cy="20" r="20" fill="none"/><circle cx="0" cy="20" r="15" fill="none"/><circle cx="0" cy="20" r="10" fill="none"/><circle cx="0" cy="20" r="5" fill="none"/><circle cx="40" cy="20" r="20" fill="var(--reading-bg)"/><circle cx="40" cy="20" r="20" fill="none"/><circle cx="40" cy="20" r="15" fill="none"/><circle cx="40" cy="20" r="10" fill="none"/><circle cx="40" cy="20" r="5" fill="none"/><circle cx="20" cy="30" r="20" fill="var(--reading-bg)"/><circle cx="20" cy="30" r="20" fill="none"/><circle cx="20" cy="30" r="15" fill="none"/><circle cx="20" cy="30" r="10" fill="none"/><circle cx="20" cy="30" r="5" fill="none"/></g></pattern><linearGradient id="aizome-rmg" x1="0" y1="0" x2="0" y2="1"><stop offset="0.8" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#fff"/></linearGradient><mask id="aizome-rm"><rect width="400" height="250" fill="url(#aizome-rmg)"/></mask></defs>
+<g mask="url(#aizome-rm)" style="color:var(--accent)" opacity=".3"><rect width="400" height="250" fill="url(#aizome-rs)"/></g></svg>
+      <span class="arrow">‹</span>
+      <div class="spread">
+        <div class="page"><i class="h"></i><i class="p" style="--n:5"></i><i class="p" style="--n:4"><b class="hl" style="--r:1;left:0%;width:100%;background:var(--highlight-sunny)"></b><b class="hl" style="--r:2;left:0%;width:64%;background:var(--highlight-sunny)"></b></i><i class="p" style="--n:6"></i><i class="p" style="--n:3"></i></div>
+        <div class="page"><i class="p" style="--n:6"><b class="hl" style="--r:3;left:22%;width:78%;background:var(--highlight-mint)"></b><b class="hl" style="--r:4;left:0%;width:40%;background:var(--highlight-mint)"></b></i><i class="p" style="--n:4"></i><i class="p" style="--n:5"><b class="hl" style="--r:2;left:10%;width:55%;background:var(--highlight-pink)"></b></i><i class="p" style="--n:3"></i></div>
+      </div>
+      <span class="arrow">›</span>
+      <span class="pill">12–13 of 340</span>
+    </div>
+  </div>
+
+  <h3 class="cap">Empty state, dialog, icon</h3>
+  <div class="trio">
+    <div class="win mini">
+      <div class="empty">
+        <svg viewBox="0 0 120 80" aria-hidden="true"><circle cx="92" cy="20" r="11" fill="var(--text)" opacity=".3"/><path d="M60 30C50 23 36 21 22 24v40c14-3 28-1 38 6Z" fill="var(--surface-raised)" stroke="var(--accent)" stroke-width="2.5" stroke-linejoin="round"/><path d="M60 30c10-7 24-9 38-6v40c-14-3-28-1-38 6Z" fill="var(--surface-raised)" stroke="var(--accent)" stroke-width="2.5" stroke-linejoin="round"/><path d="M76 25v22l5-4 5 4V23.5c-3.500 0-7 .5-10 1.500Z" fill="var(--coral)"/></svg>
+        <span class="h-lib">No books yet</span>
+        <span class="btn">Open a book</span>
+        <span class="hint">or drop a PDF here</span>
+      </div>
+    </div>
+    <div class="win mini scrimmed">
+      <div class="dialog">
+        <span class="h-lib">Open in your browser?</span>
+        <span class="hint">example.org/placeholder-link</span>
+        <span class="btns"><span class="btn quiet">Cancel</span><span class="btn">Open</span></span>
+      </div>
+    </div>
+    <div class="win mini icon-box">
+      <svg viewBox="0 0 256 256" role="img" aria-label="Aizome Night: app icon sketch"><rect x="8" y="8" width="240" height="240" rx="56" fill="#1B3A5C"/>
+      <g fill="none" stroke="#FFFFFF" stroke-width="5" opacity=".22"><path d="M-4 232a44 44 0 0 1 88 0"/><path d="M10 232a30 30 0 0 1 60 0"/><path d="M24 232a16 16 0 0 1 32 0"/><path d="M54 232a44 44 0 0 1 88 0"/><path d="M68 232a30 30 0 0 1 60 0"/><path d="M82 232a16 16 0 0 1 32 0"/><path d="M112 232a44 44 0 0 1 88 0"/><path d="M126 232a30 30 0 0 1 60 0"/><path d="M140 232a16 16 0 0 1 32 0"/><path d="M170 232a44 44 0 0 1 88 0"/><path d="M184 232a30 30 0 0 1 60 0"/><path d="M198 232a16 16 0 0 1 32 0"/></g>
+      <path d="M128 76C108 62 78 58 48 64v116c30-6 60-2 80 12Z" fill="#FFFDF8"/><path d="M128 76c20-14 50-18 80-12v116c-30-6-60-2-80 12Z" fill="#FFFDF8"/><path d="M128 76v116" stroke="#1B3A5C" stroke-width="6" stroke-linecap="round"/>
+      <path d="M160 68v62l14-12 14 12V62c-10 0-20 2-28 6Z" fill="#D9482B"/></svg>
+    </div>
+  </div>
+
+  <h3 class="cap">Palette</h3>
+  <ul class="sw"><li><i style="background:var(--bg)"></i><code>--bg</code><span>#121826 · kachi</span></li><li><i style="background:var(--surface)"></i><code>--surface</code><span>#1A2233</span></li><li><i style="background:var(--reading-bg)"></i><code>--reading-bg</code><span>#0C111B</span></li><li><i style="background:var(--text)"></i><code>--text</code><span>#E9E6DC · shironeri</span></li><li><i style="background:var(--text-muted)"></i><code>--text-muted</code><span>#9FA9BC</span></li><li><i style="background:var(--accent)"></i><code>--accent</code><span>#86B6DC · hanada</span></li><li><i style="background:var(--accent-soft)"></i><code>--accent-soft</code><span>#22344F</span></li><li><i style="background:var(--coral)"></i><code>--coral</code><span>#F2906F · araishu</span></li></ul>
+  <h3 class="cap">Highlights (unchanged values, drawn on the page only)</h3>
+  <ul class="hls"><li><i style="background:var(--highlight-sunny)"></i>Sunny</li><li><i style="background:var(--highlight-mint)"></i>Mint</li><li><i style="background:var(--highlight-sky)"></i>Sky</li><li><i style="background:var(--highlight-pink)"></i>Pink</li><li><i style="background:var(--highlight-lavender)"></i>Lavender</li></ul>
+  <p class="note">Headings: Zen Maru Gothic (OFL 1.1). This page shows a system fallback; the app would bundle the font.</p>
+</section>
+
+<section class="dir" id="sakura" style="--bg:#F3E8E1;--surface:#FAF1EB;--surface-raised:#FFF8F3;--reading-bg:#E9DAD1;--text:#3B2A2E;--text-muted:#6C5759;--border:#E0CCC5;--accent:#8E3B5C;--accent-hover:#732A48;--accent-contrast:#FFFFFF;--accent-soft:#F3DDE3;--coral:#D4577A;--scrim:#3B2A2E66;--highlight-sunny:#FFD84D;--highlight-mint:#7EE0B5;--highlight-sky:#7CC7FF;--highlight-pink:#FF9BC8;--highlight-lavender:#C3B1FF;--page-shadow:0 2px 6px #3B2A2E1A, 0 10px 24px #8E3B5C1A;--page:#F7F0E2;--ink:#C2B8A6;--ink-strong:#93897A;--highlight-blend:multiply;--highlight-opacity:0.45;--font-display:'Klee One', 'Yu Mincho', 'Hiragino Mincho ProN', Georgia, serif">
+  <header class="dir-head">
+    <p class="eyebrow">For the Sepia reading theme · <span lang="ja">桜の夕暮れ</span></p>
+    <h2>Sakura Dusk</h2>
+    <p class="lede">Warm blush paper at sunset, a blossom branch, mist bands, plum accent.</p>
+  </header>
+
+  <h3 class="cap">Library</h3>
+  <div class="win" role="img" aria-label="Sakura Dusk: Library mockup with six placeholder covers">
+    <div class="tb"><svg class="seal" viewBox="0 0 16 16" aria-hidden="true"><rect width="16" height="16" rx="3" fill="var(--coral)"/><path d="M8 5.2C6.6 4.3 5 4.1 3.4 4.4v6.8C5 10.9 6.6 11.1 8 12c1.4-.9 3-1.1 4.6-.8V4.4C11 4.1 9.4 4.3 8 5.2Zm0 0V12" fill="none" stroke="var(--surface-raised)" stroke-width="1.1" stroke-linejoin="round"/></svg><b class="app">Book Reader</b><span class="sp"></span><span class="seg" aria-hidden="true"><i></i><i class="on"></i><i></i></span><i class="ib"></i></div>
+    <div class="lib">
+      <svg class="art" viewBox="0 0 400 250" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><linearGradient id="sakura-ld" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--coral)" stop-opacity=".2"/><stop offset=".55" stop-color="var(--coral)" stop-opacity="0"/></linearGradient></defs>
+<rect width="400" height="250" fill="url(#sakura-ld)"/></svg><svg class="art top" viewBox="0 0 400 250" aria-hidden="true"><circle cx="150" cy="46" r="30" fill="var(--coral)" opacity=".16"/><g fill="var(--surface-raised)" opacity=".6"><rect x="84" y="54" width="150" height="10" rx="5"/><rect x="150" y="69" width="110" height="8" rx="4"/></g>
+<g fill="none" stroke="var(--text)" stroke-linecap="round" opacity=".5"><path stroke-width="3.4" d="M404 14C366 22 332 30 300 52c-22 15-40 30-64 34"/><path stroke-width="2" d="M330 34c-10-12-24-18-40-18"/><path stroke-width="1.8" d="M286 62c2 16-4 30-16 40"/><path stroke-width="1.5" d="M356 24c4 12 2 24-6 34"/></g>
+<g fill="var(--coral)"><g transform="translate(290 16) rotate(10) scale(0.9)" opacity="0.8"><path d="M0 0C-5-5-6.5-12-3-17L0-14.5 3-17C6.5-12 5-5 0 0Z" transform="rotate(0)"/><path d="M0 0C-5-5-6.5-12-3-17L0-14.5 3-17C6.5-12 5-5 0 0Z" transform="rotate(72)"/><path d="M0 0C-5-5-6.5-12-3-17L0-14.5 3-17C6.5-12 5-5 0 0Z" transform="rotate(144)"/><path d="M0 0C-5-5-6.5-12-3-17L0-14.5 3-17C6.5-12 5-5 0 0Z" transform="rotate(216)"/><path d="M0 0C-5-5-6.5-12-3-17L0-14.5 3-17C6.5-12 5-5 0 0Z" transform="rotate(288)"/><circle r="2.2" fill="var(--accent)"/></g><g transform="translate(300 52) rotate(40) scale(1.05)" opacity="0.85"><path d="M0 0C-5-5-6.5-12-3-17L0-14.5 3-17C6.5-12 5-5 0 0Z" transform="rotate(0)"/><path d="M0 0C-5-5-6.5-12-3-17L0-14.5 3-17C6.5-12 5-5 0 0Z" transform="rotate(72)"/><path d="M0 0C-5-5-6.5-12-3-17L0-14.5 3-17C6.5-12 5-5 0 0Z" transform="rotate(144)"/><path d="M0 0C-5-5-6.5-12-3-17L0-14.5 3-17C6.5-12 5-5 0 0Z" transform="rotate(216)"/><path d="M0 0C-5-5-6.5-12-3-17L0-14.5 3-17C6.5-12 5-5 0 0Z" transform="rotate(288)"/><circle r="2.2" fill="var(--accent)"/></g><g transform="translate(236 86) rotate(-15) scale(0.8)" opacity="0.8"><path d="M0 0C-5-5-6.5-12-3-17L0-14.5 3-17C6.5-12 5-5 0 0Z" transform="rotate(0)"/><path d="M0 0C-5-5-6.5-12-3-17L0-14.5 3-17C6.5-12 5-5 0 0Z" transform="rotate(72)"/><path d="M0 0C-5-5-6.5-12-3-17L0-14.5 3-17C6.5-12 5-5 0 0Z" transform="rotate(144)"/><path d="M0 0C-5-5-6.5-12-3-17L0-14.5 3-17C6.5-12 5-5 0 0Z" transform="rotate(216)"/><path d="M0 0C-5-5-6.5-12-3-17L0-14.5 3-17C6.5-12 5-5 0 0Z" transform="rotate(288)"/><circle r="2.2" fill="var(--accent)"/></g><g transform="translate(270 102) rotate(25) scale(0.9)" opacity="0.75"><path d="M0 0C-5-5-6.5-12-3-17L0-14.5 3-17C6.5-12 5-5 0 0Z" transform="rotate(0)"/><path d="M0 0C-5-5-6.5-12-3-17L0-14.5 3-17C6.5-12 5-5 0 0Z" transform="rotate(72)"/><path d="M0 0C-5-5-6.5-12-3-17L0-14.5 3-17C6.5-12 5-5 0 0Z" transform="rotate(144)"/><path d="M0 0C-5-5-6.5-12-3-17L0-14.5 3-17C6.5-12 5-5 0 0Z" transform="rotate(216)"/><path d="M0 0C-5-5-6.5-12-3-17L0-14.5 3-17C6.5-12 5-5 0 0Z" transform="rotate(288)"/><circle r="2.2" fill="var(--accent)"/></g><g transform="translate(350 58) rotate(5) scale(0.85)" opacity="0.8"><path d="M0 0C-5-5-6.5-12-3-17L0-14.5 3-17C6.5-12 5-5 0 0Z" transform="rotate(0)"/><path d="M0 0C-5-5-6.5-12-3-17L0-14.5 3-17C6.5-12 5-5 0 0Z" transform="rotate(72)"/><path d="M0 0C-5-5-6.5-12-3-17L0-14.5 3-17C6.5-12 5-5 0 0Z" transform="rotate(144)"/><path d="M0 0C-5-5-6.5-12-3-17L0-14.5 3-17C6.5-12 5-5 0 0Z" transform="rotate(216)"/><path d="M0 0C-5-5-6.5-12-3-17L0-14.5 3-17C6.5-12 5-5 0 0Z" transform="rotate(288)"/><circle r="2.2" fill="var(--accent)"/></g><g transform="translate(326 30) rotate(60) scale(0.6)" opacity="0.7"><path d="M0 0C-5-5-6.5-12-3-17L0-14.5 3-17C6.5-12 5-5 0 0Z" transform="rotate(0)"/><path d="M0 0C-5-5-6.5-12-3-17L0-14.5 3-17C6.5-12 5-5 0 0Z" transform="rotate(72)"/><path d="M0 0C-5-5-6.5-12-3-17L0-14.5 3-17C6.5-12 5-5 0 0Z" transform="rotate(144)"/><path d="M0 0C-5-5-6.5-12-3-17L0-14.5 3-17C6.5-12 5-5 0 0Z" transform="rotate(216)"/><path d="M0 0C-5-5-6.5-12-3-17L0-14.5 3-17C6.5-12 5-5 0 0Z" transform="rotate(288)"/><circle r="2.2" fill="var(--accent)"/></g>
+<path d="M0 0C-5-5-6.5-12-3-17L0-14.5 3-17C6.5-12 5-5 0 0Z" transform="translate(205 128) rotate(130) scale(0.6)" opacity="0.5"/><path d="M0 0C-5-5-6.5-12-3-17L0-14.5 3-17C6.5-12 5-5 0 0Z" transform="translate(160 170) rotate(200) scale(0.55)" opacity="0.4"/><path d="M0 0C-5-5-6.5-12-3-17L0-14.5 3-17C6.5-12 5-5 0 0Z" transform="translate(248 160) rotate(80) scale(0.5)" opacity="0.4"/></g></svg><svg class="art bot" viewBox="0 0 400 250" aria-hidden="true"><g fill="var(--surface-raised)" opacity=".6"><rect x="240" y="216" width="190" height="12" rx="6"/><rect x="170" y="233" width="150" height="9" rx="4.5"/><rect x="-20" y="228" width="130" height="9" rx="4.5"/></g><g fill="var(--coral)"><path d="M0 0C-5-5-6.5-12-3-17L0-14.5 3-17C6.5-12 5-5 0 0Z" transform="translate(130 236) rotate(160) scale(0.6)" opacity="0.4"/><path d="M0 0C-5-5-6.5-12-3-17L0-14.5 3-17C6.5-12 5-5 0 0Z" transform="translate(352 206) rotate(250) scale(0.5)" opacity="0.4"/></g></svg>
+      <div class="lib-in">
+        <div class="row"><span class="h-lib">Recent</span><span class="chip">Books folder</span><span class="chip ghost">+ Add folder</span></div>
+        <div class="grid"><div class="card"><div class="cover"><svg viewBox="0 0 60 80" preserveAspectRatio="none" aria-hidden="true"><rect width="60" height="80" fill="#8E3B5C"/><circle cx="30" cy="30" r="13" fill="none" stroke="#FFF8F3" stroke-width="2.5" opacity=".7"/><path d="M12 50h30M12 56h20" stroke="#FFF8F3" stroke-width="3" opacity=".8"/></svg></div><span class="t">Placeholder 1</span><span class="bar"><i style="width:62%"></i></span></div><div class="card"><div class="cover"><svg viewBox="0 0 60 80" preserveAspectRatio="none" aria-hidden="true"><rect width="60" height="80" fill="#F3DDE3"/><path d="M0 62c10-8 20-8 30 0s20 8 30 0V80H0Z" fill="#3B2A2E" opacity=".35"/><path d="M0 54c10-8 20-8 30 0s20 8 30 0" fill="none" stroke="#3B2A2E" stroke-width="1.5" opacity=".6"/><path d="M12 14h30M12 20h20" stroke="#3B2A2E" stroke-width="3" opacity=".8"/></svg></div><span class="t">Placeholder 2</span><span class="bar"><i style="width:18%"></i></span></div><div class="card"><div class="cover"><svg viewBox="0 0 60 80" preserveAspectRatio="none" aria-hidden="true"><rect width="60" height="80" fill="#6C5759"/><rect x="9" y="9" width="42" height="62" fill="none" stroke="#F3E8E1" stroke-width="1.2" opacity=".6"/><path d="M12 50h30M12 56h20" stroke="#F3E8E1" stroke-width="3" opacity=".8"/></svg></div><span class="t">Placeholder 3</span><span class="bar"><i style="width:91%"></i></span></div><div class="card"><div class="cover"><svg viewBox="0 0 60 80" preserveAspectRatio="none" aria-hidden="true"><rect width="60" height="80" fill="#D4577A"/><rect x="40" y="0" width="9" height="80" fill="#FFF8F3" opacity=".35"/><path d="M12 14h30M12 20h20" stroke="#FFF8F3" stroke-width="3" opacity=".8"/></svg></div><span class="t">Placeholder 4</span><span class="bar"><i style="width:5%"></i></span></div><div class="card"><div class="cover"><svg viewBox="0 0 60 80" preserveAspectRatio="none" aria-hidden="true"><rect width="60" height="80" fill="#B79A8C"/><path d="M0 80L30 44 60 80Z" fill="#3B2A2E" opacity=".3"/><circle cx="43" cy="22" r="7" fill="#3B2A2E" opacity=".5"/><path d="M12 50h30M12 56h20" stroke="#3B2A2E" stroke-width="3" opacity=".8"/></svg></div><span class="t">Placeholder 5</span><span class="bar"><i style="width:40%"></i></span></div><div class="card"><div class="cover"><svg viewBox="0 0 60 80" preserveAspectRatio="none" aria-hidden="true"><rect width="60" height="80" fill="#3B2A2E"/><path d="M10 16h40M10 22h26" stroke="#F3DDE3" stroke-width="3" opacity=".75"/><path d="M10 66h18" stroke="#F3DDE3" stroke-width="2" opacity=".5"/></svg></div><span class="t">Placeholder 6</span><span class="bar"><i style="width:77%"></i></span></div></div>
+      </div>
+    </div>
+  </div>
+
+  <h3 class="cap">Reading view</h3>
+  <div class="win" role="img" aria-label="Sakura Dusk: reading view mockup, a two-page spread of blank pages with grey text lines">
+    <div class="tb"><svg class="seal" viewBox="0 0 16 16" aria-hidden="true"><rect width="16" height="16" rx="3" fill="var(--coral)"/><path d="M8 5.2C6.6 4.3 5 4.1 3.4 4.4v6.8C5 10.9 6.6 11.1 8 12c1.4-.9 3-1.1 4.6-.8V4.4C11 4.1 9.4 4.3 8 5.2Zm0 0V12" fill="none" stroke="var(--surface-raised)" stroke-width="1.1" stroke-linejoin="round"/></svg><b class="app">Placeholder book title</b><span class="sp"></span><i class="ib"></i><i class="ib"></i><span class="seg" aria-hidden="true"><i></i><i class="on"></i><i></i></span><i class="ib"></i></div>
+    <div class="read">
+      <svg class="art" viewBox="0 0 400 250" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><g fill="var(--surface-raised)" opacity=".55"><rect x="-20" y="226" width="170" height="9" rx="4.5"/><rect x="270" y="234" width="170" height="9" rx="4.5"/></g>
+<g fill="var(--coral)"><path d="M0 0C-5-5-6.5-12-3-17L0-14.5 3-17C6.5-12 5-5 0 0Z" transform="translate(14 214) rotate(140) scale(0.55)" opacity="0.45"/><path d="M0 0C-5-5-6.5-12-3-17L0-14.5 3-17C6.5-12 5-5 0 0Z" transform="translate(30 238) rotate(220) scale(0.5)" opacity="0.4"/><path d="M0 0C-5-5-6.5-12-3-17L0-14.5 3-17C6.5-12 5-5 0 0Z" transform="translate(384 220) rotate(100) scale(0.55)" opacity="0.45"/><path d="M0 0C-5-5-6.5-12-3-17L0-14.5 3-17C6.5-12 5-5 0 0Z" transform="translate(368 242) rotate(190) scale(0.45)" opacity="0.35"/></g></svg>
+      <span class="arrow">‹</span>
+      <div class="spread">
+        <div class="page"><i class="h"></i><i class="p" style="--n:5"></i><i class="p" style="--n:4"><b class="hl" style="--r:1;left:0%;width:100%;background:var(--highlight-sunny)"></b><b class="hl" style="--r:2;left:0%;width:64%;background:var(--highlight-sunny)"></b></i><i class="p" style="--n:6"></i><i class="p" style="--n:3"></i></div>
+        <div class="page"><i class="p" style="--n:6"><b class="hl" style="--r:3;left:22%;width:78%;background:var(--highlight-mint)"></b><b class="hl" style="--r:4;left:0%;width:40%;background:var(--highlight-mint)"></b></i><i class="p" style="--n:4"></i><i class="p" style="--n:5"><b class="hl" style="--r:2;left:10%;width:55%;background:var(--highlight-pink)"></b></i><i class="p" style="--n:3"></i></div>
+      </div>
+      <span class="arrow">›</span>
+      <span class="pill">12–13 of 340</span>
+    </div>
+  </div>
+
+  <h3 class="cap">Empty state, dialog, icon</h3>
+  <div class="trio">
+    <div class="win mini">
+      <div class="empty">
+        <svg viewBox="0 0 120 80" aria-hidden="true"><g fill="var(--coral)"><g transform="translate(94 20) rotate(15) scale(0.75)" opacity="0.9"><path d="M0 0C-5-5-6.5-12-3-17L0-14.5 3-17C6.5-12 5-5 0 0Z" transform="rotate(0)"/><path d="M0 0C-5-5-6.5-12-3-17L0-14.5 3-17C6.5-12 5-5 0 0Z" transform="rotate(72)"/><path d="M0 0C-5-5-6.5-12-3-17L0-14.5 3-17C6.5-12 5-5 0 0Z" transform="rotate(144)"/><path d="M0 0C-5-5-6.5-12-3-17L0-14.5 3-17C6.5-12 5-5 0 0Z" transform="rotate(216)"/><path d="M0 0C-5-5-6.5-12-3-17L0-14.5 3-17C6.5-12 5-5 0 0Z" transform="rotate(288)"/><circle r="2.2" fill="var(--accent)"/></g><path d="M0 0C-5-5-6.5-12-3-17L0-14.5 3-17C6.5-12 5-5 0 0Z" transform="translate(22 22) rotate(140) scale(0.5)" opacity="0.6"/></g><path d="M60 30C50 23 36 21 22 24v40c14-3 28-1 38 6Z" fill="var(--surface-raised)" stroke="var(--accent)" stroke-width="2.5" stroke-linejoin="round"/><path d="M60 30c10-7 24-9 38-6v40c-14-3-28-1-38 6Z" fill="var(--surface-raised)" stroke="var(--accent)" stroke-width="2.5" stroke-linejoin="round"/><path d="M76 25v22l5-4 5 4V23.5c-3.500 0-7 .5-10 1.500Z" fill="var(--coral)"/></svg>
+        <span class="h-lib">No books yet</span>
+        <span class="btn">Open a book</span>
+        <span class="hint">or drop a PDF here</span>
+      </div>
+    </div>
+    <div class="win mini scrimmed">
+      <div class="dialog">
+        <span class="h-lib">Open in your browser?</span>
+        <span class="hint">example.org/placeholder-link</span>
+        <span class="btns"><span class="btn quiet">Cancel</span><span class="btn">Open</span></span>
+      </div>
+    </div>
+    <div class="win mini icon-box">
+      <svg viewBox="0 0 256 256" role="img" aria-label="Sakura Dusk: app icon sketch"><rect x="8" y="8" width="240" height="240" rx="56" fill="var(--accent)"/>
+      <g fill="none" stroke="#FFFFFF" stroke-width="5" opacity=".22"></g>
+      <path d="M128 76C108 62 78 58 48 64v116c30-6 60-2 80 12Z" fill="#FFFDF8"/><path d="M128 76c20-14 50-18 80-12v116c-30-6-60-2-80 12Z" fill="#FFFDF8"/><path d="M128 76v116" stroke="var(--accent)" stroke-width="6" stroke-linecap="round"/>
+      <path d="M160 68v62l14-12 14 12V62c-10 0-20 2-28 6Z" fill="#F2A3B8"/></svg>
+    </div>
+  </div>
+
+  <h3 class="cap">Palette</h3>
+  <ul class="sw"><li><i style="background:var(--bg)"></i><code>--bg</code><span>#F3E8E1 · usuzakura</span></li><li><i style="background:var(--surface)"></i><code>--surface</code><span>#FAF1EB</span></li><li><i style="background:var(--reading-bg)"></i><code>--reading-bg</code><span>#E9DAD1</span></li><li><i style="background:var(--text)"></i><code>--text</code><span>#3B2A2E · azuki</span></li><li><i style="background:var(--text-muted)"></i><code>--text-muted</code><span>#6C5759</span></li><li><i style="background:var(--accent)"></i><code>--accent</code><span>#8E3B5C · ume-murasaki</span></li><li><i style="background:var(--accent-soft)"></i><code>--accent-soft</code><span>#F3DDE3</span></li><li><i style="background:var(--coral)"></i><code>--coral</code><span>#D4577A · momo</span></li></ul>
+  <h3 class="cap">Highlights (unchanged values, drawn on the page only)</h3>
+  <ul class="hls"><li><i style="background:var(--highlight-sunny)"></i>Sunny</li><li><i style="background:var(--highlight-mint)"></i>Mint</li><li><i style="background:var(--highlight-sky)"></i>Sky</li><li><i style="background:var(--highlight-pink)"></i>Pink</li><li><i style="background:var(--highlight-lavender)"></i>Lavender</li></ul>
+  <p class="note">Headings: Klee One (OFL 1.1). This page shows a system fallback; the app would bundle the font.</p>
+</section>
+</main>
+<footer class="foot">
+  <strong>How to read the sketches</strong>
+  <ul>
+    <li>Pages are opaque and carry no art or tint from the look; only the existing reading-theme page filter applies.</li>
+    <li>The reading view keeps art to a thin band at the bottom edge. The Library carries the full scene, behind solid cards.</li>
+    <li>Nothing moves. Art is a handful of vector shapes, a few kilobytes per theme.</li>
+    <li>Colour names (kinari, sumi, ai, shu, kachi, hanada, momo and so on) are traditional names the values are near to, not exact standards.</li>
+  </ul>
+</footer>
+</body>
+</html>

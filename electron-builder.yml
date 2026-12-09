@@ -1,0 +1,29 @@
+# F-018: `npm run package` builds release\win-unpacked\Book Reader.exe, fully offline.
+# Nothing here may need a download: the `dir` target only, the installed Electron reused
+# (electronDist), no native rebuild, and electron-builder's own exe editing off (it would fetch
+# winCodeSign). The after-pack hook stamps the icon and version info with rcedit instead.
+appId: local.book-reader
+productName: Book Reader
+directories:
+  output: release
+files:
+  - out/**
+  - package.json
+  - '!**/node_modules/@napi-rs/**'
+  - '!**/*.map'
+asar: true
+npmRebuild: false
+electronDist: node_modules/electron/dist
+win:
+  target: dir
+  icon: build/icon.ico
+  signAndEditExecutable: false
+afterPack: scripts/after-pack.mjs
+electronFuses:
+  runAsNode: false
+  enableNodeOptionsEnvironmentVariable: false
+  enableNodeCliInspectArguments: false
+  onlyLoadAppFromAsar: true
+  # electron-builder 26.18.0 writes the ELECTRONASAR integrity resource before the after-pack hook
+  # (resedit, no download), even with signAndEditExecutable off, so the check can be on.
+  enableEmbeddedAsarIntegrityValidation: true

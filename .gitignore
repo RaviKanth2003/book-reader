@@ -1,0 +1,32 @@
+# Real books: copyrighted and personal, never committed (see test-fixtures/FIXTURES.md)
+test-fixtures/books/
+
+# Dependencies and build output
+node_modules/
+out/
+dist/
+release/
+
+# Test output
+coverage/
+test-results/
+playwright-report/
+# Advisor walkthrough scripts and screenshots (.claude/agents/advisor.md)
+.advisor/*
+!.advisor/kit/
+
+# Logs and local files
+*.log
+.env
+.env.*
+
+# Personal Claude Code settings (shared settings in .claude/settings.json are committed)
+.claude/settings.local.json
+
+# OS and editor
+Thumbs.db
+Desktop.ini
+.DS_Store
+
+# Agent worktrees (temporary copies made by Claude Code)
+.claude/worktrees/

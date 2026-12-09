@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <!-- Book Reader app icon (F-018). Colors from the ui-design tokens, Light theme:
+       accent #6D4AFF rounded square, white open book, coral #FF7A59 ribbon. -->
+  <rect x="8" y="8" width="240" height="240" rx="56" fill="#6D4AFF"/>
+  <path d="M128 78 C108 64 78 60 48 66 L48 188 C78 182 108 186 128 200 Z" fill="#FFFFFF"/>
+  <path d="M128 78 C148 64 178 60 208 66 L208 188 C178 182 148 186 128 200 Z" fill="#FFFFFF"/>
+  <path d="M128 78 L128 200" stroke="#6D4AFF" stroke-width="6" stroke-linecap="round"/>
+  <path d="M160 70 L160 132 L174 120 L188 132 L188 64 C178 64 168 66 160 70 Z" fill="#FF7A59"/>
+</svg>

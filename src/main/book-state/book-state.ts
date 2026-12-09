@@ -1,0 +1,394 @@
+// The book-state module (F-012): one `books\<key>.json` per book (identity and page), on F-023's
+// createSavedFile, plus the Recent list kept in `session.json`.
+//
+//   load(identity) -> key -> file loaded once, kept in memory -> status (F-007's compareIdentity)
+//                                   +-> book moves to the front of session.recentBooks
+//   setPage(identity, page) -> per-book queue -> (changed: keep the old file aside) -> patch
+//
+// Every call of one book runs in that book's queue, so a load never sees a page before its save
+// started. A refusal rejects, changes nothing and writes one log line naming the channel, the
+// field and the reason; no log line ever holds a path or a title (D10).
+import { win32 } from 'node:path'
+import type {
+  BookDirection,
+  BookDirectionResult,
+  BookIdentity,
+  BookStateLoadResult,
+  LastBook,
+  RecentBook
+} from '../../shared/ipc'
+import type { BookAccess } from '../book-access'
+import { bookKey, normalizeBookPath, type Realpath } from '../highlights/book-key'
+import { checkBookIdentity, compareIdentity } from '../highlights/highlight-rules'
+import type { Log } from '../log'
+import type { Session } from '../saved/app-files'
+import { isAbsoluteBookPath, MAX_LAST_BOOK_PATH_LENGTH } from '../saved/last-book'
+import { dropRecent, pushRecent } from '../saved/recent-books'
+import { createSavedFile, type SavedFile } from '../saved/saved-file'
+import { mergeStored, type FieldSpecs } from '../saved/saved-fields'
+import type { Storage } from '../storage/storage'
+
+/** `books\<key>.json` (schemaVersion 1). F-021 adds `direction`. */
+export interface BookStateFile {
+  book: BookIdentity | null
+  page: number
+  direction: BookDirection | null
+}
+
+export interface BookStateDeps {
+  storage: Pick<Storage, 'load' | 'save' | 'keepAside' | 'peek'>
+  access: Pick<BookAccess, 'isAllowed'>
+  session: Pick<SavedFile<Session>, 'get' | 'patch'>
+  log: Pick<Log, 'info' | 'warn'>
+  /** key -> the book file name, set before each load (the notice wrapper reads it). */
+  bookNames: Map<string, string>
+  exists(path: string): Promise<boolean>
+  /** F-019: told the identity of every accepted load (main's record of the books loaded this session). */
+  onLoaded?(key: string, book: BookIdentity): void
+  now?: () => Date
+  realpath?: Realpath
+}
+
+export interface BookStates {
+  /**
+   * Checks the identity and that the path was chosen, else rejects (one log line). Loads the
+   * book file on first use and compares the identity (a null stored `book` is ok); the page is
+   * the stored one when ok (a page above the page count counts as invalid: 1), else 1. Moves the
+   * book to the front of `recentBooks`, also when `changed`. Never writes the book file.
+   */
+  load(book: unknown): Promise<BookStateLoadResult>
+  /**
+   * The identity comes from an accepted `lastBook` patch. Not loaded this session with exactly
+   * that identity: one log line, nothing saved. A `changed` book keeps its old file aside first.
+   * Read-only: memory only. Never rejects.
+   */
+  setPage(identity: BookIdentity, page: number): Promise<void>
+  /**
+   * F-021. Rejects (one log line naming the field and the reason) unless `bookKey` is a book key that
+   * names a book loaded in this session and `direction` is 'ltr' or 'rtl'. A `changed` book keeps
+   * its old file aside first, as setPage does. Resolves once the file is saved.
+   */
+  setDirection(bookKey: unknown, direction: unknown): Promise<BookDirectionResult>
+  /** The Recent entries in order, with page and page count from each book file. */
+  recent(): Promise<RecentBook[]>
+  /**
+   * Drops a book from Recent (files untouched); returns `recent()`. Rejects (one log line) unless
+   * `path` is a string with `lastBook`'s path rules. Matched against the listed paths without the
+   * disk (same string, or the same once resolved, NFC and lower case): an unlisted path changes
+   * nothing and is never looked up.
+   */
+  remove(path: unknown): Promise<RecentBook[]>
+  /**
+   * F-012 AC-1, kept under D20 (the start no longer reopens the last book): at start, a `lastBook`
+   * whose book has no books file (a v0.2 session) writes that file with its identity and page, and
+   * the book goes first in Recent, so the reader reopens it there at that page. A book that has a
+   * file (or a read-only one) changes nothing. Never rejects: a failure is one log line (no path).
+   */
+  keepLastBookPage(lastBook: LastBook): Promise<void>
+  /** For the library allow-list. */
+  recentPaths(): string[]
+  /** One entry per loaded file, keyed `books\<key>.json`: settles after its pending work. */
+  flushAll(): Record<string, Promise<void>>
+  /**
+   * F-030: waits for the key's queue, flushes its file and drops the loaded entry (the next call
+   * loads the file again). Never rejects.
+   */
+  forget(key: string): Promise<void>
+}
+
+interface Entry {
+  file: SavedFile<BookStateFile>
+  /** The identity of the book as opened in this session (the newest load); null: never opened. */
+  opened: BookIdentity | null
+  status: 'ok' | 'changed'
+}
+
+const CURRENT_VERSION = 1
+
+const errorName = (error: unknown): string => (error instanceof Error ? error.name : 'unknown')
+
+const FIELDS: FieldSpecs<BookStateFile> = {
+  book: {
+    default: null,
+    isValid: (value: unknown): value is BookIdentity | null => value === null || checkBookIdentity(value).ok
+  },
+  page: {
+    default: 1,
+    isValid: (value: unknown): value is number => Number.isSafeInteger(value) && (value as number) >= 1
+  },
+  direction: {
+    default: null,
+    isValid: (value: unknown): value is BookDirection | null => value === null || value === 'ltr' || value === 'rtl'
+  }
+}
+
+/** F-030: what another module needs to open a books file through createSavedFile. */
+export const BOOK_STATE_FILE = { currentVersion: CURRENT_VERSION, fields: FIELDS } as const
+
+/** A book key as `bookKey` makes it: 32 lowercase hex characters. */
+const BOOK_KEY = /^[0-9a-f]{32}$/
+
+/**
+ * A path's normalized form without the disk (resolve, NFC, lower case; no realpath), to match the
+ * page's string against the Recent list: the page's string itself never reaches the file system
+ * (a UNC path would make main contact a remote host, a slow share would freeze it).
+ */
+const spellingOf = (path: string): string => normalizeBookPath(path, (resolved) => resolved)
+
+/** The stored page when it fits the book, else 1. */
+const usablePage = (page: number, pageCount: number): number => (page >= 1 && page <= pageCount ? page : 1)
+
+export function createBookStates(deps: BookStateDeps): BookStates {
+  const { storage, access, session, log, bookNames } = deps
+  const now = deps.now ?? ((): Date => new Date())
+  const keyOf = (path: string): string => bookKey(path, deps.realpath)
+
+  const entries = new Map<string, Entry>()
+  /** One promise chain per book key: its calls run one after another. */
+  const chains = new Map<string, Promise<void>>()
+
+  function enqueue<R>(key: string, operation: () => Promise<R>): Promise<R> {
+    const previous = chains.get(key) ?? Promise.resolve()
+    const result = previous.then(operation)
+    // A failed call must not block the next one.
+    chains.set(
+      key,
+      result.then(
+        () => undefined,
+        () => undefined
+      )
+    )
+    return result
+  }
+
+  const short = (key: string): string => key.slice(0, 8)
+
+  /** One warn line, then the Error to throw. Never the value, never a path. */
+  function refusal(channel: string, field: string, reason: string): Error {
+    log.warn(`[book-state] refused ${channel}: "${field}" (${reason})`)
+    return new Error(`${channel} was refused: "${field}" (${reason}).`)
+  }
+
+  const newFile = (key: string): SavedFile<BookStateFile> =>
+    createSavedFile<BookStateFile>({
+      storage,
+      name: key,
+      currentVersion: CURRENT_VERSION,
+      migrations: {},
+      fields: FIELDS,
+      rendererFields: [],
+      log
+    })
+
+  /** The entry of a book, its file loaded on first use. Call inside the book queue. */
+  async function entryOf(key: string): Promise<Entry> {
+    let entry = entries.get(key)
+    if (entry === undefined) {
+      const file = newFile(key)
+      await file.load()
+      entry = { file, opened: null, status: 'ok' }
+      entries.set(key, entry)
+    }
+    return entry
+  }
+
+  function load(book: unknown): Promise<BookStateLoadResult> {
+    const check = checkBookIdentity(book)
+    if (!check.ok) {
+      return Promise.reject(
+        refusal('book-state:load', check.field === null ? 'book' : `book.${check.field}`, check.reason)
+      )
+    }
+    const opened = check.value
+    if (!access.isAllowed(opened.path)) {
+      return Promise.reject(refusal('book-state:load', 'book.path', 'not-chosen'))
+    }
+    const key = keyOf(opened.path)
+    bookNames.set(key, win32.basename(opened.path))
+    deps.onLoaded?.(key, opened)
+
+    return enqueue(key, async () => {
+      const entry = await entryOf(key)
+      entry.opened = opened
+      const { data, readOnly } = entry.file.get()
+      entry.status = compareIdentity(data.book, opened, key, keyOf)
+      const page = entry.status === 'ok' ? usablePage(data.page, data.book?.pageCount ?? opened.pageCount) : 1
+
+      // Moved to the front now (also a changed book); the save goes on in the background.
+      session
+        .patch({
+          recentBooks: pushRecent(
+            session.get().data.recentBooks,
+            { path: opened.path, openedAt: now().toISOString() },
+            keyOf
+          )
+        })
+        .catch((error: unknown) => {
+          log.warn(`[book-state] couldn't remember the recent books: ${errorName(error)}`)
+        })
+      log.info(`[book-state] ${short(key)}: opened (page ${page})`)
+      return { bookKey: key, status: entry.status, page, direction: entry.status === 'ok' ? data.direction : null, readOnly }
+    })
+  }
+
+  /**
+   * A `changed` book keeps its old file aside (never deleted) and starts a fresh one; read-only
+   * files are left alone. False when keeping aside failed: nothing changes. Call inside the queue.
+   */
+  async function startFreshIfChanged(key: string, entry: Entry): Promise<boolean> {
+    if (entry.status !== 'changed' || entry.file.get().readOnly) return true
+    try {
+      await storage.keepAside(key, 'changed')
+    } catch (error) {
+      log.warn(`[book-state] ${short(key)}: couldn't keep the old file aside: ${errorName(error)}`)
+      return false
+    }
+    log.info(`[book-state] ${short(key)}: changed book, old file kept aside`)
+    const file = newFile(key)
+    await file.load()
+    entry.file = file
+    entry.status = 'ok'
+    return true
+  }
+
+  function setPage(identity: BookIdentity, page: number): Promise<void> {
+    const key = keyOf(identity.path)
+    return enqueue(key, async () => {
+      const entry = entries.get(key)
+      const opened = entry?.opened ?? null
+      if (
+        entry === undefined ||
+        opened === null ||
+        opened.fingerprint !== identity.fingerprint ||
+        opened.pageCount !== identity.pageCount ||
+        opened.fileSize !== identity.fileSize
+      ) {
+        log.info(`[book-state] ${short(key)}: ignored setPage (book not loaded)`)
+        return
+      }
+      if (!(await startFreshIfChanged(key, entry))) return
+      await entry.file.patch({ book: identity, page })
+      log.info(`[book-state] ${short(key)}: saved (page ${page})`)
+    })
+  }
+
+  function setDirection(bookKey: unknown, direction: unknown): Promise<BookDirectionResult> {
+    const channel = 'book-state:set-direction'
+    if (typeof bookKey !== 'string') return Promise.reject(refusal(channel, 'bookKey', 'not-a-string'))
+    // Checked before the queue: it keeps one chain per key it ever saw, so an unknown key is
+    // refused here and never stored.
+    if (!BOOK_KEY.test(bookKey)) return Promise.reject(refusal(channel, 'bookKey', 'not-a-book-key'))
+    if (direction !== 'ltr' && direction !== 'rtl') {
+      return Promise.reject(refusal(channel, 'direction', 'not-ltr-or-rtl'))
+    }
+    if ((entries.get(bookKey)?.opened ?? null) === null) {
+      return Promise.reject(refusal(channel, 'bookKey', 'not-loaded'))
+    }
+    return enqueue(bookKey, async () => {
+      const entry = entries.get(bookKey)
+      const opened = entry?.opened ?? null
+      if (entry === undefined || opened === null) throw refusal(channel, 'bookKey', 'not-loaded')
+      if (!(await startFreshIfChanged(bookKey, entry))) {
+        throw new Error(`${channel}: the old file couldn't be kept aside, nothing was saved.`)
+      }
+      await entry.file.patch({ book: opened, direction })
+      log.info(`[book-state] ${short(bookKey)}: saved direction`)
+      return { direction, readOnly: entry.file.get().readOnly }
+    })
+  }
+
+  function recentOne(path: string): Promise<RecentBook> {
+    const key = keyOf(path)
+    bookNames.set(key, win32.basename(path))
+    const stored = enqueue(key, async () => {
+      const entry = entries.get(key)
+      if (entry === undefined) {
+        // Only drawing the library (gap-report-v0.3 finding 6): a read-only peek, so a damaged file
+        // is neither kept aside nor toasted now; the book's real load does both when it opens
+        // (F-012 AC-4), in this session or a later one. Unusable: page 1, no page count.
+        const stored = await storage.peek(key, CURRENT_VERSION)
+        const data = mergeStored<BookStateFile>(stored ?? {}, FIELDS).data
+        const pageCount = data.book?.pageCount ?? 0
+        return { page: usablePage(data.page, pageCount), pageCount }
+      }
+      const { data } = entry.file.get()
+      const changed = entry.status === 'changed'
+      const pageCount = changed ? (entry.opened?.pageCount ?? 0) : (data.book?.pageCount ?? 0)
+      return { page: changed ? 1 : usablePage(data.page, pageCount), pageCount }
+    })
+    return Promise.all([stored, deps.exists(path).catch(() => false)]).then(([position, exists]) => ({
+      path,
+      fileName: win32.basename(path),
+      page: position.page,
+      pageCount: position.pageCount,
+      exists
+    }))
+  }
+
+  const recentPaths = (): string[] => session.get().data.recentBooks.map((entry) => entry.path)
+  const recent = (): Promise<RecentBook[]> => Promise.all(recentPaths().map(recentOne))
+
+  async function remove(path: unknown): Promise<RecentBook[]> {
+    const channel = 'recent:remove'
+    if (typeof path !== 'string') throw refusal(channel, 'path', 'not-a-string')
+    if (path.length > MAX_LAST_BOOK_PATH_LENGTH) throw refusal(channel, 'path', 'too-long')
+    if (path.includes('\0') || !isAbsoluteBookPath(path) || !/\.pdf$/i.test(path)) {
+      throw refusal(channel, 'path', 'invalid-value')
+    }
+    const list = session.get().data.recentBooks
+    // Only a listed path is ever looked up on disk; the page's string is matched without it.
+    const spelling = spellingOf(path)
+    const listed = list.find((item) => item.path === path || spellingOf(item.path) === spelling)
+    if (listed !== undefined) {
+      const left = dropRecent(list, listed.path, keyOf)
+      try {
+        await session.patch({ recentBooks: left })
+      } catch (error) {
+        log.warn(`[book-state] couldn't remember the recent books: ${errorName(error)}`)
+      }
+      log.info(`[book-state] ${short(keyOf(listed.path))}: removed from recent`)
+    }
+    return recent()
+  }
+
+  function keepLastBookPage(lastBook: LastBook): Promise<void> {
+    const { page, ...identity } = lastBook
+    const key = keyOf(identity.path)
+    bookNames.set(key, win32.basename(identity.path))
+    return enqueue(key, async () => {
+      const entry = await entryOf(key)
+      const { data, readOnly } = entry.file.get()
+      // A stored identity means the book already has its file (v0.3 writes it with every page).
+      if (readOnly || data.book !== null) return
+      await entry.file.patch({ book: identity, page })
+      await session.patch({
+        recentBooks: pushRecent(
+          session.get().data.recentBooks,
+          { path: identity.path, openedAt: now().toISOString() },
+          keyOf
+        )
+      })
+      log.info(`[book-state] ${short(key)}: kept the last book's page (page ${page})`)
+    }).catch((error: unknown) => {
+      log.warn(`[book-state] couldn't keep the last book's page: ${errorName(error)}`)
+    })
+  }
+
+  function flushAll(): Record<string, Promise<void>> {
+    const flushes: Record<string, Promise<void>> = {}
+    for (const key of entries.keys()) {
+      const tail = chains.get(key) ?? Promise.resolve()
+      flushes[`books\\${key}.json`] = tail.then(() => entries.get(key)?.file.flush())
+    }
+    return flushes
+  }
+
+  function forget(key: string): Promise<void> {
+    return enqueue(key, async () => {
+      await entries.get(key)?.file.flush()
+      entries.delete(key)
+    }).catch(() => undefined)
+  }
+
+  return { load, setPage, setDirection, recent, remove, keepLastBookPage, recentPaths, flushAll, forget }
+}
