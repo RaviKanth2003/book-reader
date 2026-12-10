@@ -4,6 +4,7 @@
   "version": "0.4.0",
   "private": true,
   "description": "A local Windows desktop PDF reader that shows books as two-page spreads.",
+  "license": "MIT",
   "main": "./out/main/index.js",
   "scripts": {
     "start": "electron-vite build && node scripts/launch.mjs",
