@@ -25,6 +25,7 @@ browser.
 - [For developers](#for-developers)
 - [Troubleshooting](#troubleshooting)
 - [How it's built](#how-its-built)
+- [License](#license)
 
 ---
 
@@ -251,3 +252,11 @@ Every feature goes through the same pipeline, run by Claude Code agents:
 
 The workflow scripts live in `.claude/workflows`, and `ROADMAP.md` records every decision along
 the way.
+
+---
+
+## License
+
+[MIT](LICENSE): free to use, change and share, including in other projects, as long as the
+copyright notice stays. No warranty. The libraries it uses keep their own licences (Electron: MIT;
+PDF.js and tesseract.js: Apache-2.0).

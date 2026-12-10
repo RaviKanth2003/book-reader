@@ -12,6 +12,25 @@ When an item is scheduled, give it a feature id in `ROADMAP.md` and remove it fr
 
 ## Features
 
+### Competitor comparison picks (learner, 2026-12-10)
+
+From the comparison with SumatraPDF, Adobe Acrobat Reader, Okular and Koodo Reader (main session,
+2026-12-10). The learner added these to the scope; **specs and a feasibility check come later**.
+Most important first. "Decision" marks a line that conflicts with a ROADMAP decision or hard rule,
+which the learner must change before a spec.
+
+- [2026-12-10] → new spec (competitor gap 1, top pick) Highlights that other readers can see: save highlights and notes into the PDF as standard annotations, or export an annotated copy of the PDF. Today they live only in app data, so another reader or a phone doesn't show them. Feasibility: writing annotations with pdf-lib (already a dev dependency, `@cantoo/pdf-lib`); the original file is never changed silently (likely "Export annotated copy" first); cross-page pairs and area highlights must map onto PDF annotation types
+- [2026-12-10] → new spec (competitor gap 2, top pick) OCR in more languages: pick the book's language in Settings or per book (for example Hindi, Telugu, Japanese, German). Today only English data is bundled. Feasibility: tesseract data per language is several MB each (bundle a few vs. add from a file the reader downloads by hand, since the app stays offline); the OCR cache must record the language
+- [2026-12-10] → new spec (competitor gap) Printing: print the current page, spread or a page range through Windows' print dialog. Feasibility: Electron printing of canvas pages, and the security baseline (no new window that can navigate)
+- [2026-12-10] → new spec (competitor gap) EPUB books: open `.epub` as well as PDF, with spreads, themes, highlights and progress. Large: a second renderer (reflowable text), new highlight anchors and fixtures. Feasibility check first
+- [2026-12-10] → new spec (competitor gap) Lighter memory: bring 400% zoom and long sessions well below today's ~1-1.5 GB known limit (F-032), and a smaller idle footprint
+- [2026-12-10] → new spec, decision (competitor gap) Mac and Linux builds. Conflicts with "a Windows desktop app" in the product spec; the e2e suite and quiet test windows are Windows-only today
+- [2026-12-10] → decision (competitor gap) Installer, signed exe and auto-update (see the 2026-11-22 line below). Code signing costs money (hard rule 2: free only), except free open-source signing programs; auto-update needs network access (hard rule 1, local only). An offline installer alone conflicts with neither
+- [2026-12-10] → decision (competitor gap) More than one book open (tabs or side by side). Conflicts with D11 (one book at a time)
+- [2026-12-10] (not now) A phone or tablet app; reading the same highlights on another device. Out of scope for a local Windows app; the first pick (highlights inside the PDF) covers most of the need
+
+### Earlier lines
+
 - [2026-11-28] → (unassigned) Correcting OCR text by hand on a recognized scanned page (F-020 spec, Out)
 - [2026-11-28] → (unassigned) Showing low-confidence OCR words differently (F-020 spec, Out)
 - [2026-11-28] → (unassigned) Re-running a search automatically when more scanned pages are recognized during or after it; today a new search includes them (F-020 spec, Out)
