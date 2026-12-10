@@ -12,17 +12,30 @@ import { nextFrames } from './zoom'
  * Replaces `shell.openExternal` in main, so no browser ever opens; the recorder keeps every URL it
  * was given (`openedUrls`). Calling it again clears the recorder. F-028: there is no message box
  * to stub any more, the question is a view of the app (see `linkDialogState`).
+ * F-035: `{ reject: true }` makes every call record its URL and then reject (a browser that can't
+ * be opened); `setOpenExternalReject` flips that later without clearing the recorder.
  */
-export async function stubOpenExternal(app: ElectronApplication): Promise<void> {
-  await app.evaluate(({ shell }) => {
-    const state = globalThis as unknown as { __linkOpened?: string[] }
+export async function stubOpenExternal(
+  app: ElectronApplication,
+  options: { reject?: boolean } = {}
+): Promise<void> {
+  await app.evaluate(({ shell }, reject) => {
+    const state = globalThis as unknown as { __linkOpened?: string[]; __linkReject?: boolean }
     state.__linkOpened = []
+    state.__linkReject = reject
     const openExternal = (url: string) => {
       state.__linkOpened?.push(String(url))
-      return Promise.resolve()
+      return state.__linkReject === true ? Promise.reject(new Error('no browser (test)')) : Promise.resolve()
     }
     ;(shell as unknown as { openExternal: unknown }).openExternal = openExternal
-  })
+  }, options.reject === true)
+}
+
+/** F-035: makes the stubbed `shell.openExternal` reject (or resolve again) from now on. */
+export async function setOpenExternalReject(app: ElectronApplication, reject: boolean): Promise<void> {
+  await app.evaluate((_electron, value) => {
+    ;(globalThis as unknown as { __linkReject?: boolean }).__linkReject = value
+  }, reject)
 }
 
 type HookHost = { __bookReaderMainTest?: Record<string, unknown> }

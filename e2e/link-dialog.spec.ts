@@ -322,7 +322,7 @@ test.describe('in-app link question', () => {
     const scrollBefore = await scrollState(window)
     await expectCurrentPage(window, 1)
 
-    for (const key of ['ArrowRight', 'PageDown', 'Control+=', 'Control+o', 'Control+,']) {
+    for (const key of ['ArrowRight', 'PageDown', 'Control+=', 'Control+o', 'Control+,', 's', 'Shift+S']) {
       await window.keyboard.press(key)
     }
     await window.mouse.move(800, 450)

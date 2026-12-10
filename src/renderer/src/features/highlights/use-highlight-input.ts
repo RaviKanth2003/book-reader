@@ -15,6 +15,7 @@ import type { PdfDocument } from '../../pdf'
 import { modalStore } from '../zoom'
 import { needsRecolor } from '../../lib/highlight-groups'
 import { clearDomSelection, highlightAction, highlightDeleter, highlightsStore } from './app-highlights'
+import { searchTextOf, webSearch } from '../web-search'
 import { rowsOf } from './highlight-rows'
 import { readSelection, SHOWN_PAGE_SELECTOR } from './read-selection'
 import { knownGeometry } from './use-page-geometry'
@@ -113,7 +114,8 @@ export function useHighlightInput(doc: PdfDocument): void {
         modalOpen: modalStore.getState().modalOpen,
         canChange: !state.readOnly,
         hasSelection: state.selection !== null,
-        selectedId: state.selectedId
+        selectedId: state.selectedId,
+        searchText: searchTextOf(state.selection, state.selectedId === null ? undefined : rowsOf(state.highlights).byId.get(state.selectedId))
       })
       if (decision === null) return
       event.preventDefault()
@@ -145,6 +147,12 @@ export function useHighlightInput(doc: PdfDocument): void {
         case 'deselect':
           state.select(null)
           return
+        case 'search': {
+          const row = state.selectedId === null ? undefined : rowsOf(state.highlights).byId.get(state.selectedId)
+          const text = searchTextOf(state.selection, row)
+          if (text !== null) webSearch.run(text).catch(() => undefined)
+          return
+        }
         case 'note':
           if (state.selectedId !== null) state.openNoteEditor(state.selectedId)
           return

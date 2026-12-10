@@ -136,7 +136,7 @@ The Japanese look: F-033 first (themes and tokens, look switch), then F-034 (rea
 ### v0.8 Look up
 Look up what you read: F-035 first (Search the web from a selection or highlight; D15 amended 2026-12-07), then F-036 (offline meaning popup, WordNet after spike S1). Spec review and Fable decisions applied (a045b13). Learner placed both here 2026-12-07. Build order: after F-033 merges (shared files).
 
-- [ ] F-035 Search the web (ready)
+- [x] F-035 Search the web: Search button and `S` key open the default browser on the selected text or highlight (done (review), merged 2026-12-10)
 - [ ] F-036 Meaning popup (ready)
 
 ### Later

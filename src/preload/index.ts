@@ -160,6 +160,8 @@ const api: BookReaderApi = {
   ocrPages: (bookKey) => invokeOcr(IpcChannel.ocrPages, bookKey),
   ocrGet: (bookKey, page) => invokeOcr(IpcChannel.ocrGet, bookKey, page),
   ocrSave: (bookKey, page, result) => invokeOcr(IpcChannel.ocrSave, bookKey, page, result),
+  // F-035: main checks both arguments and builds the address.
+  searchWeb: (text, site) => invokeOcr(IpcChannel.searchOpen, text, site),
   // F-031: no arguments; every path comes from main's own dialogs.
   dataBackup: () => invokeBackup(),
   dataRestorePick: () => ipcRenderer.invoke(IpcChannel.dataRestorePick),

@@ -2,7 +2,7 @@
 id: F-035
 title: Search the web
 release: v0.8
-status: ready
+status: done (review)
 depends_on: [F-004, F-008, F-020, F-022, F-023, F-028]
 ---
 

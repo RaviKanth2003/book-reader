@@ -108,3 +108,37 @@ describe('settings.json: look (F-033)', () => {
     }
   })
 })
+
+describe('settings.json: searchSite (F-035)', () => {
+  // Catches: a validator that accepts any string, a default other than google, a field missing
+  // from one of the two lists or from rendererFields, and a load that rewrites the file.
+  it('F035_AC4_searchSiteFieldFallsBackToGoogle', async () => {
+    for (const testMode of [false, true]) {
+      const label = testMode ? 'test mode' : 'normal'
+      const fresh = await settingsWith({}, testMode)
+      expect(fresh.settings.get().data, `${label}: no searchSite in the file`).toMatchObject({ searchSite: 'google' })
+      expect(fresh.save, `${label}: load writes nothing`).not.toHaveBeenCalled()
+
+      for (const site of ['google', 'duckduckgo', 'bing', 'wikipedia']) {
+        const valid = await settingsWith({ searchSite: site }, testMode)
+        expect(valid.settings.get().data, `${label}: ${site}`).toMatchObject({ searchSite: site })
+      }
+
+      for (const bad of ['yahoo', 'Google', 'DuckDuckGo', '', 5, null, {}, ['bing'], true]) {
+        const odd = await settingsWith({ searchSite: bad, theme: 'dark' }, testMode)
+        expect(odd.settings.get().data, `${label}: ${JSON.stringify(bad)}`).toMatchObject({
+          searchSite: 'google',
+          theme: 'dark'
+        })
+        expect(odd.save, `${label}: ${JSON.stringify(bad)} is not rewritten`).not.toHaveBeenCalled()
+      }
+
+      const writable = await settingsWith({}, testMode)
+      expect(writable.settings.rendererFields, label).toContain('searchSite')
+      await writable.settings.patch({ searchSite: 'wikipedia' })
+      expect(writable.settings.get().data, label).toMatchObject({ searchSite: 'wikipedia' })
+      expect(writable.save).toHaveBeenCalledTimes(1)
+      expect(writable.save.mock.calls[0]?.[1], label).toMatchObject({ searchSite: 'wikipedia' })
+    }
+  })
+})

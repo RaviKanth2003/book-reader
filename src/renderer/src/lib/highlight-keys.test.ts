@@ -131,3 +131,48 @@ describe('decideHighlightKey (F-016)', () => {
     expect(decideHighlightKey(key('Delete'), 'other', ctx(SELECTED))).toBe('delete')
   })
 })
+
+describe('decideHighlightKey (F-035)', () => {
+  const withText = (over: Record<string, unknown> = {}) => ({ ...ctx(), searchText: 'three selected words', ...over })
+
+  // Catches: S ignoring the focus rules (typing `s` in go-to or a note searches), S acting with
+  // Ctrl/Alt/Meta, S acting while a modal is open or the highlights are not enabled, a held S
+  // opening several tabs, S needing canChange (a read-only file still searches), S working on
+  // an area selection (searchText null), Shift+S not acting as S, a focused button blocking S.
+  it('F035_AC3_searchKeyRules', () => {
+    // S and Shift+S with a text to search
+    expect(decideHighlightKey(key('s'), 'other', withText())).toBe('search')
+    expect(decideHighlightKey(key('S', { shiftKey: true }), 'other', withText())).toBe('search')
+    // a selected text highlight (no selection, text from its row)
+    expect(decideHighlightKey(key('s'), 'other', withText({ hasSelection: false, selectedId: 'id-1' }))).toBe('search')
+    // a focused button keeps only Space and Enter: S searches there
+    expect(decideHighlightKey(key('s'), 'button', withText())).toBe('search')
+    // a read-only file still searches (it changes nothing saved)
+    expect(decideHighlightKey(key('s'), 'other', withText({ canChange: false }))).toBe('search')
+
+    // nothing to search: no text, or an area selection / area highlight (null)
+    expect(decideHighlightKey(key('s'), 'other', withText({ searchText: null }))).toBeNull()
+    expect(decideHighlightKey(key('s'), 'other', ctx())).toBeNull()
+    expect(decideHighlightKey(key('s'), 'other', ctx({ hasSelection: false }))).toBeNull()
+    // a text with no letter or digit: nothing to search
+    expect(decideHighlightKey(key('s'), 'other', withText({ searchText: ' ... ' }))).toBeNull()
+    expect(decideHighlightKey(key('s'), 'other', withText({ searchText: '' }))).toBeNull()
+    // typing in a text input keeps S
+    expect(decideHighlightKey(key('s'), 'text', withText())).toBeNull()
+    expect(decideHighlightKey(key('S', { shiftKey: true }), 'text', withText())).toBeNull()
+    // another modifier makes it a different shortcut
+    expect(decideHighlightKey(key('s', { ctrlKey: true }), 'other', withText())).toBeNull()
+    expect(decideHighlightKey(key('s', { altKey: true }), 'other', withText())).toBeNull()
+    expect(decideHighlightKey(key('s', { metaKey: true }), 'other', withText())).toBeNull()
+    expect(decideHighlightKey(key('S', { shiftKey: true, ctrlKey: true }), 'other', withText())).toBeNull()
+    // a modal, a disabled highlights state, a held key
+    expect(decideHighlightKey(key('s'), 'other', withText({ modalOpen: true }))).toBeNull()
+    expect(decideHighlightKey(key('s'), 'button', withText({ modalOpen: true }))).toBeNull()
+    expect(decideHighlightKey(key('s'), 'other', withText({ enabled: false }))).toBeNull()
+    expect(decideHighlightKey(key('s', { repeat: true }), 'other', withText())).toBeNull()
+
+    // the older keys are unchanged by the new optional field
+    expect(decideHighlightKey(key('h'), 'other', withText())).toBe('highlight')
+    expect(decideHighlightKey(key('Escape'), 'other', withText())).toBe('clear-selection')
+  })
+})
