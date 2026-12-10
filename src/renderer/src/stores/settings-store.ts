@@ -8,6 +8,7 @@
 //                   (a newer setTheme drops an older answer: newest wins)
 import { createStore, type StoreApi } from 'zustand/vanilla'
 import type { HighlightColor, OcrSetting, SavedResult, Settings } from '../../../shared/ipc'
+import { DEFAULT_SEARCH_SITE, isSearchSite, type SearchSite } from '../../../shared/search-site'
 import { DEFAULT_LOOK, DEFAULT_THEME, type Look, type Theme } from '../../../shared/themes'
 import { DEFAULT_DIRECTION, type DefaultDirection } from '../../../shared/direction'
 import { DEFAULT_ZOOM, type DefaultZoom } from '../../../shared/zoom'
@@ -32,7 +33,13 @@ export interface SettingsState {
   setHighlightColor(color: HighlightColor): void
   /** F-019: read scanned pages in the background ('auto') or not ('off'). */
   setOcr(ocr: OcrSetting): void
+  /** F-035: the site "Search" opens. */
+  setSearchSite(site: SearchSite): void
 }
+
+/** F-035: the `searchSite` setting; missing or unknown means Google. */
+export const searchSiteOf = (settings: Settings): SearchSite =>
+  isSearchSite(settings.searchSite) ? settings.searchSite : DEFAULT_SEARCH_SITE
 
 /**
  * F-019: the `ocr` setting; a view without it (the store's defaults, before load) or with an unknown
@@ -97,7 +104,8 @@ export function createSettingsStore(deps: SettingsStoreDeps): SettingsStore {
     setDefaultZoom: (defaultZoom) => change({ defaultZoom }, 'default zoom'),
     setDefaultDirection: (defaultDirection) => change({ defaultDirection }, 'default reading direction'),
     setHighlightColor: (highlightColor) => change({ highlightColor }, 'highlight color'),
-    setOcr: (ocr) => change({ ocr }, 'scanned pages setting')
+    setOcr: (ocr) => change({ ocr }, 'scanned pages setting'),
+    setSearchSite: (searchSite) => change({ searchSite }, 'search site')
   }
 })
 }

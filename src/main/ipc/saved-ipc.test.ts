@@ -104,12 +104,12 @@ describe('the renderer views', () => {
     // fields never show.
     expect(savedGet(deps, 'session')).toEqual({ data: { lastBook: null }, readOnly: false })
     const settings = savedGet(deps, 'settings')
-    expect(settings).toEqual({ data: { testA: 'a-stored', testB: '', theme: 'light', defaultZoom: 'fit-spread', defaultDirection: 'ltr', highlightColor: 'sunny', ocr: 'auto', look: 'classic' }, readOnly: false })
+    expect(settings).toEqual({ data: { testA: 'a-stored', testB: '', theme: 'light', defaultZoom: 'fit-spread', defaultDirection: 'ltr', highlightColor: 'sunny', ocr: 'auto', look: 'classic', searchSite: 'google' }, readOnly: false })
     expect(JSON.stringify(settings)).not.toContain('mystery')
 
     // A valid patch returns only the renderer fields.
     const patched = await savedPatch(deps, 'settings', { testB: 'b' })
-    expect(patched).toEqual({ data: { testA: 'a-stored', testB: 'b', theme: 'light', defaultZoom: 'fit-spread', defaultDirection: 'ltr', highlightColor: 'sunny', ocr: 'auto', look: 'classic' }, readOnly: false })
+    expect(patched).toEqual({ data: { testA: 'a-stored', testB: 'b', theme: 'light', defaultZoom: 'fit-spread', defaultDirection: 'ltr', highlightColor: 'sunny', ocr: 'auto', look: 'classic', searchSite: 'google' }, readOnly: false })
     expect(save).toHaveBeenCalledTimes(1)
     // The unknown field is still written back, though the page never sees it.
     expect(save.mock.calls[0]?.[1]).toMatchObject({ mystery: 7, testB: 'b' })
@@ -121,7 +121,7 @@ describe('the renderer views', () => {
 
   it('F023_AC3_ipcEmptyPatchReturnsViewWithoutSaving', async () => {
     const result = await savedPatch(deps, 'settings', {})
-    expect(result).toEqual({ data: { testA: 'a-stored', testB: '', theme: 'light', defaultZoom: 'fit-spread', defaultDirection: 'ltr', highlightColor: 'sunny', ocr: 'auto', look: 'classic' }, readOnly: false })
+    expect(result).toEqual({ data: { testA: 'a-stored', testB: '', theme: 'light', defaultZoom: 'fit-spread', defaultDirection: 'ltr', highlightColor: 'sunny', ocr: 'auto', look: 'classic', searchSite: 'google' }, readOnly: false })
     expect(save).not.toHaveBeenCalled()
     expect(warn).not.toHaveBeenCalled()
   })
@@ -130,7 +130,7 @@ describe('the renderer views', () => {
 describe('theme through saved:patch (F-005)', () => {
   it('F005_AC2_ipcPatchesThemeAndRejectsInvalid', async () => {
     const patched = await savedPatch(deps, 'settings', { theme: 'sepia' })
-    expect(patched).toEqual({ data: { testA: 'a-stored', testB: '', theme: 'sepia', defaultZoom: 'fit-spread', defaultDirection: 'ltr', highlightColor: 'sunny', ocr: 'auto', look: 'classic' }, readOnly: false })
+    expect(patched).toEqual({ data: { testA: 'a-stored', testB: '', theme: 'sepia', defaultZoom: 'fit-spread', defaultDirection: 'ltr', highlightColor: 'sunny', ocr: 'auto', look: 'classic', searchSite: 'google' }, readOnly: false })
     expect(save).toHaveBeenCalledTimes(1)
     expect(save.mock.calls[0]?.[1]).toMatchObject({ theme: 'sepia', mystery: 7 })
 

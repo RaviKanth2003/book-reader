@@ -23,6 +23,8 @@ import { registerLibraryIpc } from './ipc/library-ipc'
 import { registerLinkIpc } from './ipc/link-ipc'
 import { registerLogIpc } from './ipc/log-ipc'
 import { registerOcrIpc } from './ipc/ocr-ipc'
+import { registerWebSearchIpc } from './ipc/web-search-ipc'
+import { createWebSearch } from './web-search/web-search'
 import { registerOpenWithIpc } from './ipc/open-with-ipc'
 import { createOutbox } from './ipc/outbox'
 import { registerSavedIpc } from './ipc/saved-ipc'
@@ -309,6 +311,13 @@ if (!app.requestSingleInstanceLock()) {
         return () => clearTimeout(timer)
       }
     })
+    // F-035: looked up on `shell` at call time, so the e2e stub takes effect and no browser opens in tests.
+    const webSearch = createWebSearch({
+      openExternal: (url) => shell.openExternal(url),
+      linkQuestionPending: () => linkQuestion.isPending(),
+      log: (message) => log.info(message),
+      now: () => performance.now()
+    })
     const linkHooks = testMode ? linkDialogTestHooks(win, linkQuestion) : null
     win.on('closed', () => {
       mainWindow = null
@@ -421,6 +430,8 @@ if (!app.requestSingleInstanceLock()) {
       registerHighlightsIpc(win, bookHighlights),
       // F-019: the OCR cache of the books loaded this session.
       registerOcrIpc(win, ocr),
+      // F-035: "Search": main builds the https address from its fixed templates.
+      registerWebSearchIpc(win, webSearch),
       registerLogIpc(win, log),
       // F-025, F-028: web links, asked about in the link question before the browser opens.
       registerLinkIpc(win, linkQuestion),

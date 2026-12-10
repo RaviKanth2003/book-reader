@@ -78,6 +78,15 @@ test.describe('link question security', () => {
     expect(report.other, 'a second address while the question is open').toBe('rejected')
     expect(report.linkQuestion, "the dialog's API is not in the main page").toBe('undefined')
 
+    // F-035: searchWeb is in the sweep above (junk arguments), and with valid arguments while the
+    // question is open it rejects and opens nothing.
+    const search = (await window.evaluate(`(async () => {
+      const api = window.bookReader
+      if (typeof api.searchWeb !== 'function') return 'missing'
+      try { await api.searchWeb('valid words', 'google'); return 'opened' } catch (e) { return 'rejected' }
+    })()`)) as string
+    expect(search, 'searchWeb with valid arguments while the question is open').toBe('rejected')
+
     await sleep(500)
     expect(await openedUrls(app)).toEqual([])
     expect(await linkDialogState(app)).toMatchObject({ open: true, url: URL_EXAMPLE })

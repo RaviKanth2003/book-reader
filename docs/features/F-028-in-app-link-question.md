@@ -51,6 +51,9 @@ Out (goes to docs/backlog.md):
 - AC-3: Given the dialog closed or open, when page script (the test runs it in the main page)
   calls every function the preload exposes, including `openExternal` with a different URL, then
   `shell.openExternal` is never called and the dialog, if open, still shows the first address.
+  F-035's `searchWeb` is in the sweep: with junk arguments, and with valid arguments while the
+  dialog is open, it opens nothing. A valid `searchWeb` call with the dialog closed is F-035's own
+  path and is outside this AC. (changed by F-035)
 - AC-4: Given `link:open-external` (now: ask to open) receives `file:///C:/Windows/win.ini`,
   `javascript:alert(1)`, `mailto:a@b.c`, `https://u:p@example.com/`, a non-string, or a string
   over 2,048 characters, then no dialog is shown, nothing opens, and one log line records the

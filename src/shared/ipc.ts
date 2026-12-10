@@ -3,6 +3,7 @@
  * Features add their channel names and API functions here; main validates every argument.
  */
 import type { Look, Theme } from './themes'
+import type { SearchSite } from './search-site'
 import type { DefaultDirection } from './direction'
 import type { DefaultZoom } from './zoom'
 
@@ -108,6 +109,8 @@ export const IpcChannel = {
   ocrGet: 'ocr:get',
   /** renderer → main (invoke), (bookKey: unknown, page: unknown, result: unknown) → OcrReply<void> (F-019). */
   ocrSave: 'ocr:save',
+  /** renderer → main (invoke), (text: unknown, site: unknown) → SearchOpenResult; rejects when refused (F-035). */
+  searchOpen: 'search:open',
   /** renderer → main (invoke), no args → DataBackupReply: flush, collect, save dialog, write (F-031). */
   dataBackup: 'data:backup',
   /** renderer → main (invoke), no args → DataRestorePickResult: open dialog, check; main keeps the checked backup (F-031). */
@@ -156,7 +159,11 @@ export interface Settings {
    * type-checks: missing means 'auto'.
    */
   ocr?: OcrSetting
+  /** F-035: the site "Search" opens. Main always sends it; optional like `ocr`: missing means Google. */
+  searchSite?: SearchSite
 }
+/** F-035: what `search:open` resolves to; a refusal or a failed open rejects. */
+export type SearchOpenResult = 'opened' | 'truncated' | 'too-soon'
 /**
  * `session.json` → `lastBook` (F-026, v0.1b saved-data contract): the book that was open last and
  * its page. `page` is a PDF page number (D16), never a spread index or a label. `fingerprint`
@@ -522,6 +529,8 @@ export interface BookReaderApi {
   ocrGet(bookKey: string, page: number): Promise<OcrPage | null>
   /** F-019: saves a page's result; rejects when refused (one log line) or the cache can't be written. */
   ocrSave(bookKey: string, page: number, result: unknown): Promise<void>
+  /** F-035: opens the browser on a search for `text` (main builds the https address); rejects when refused. */
+  searchWeb(text: string, site: SearchSite): Promise<SearchOpenResult>
   /** F-031: "Back up…"; rejects with an Error whose `name` is an ExportReason when the file can't be written. */
   dataBackup(): Promise<DataBackupResult>
   /** F-031: "Restore…": main's open dialog, then the checks. */

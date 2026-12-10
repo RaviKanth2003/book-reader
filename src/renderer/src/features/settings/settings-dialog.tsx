@@ -11,7 +11,8 @@ import type { DefaultDirection } from '../../../../shared/direction'
 import type { OcrSetting } from '../../../../shared/ipc'
 import type { Look, Theme } from '../../../../shared/themes'
 import type { DefaultZoom } from '../../../../shared/zoom'
-import { ocrSettingOf } from '../../stores/settings-store'
+import { SEARCH_SITES, SEARCH_SITE_LABELS } from '../../../../shared/search-site'
+import { ocrSettingOf, searchSiteOf } from '../../stores/settings-store'
 import { settingsStore, useSettings } from '../themes'
 import { modalStore } from '../zoom'
 import { DataSection } from './data-section'
@@ -115,7 +116,7 @@ export function SettingsDialog(): React.JSX.Element {
     settingsButtonRef.current?.focus()
   }
 
-  const { setTheme, setLook, setDefaultZoom, setDefaultDirection, setOcr } = settingsStore.getState()
+  const { setTheme, setLook, setDefaultZoom, setDefaultDirection, setOcr, setSearchSite } = settingsStore.getState()
 
   return (
     <Dialog
@@ -176,6 +177,28 @@ export function SettingsDialog(): React.JSX.Element {
           help={OCR_HINT}
           helpSize="xs"
         />
+        {/* F-035: the site "Search" opens. */}
+        <div className="flex flex-col gap-2">
+          <label htmlFor="settings-search-site" className="text-base font-extrabold text-text">
+            Search site
+          </label>
+          <select
+            id="settings-search-site"
+            value={searchSiteOf(settings)}
+            onChange={(event) => {
+              const site = SEARCH_SITES.find((s) => s === event.target.value)
+              if (site !== undefined) setSearchSite(site)
+            }}
+            className="w-fit rounded-md border border-border bg-surface px-3 py-2 text-base text-text"
+          >
+            {SEARCH_SITES.map((site) => (
+              <option key={site} value={site}>
+                {SEARCH_SITE_LABELS[site]}
+              </option>
+            ))}
+          </select>
+          <p className="m-0 text-xs text-muted">Opens your web browser. Book Reader itself stays offline.</p>
+        </div>
         {/* Mounted only while open, so each opening reads the registry afresh. */}
         {open && <WindowsSection />}
         {/* F-031: mounted only while open, so its result line clears when the dialog closes. */}

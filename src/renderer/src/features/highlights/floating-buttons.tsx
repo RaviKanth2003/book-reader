@@ -14,6 +14,7 @@ import type { PdfDocument, Size } from '../../pdf'
 import type { HighlightSelection } from '../../stores/highlights-store'
 import type { Highlight, HighlightColor } from '../../../../shared/ipc'
 import { useSettings } from '../themes'
+import { SearchPillButton, searchTextOf } from '../web-search'
 import { highlightAction, highlightDeleter, highlightsStore, useHighlights } from './app-highlights'
 import { ColorSwatches } from './color-swatches'
 import { rowsOf } from './highlight-rows'
@@ -36,9 +37,9 @@ const GAP_PX = 8
 /** The pill's height (Button size sm, h-8). */
 const PILL_HEIGHT_PX = 32
 /** Room kept for the pill's width when it is moved in from the right edge. */
-const HIGHLIGHT_PILL_ROOM_PX = 300
+const HIGHLIGHT_PILL_ROOM_PX = 400
 /** The same for the selected-highlight pill (swatches, note button, delete). */
-const SELECTED_PILL_ROOM_PX = 440
+const SELECTED_PILL_ROOM_PX = 540
 
 /** A line's box in content coordinates; null when its page isn't shown or measured yet. */
 function lineBox(pages: readonly PlacedPageBox[], page: number, box: (shown: Size) => Box | null): Box | null {
@@ -154,6 +155,7 @@ export function FloatingButtons({ doc, pages, content }: FloatingButtonsProps): 
           disabledTitle={READ_ONLY_TITLE}
           onPick={pick}
         />
+        <SearchPillButton text={searchTextOf(selection, undefined)} />
       </div>
     )
   }
@@ -218,6 +220,7 @@ export function FloatingButtons({ doc, pages, content }: FloatingButtonsProps): 
           <StickyNote aria-hidden="true" className="size-4 shrink-0" />
           {hasNote ? 'Edit note' : 'Add note'}
         </Button>
+        <SearchPillButton text={searchTextOf(null, selected)} />
         <Button
           variant="ghost"
           size="sm"

@@ -3,6 +3,7 @@
 import type { TestSettings } from '../../shared/e2e'
 import { HIGHLIGHT_COLORS, type HighlightColor, type LastBook, type OcrSetting, type Settings } from '../../shared/ipc'
 import { DEFAULT_DIRECTION, isDefaultDirection, type DefaultDirection } from '../../shared/direction'
+import { DEFAULT_SEARCH_SITE, isSearchSite, type SearchSite } from '../../shared/search-site'
 import { DEFAULT_LOOK, DEFAULT_THEME, isLook, isTheme, type Look, type Theme } from '../../shared/themes'
 import { DEFAULT_ZOOM, isDefaultZoom, type DefaultZoom } from '../../shared/zoom'
 import type { Log } from '../log'
@@ -29,7 +30,7 @@ export interface Session {
  * `settings.json` as main sees it: the renderer's `Settings` plus the main-only `libraryFolders`
  * (F-011), which the page can neither see nor write (it isn't a renderer field).
  */
-export type SettingsFile = Settings & { ocr: OcrSetting; libraryFolders: string[] }
+export type SettingsFile = Settings & { ocr: OcrSetting; searchSite: SearchSite; libraryFolders: string[] }
 
 export interface AppSavedFiles {
   settings: SavedFile<SettingsFile>
@@ -66,6 +67,9 @@ const ocrField: FieldSpec<OcrSetting> = {
   isValid: (value: unknown): value is OcrSetting => value === 'auto' || value === 'off'
 }
 
+/** F-035: one of the four search sites; anything else falls back to Google. */
+const searchSiteField: FieldSpec<SearchSite> = { default: DEFAULT_SEARCH_SITE, isValid: isSearchSite }
+
 const testText: FieldSpec<string> = {
   default: '',
   isValid: (value: unknown): value is string => typeof value === 'string'
@@ -94,11 +98,12 @@ export function createAppSavedFiles(deps: { storage: Storage; log: Log; testMode
           defaultDirection: defaultDirectionField,
           highlightColor: highlightColorField,
           ocr: ocrField,
+          searchSite: searchSiteField,
           libraryFolders: libraryFoldersField,
           testA: testText,
           testB: testText
         },
-        rendererFields: ['theme', 'look', 'defaultZoom', 'defaultDirection', 'highlightColor', 'ocr', 'testA', 'testB'],
+        rendererFields: ['theme', 'look', 'defaultZoom', 'defaultDirection', 'highlightColor', 'ocr', 'searchSite', 'testA', 'testB'],
         log
       })
     : createSavedFile<SettingsFile>({
@@ -113,9 +118,10 @@ export function createAppSavedFiles(deps: { storage: Storage; log: Log; testMode
           defaultDirection: defaultDirectionField,
           highlightColor: highlightColorField,
           ocr: ocrField,
+          searchSite: searchSiteField,
           libraryFolders: libraryFoldersField
         },
-        rendererFields: ['theme', 'look', 'defaultZoom', 'defaultDirection', 'highlightColor', 'ocr'],
+        rendererFields: ['theme', 'look', 'defaultZoom', 'defaultDirection', 'highlightColor', 'ocr', 'searchSite'],
         log
       })
 

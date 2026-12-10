@@ -28,13 +28,13 @@ test.describe('saved files', () => {
 
   test('F023_AC3_twoQuickPatchesSurviveRestart', async () => {
     const first = await launch()
-    expect((await getSaved(first.window, 'settings')).data).toEqual({ testA: '', testB: '', theme: 'light', look: 'classic', defaultZoom: 'fit-spread', defaultDirection: 'ltr', highlightColor: 'sunny', ocr: 'auto' })
+    expect((await getSaved(first.window, 'settings')).data).toEqual({ testA: '', testB: '', theme: 'light', look: 'classic', defaultZoom: 'fit-spread', defaultDirection: 'ltr', highlightColor: 'sunny', ocr: 'auto', searchSite: 'google' })
     await patchTwiceAtOnce(first.window, 'settings', { testA: 'a' }, { testB: 'b' })
     await first.close({ keepUserData: true })
 
     const second = await launch({ userDataDir: first.userDataDir })
     const result = await getSaved(second.window, 'settings')
-    expect(result).toEqual({ data: { testA: 'a', testB: 'b', theme: 'light', look: 'classic', defaultZoom: 'fit-spread', defaultDirection: 'ltr', highlightColor: 'sunny', ocr: 'auto' }, readOnly: false })
+    expect(result).toEqual({ data: { testA: 'a', testB: 'b', theme: 'light', look: 'classic', defaultZoom: 'fit-spread', defaultDirection: 'ltr', highlightColor: 'sunny', ocr: 'auto', searchSite: 'google' }, readOnly: false })
     // `window` is main-only: the page's view of the session file holds `lastBook` only (F-026).
     expect((await getSaved(second.window, 'session')).data).toEqual({ lastBook: null })
     await expectBlocked(second.app)
@@ -45,7 +45,7 @@ test.describe('saved files', () => {
     // folder, never the real %APPDATA%\BookReader (spec edge case, learner decision 2026-11-21).
     // No request-log check here: the main test hook doesn't exist outside test mode.
     const launched = await launch({ testMode: false })
-    expect(await getSaved(launched.window, 'settings')).toEqual({ data: { theme: 'light', look: 'classic', defaultZoom: 'fit-spread', defaultDirection: 'ltr', highlightColor: 'sunny', ocr: 'auto' }, readOnly: false })
+    expect(await getSaved(launched.window, 'settings')).toEqual({ data: { theme: 'light', look: 'classic', defaultZoom: 'fit-spread', defaultDirection: 'ltr', highlightColor: 'sunny', ocr: 'auto', searchSite: 'google' }, readOnly: false })
     expect(await getSaved(launched.window, 'session')).toEqual({
       data: { lastBook: null },
       readOnly: false

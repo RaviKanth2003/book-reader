@@ -4,6 +4,7 @@
 //   Delete     a highlight is selected      → delete it (also Backspace)
 //   1-5        a selection or a selected highlight → highlight in / recolor to that color (F-016)
 //   N          a highlight is selected      → open its note editor (F-016)
+//   S          a text selection or a selected text highlight → search the web (F-035; also read-only)
 //   Escape     a selection, else a selected → clear the selection, else deselect
 //
 // A repeated H or Delete (a held key) does nothing: only the first press acts.
@@ -12,6 +13,7 @@
 // its Escape), or while the book's highlights are loading or none (`enabled` false). A read-only
 // file (`canChange` false) still lets Escape act: it changes nothing saved.
 import type { HighlightColor } from '../../../shared/ipc'
+import { hasSearchableChars } from '../../../shared/lookup-text'
 import { colorOfDigit } from './highlight-color'
 import type { FocusKind, NavKey } from './navigation'
 
@@ -21,6 +23,7 @@ export type HighlightKeyDecision =
   | 'clear-selection'
   | 'deselect'
   | 'note'
+  | 'search'
   | { color: HighlightColor }
   | null
 
@@ -33,6 +36,8 @@ export interface HighlightKeyContext {
   /** A text or area selection exists. */
   hasSelection: boolean
   selectedId: string | null
+  /** F-035: the text "Search" would send; null or missing for none or an area. */
+  searchText?: string | null
 }
 
 const noModifier = (e: NavKey): boolean => !e.ctrlKey && !e.altKey && e.metaKey !== true
@@ -50,6 +55,9 @@ export function decideHighlightKey(e: NavKey, focus: FocusKind, ctx: HighlightKe
     case 'Escape':
       if (ctx.hasSelection) return 'clear-selection'
       return ctx.selectedId !== null ? 'deselect' : null
+    case 's':
+    case 'S':
+      return ctx.searchText != null && hasSearchableChars(ctx.searchText) && !e.repeat ? 'search' : null
     case 'n':
     case 'N':
       return ctx.selectedId !== null && ctx.canChange && !e.repeat ? 'note' : null
