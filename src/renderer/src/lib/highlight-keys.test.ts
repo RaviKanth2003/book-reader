@@ -176,3 +176,54 @@ describe('decideHighlightKey (F-035)', () => {
     expect(decideHighlightKey(key('Escape'), 'other', withText())).toBe('clear-selection')
   })
 })
+
+describe('decideHighlightKey (F-036)', () => {
+  const withWord = (over: Record<string, unknown> = {}) => ({ ...ctx(), meaningText: 'run', ...over })
+
+  // Catches: D ignoring the focus rules (typing `d` in go-to or a note opens a popup), D acting with
+  // Ctrl/Alt/Meta, while a modal is open or the highlights are not enabled, a held D, a limit of 5 words or
+  // 81 characters, D acting on an only-selected highlight or an area (meaningText null), Shift+D not acting
+  // as D, a focused button blocking D, D needing canChange, a number or CJK text refused (those open "No entry").
+  it('F036_AC3_meaningKeyRules', () => {
+    // D and Shift+D with a word
+    expect(decideHighlightKey(key('d'), 'other', withWord())).toBe('meaning')
+    expect(decideHighlightKey(key('D', { shiftKey: true }), 'other', withWord())).toBe('meaning')
+    // up to 4 words and 80 characters
+    expect(decideHighlightKey(key('d'), 'other', withWord({ meaningText: 'look up the word' }))).toBe('meaning')
+    expect(decideHighlightKey(key('d'), 'other', withWord({ meaningText: 'a'.repeat(80) }))).toBe('meaning')
+    expect(decideHighlightKey(key('d'), 'other', withWord({ meaningText: 'look up the word now' }))).toBeNull()
+    expect(decideHighlightKey(key('d'), 'other', withWord({ meaningText: 'a'.repeat(81) }))).toBeNull()
+    // a number or text with no Latin letter still asks (the popup shows "No entry")
+    expect(decideHighlightKey(key('d'), 'other', withWord({ meaningText: '12345' }))).toBe('meaning')
+    expect(decideHighlightKey(key('d'), 'other', withWord({ meaningText: '日本語' }))).toBe('meaning')
+    // a focused button keeps only Space and Enter: D acts there
+    expect(decideHighlightKey(key('d'), 'button', withWord())).toBe('meaning')
+    // a read-only file still looks words up (it changes nothing saved)
+    expect(decideHighlightKey(key('d'), 'other', withWord({ canChange: false }))).toBe('meaning')
+
+    // nothing to look up: no text (an area selection or only a selected highlight), or an empty one
+    expect(decideHighlightKey(key('d'), 'other', withWord({ meaningText: null }))).toBeNull()
+    expect(decideHighlightKey(key('d'), 'other', ctx())).toBeNull()
+    expect(decideHighlightKey(key('d'), 'other', ctx(SELECTED))).toBeNull()
+    expect(decideHighlightKey(key('d'), 'other', withWord({ meaningText: '' }))).toBeNull()
+    expect(decideHighlightKey(key('d'), 'other', withWord({ meaningText: '  \u00AD ' }))).toBeNull()
+    // typing in a text input keeps D
+    expect(decideHighlightKey(key('d'), 'text', withWord())).toBeNull()
+    expect(decideHighlightKey(key('D', { shiftKey: true }), 'text', withWord())).toBeNull()
+    // another modifier makes it a different shortcut
+    expect(decideHighlightKey(key('d', { ctrlKey: true }), 'other', withWord())).toBeNull()
+    expect(decideHighlightKey(key('d', { altKey: true }), 'other', withWord())).toBeNull()
+    expect(decideHighlightKey(key('d', { metaKey: true }), 'other', withWord())).toBeNull()
+    expect(decideHighlightKey(key('D', { shiftKey: true, ctrlKey: true }), 'other', withWord())).toBeNull()
+    // a modal, a disabled highlights state, a held key
+    expect(decideHighlightKey(key('d'), 'other', withWord({ modalOpen: true }))).toBeNull()
+    expect(decideHighlightKey(key('d'), 'button', withWord({ modalOpen: true }))).toBeNull()
+    expect(decideHighlightKey(key('d'), 'other', withWord({ enabled: false }))).toBeNull()
+    expect(decideHighlightKey(key('d', { repeat: true }), 'other', withWord())).toBeNull()
+
+    // the older keys are unchanged by the new optional field
+    expect(decideHighlightKey(key('h'), 'other', withWord())).toBe('highlight')
+    expect(decideHighlightKey(key('s'), 'other', withWord({ searchText: 'three words' }))).toBe('search')
+    expect(decideHighlightKey(key('Escape'), 'other', withWord())).toBe('clear-selection')
+  })
+})

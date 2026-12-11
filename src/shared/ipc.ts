@@ -111,6 +111,8 @@ export const IpcChannel = {
   ocrSave: 'ocr:save',
   /** renderer → main (invoke), (text: unknown, site: unknown) → SearchOpenResult; rejects when refused (F-035). */
   searchOpen: 'search:open',
+  /** renderer → main (invoke), (text: unknown) → OcrReply<MeaningResult>; rejects when refused (F-036). */
+  meaningLookup: 'meaning:lookup',
   /** renderer → main (invoke), no args → DataBackupReply: flush, collect, save dialog, write (F-031). */
   dataBackup: 'data:backup',
   /** renderer → main (invoke), no args → DataRestorePickResult: open dialog, check; main keeps the checked backup (F-031). */
@@ -162,6 +164,18 @@ export interface Settings {
   /** F-035: the site "Search" opens. Main always sends it; optional like `ocr`: missing means Google. */
   searchSite?: SearchSite
 }
+/** F-036: one sense of an entry. Plain strings only: the popup draws them as text. */
+export interface MeaningSense {
+  /** noun, verb, adjective or adverb */
+  pos: string
+  gloss: string
+  example: string | null
+}
+/** F-036: what `meaning:lookup` resolves to; a refusal rejects. */
+export type MeaningResult =
+  | { status: 'found'; headword: string; formOf: string | null; senses: MeaningSense[] }
+  | { status: 'none' }
+  | { status: 'unreadable' }
 /** F-035: what `search:open` resolves to; a refusal or a failed open rejects. */
 export type SearchOpenResult = 'opened' | 'truncated' | 'too-soon'
 /**
@@ -531,6 +545,8 @@ export interface BookReaderApi {
   ocrSave(bookKey: string, page: number, result: unknown): Promise<void>
   /** F-035: opens the browser on a search for `text` (main builds the https address); rejects when refused. */
   searchWeb(text: string, site: SearchSite): Promise<SearchOpenResult>
+  /** F-036: the entries of a word or short phrase (at most 4 words, 80 characters) from the built-in dictionary; rejects when refused. */
+  lookupMeaning(text: string): Promise<MeaningResult>
   /** F-031: "Back up…"; rejects with an Error whose `name` is an ExportReason when the file can't be written. */
   dataBackup(): Promise<DataBackupResult>
   /** F-031: "Restore…": main's open dialog, then the checks. */

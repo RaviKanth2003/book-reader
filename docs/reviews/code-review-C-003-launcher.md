@@ -50,7 +50,7 @@ Verdict: CHANGES REQUESTED (1 blocking, 1 non-blocking)
 
 2. **WScript.Shell expands `%VAR%` in the target and can't take non-ANSI characters** (non-blocking, backlog)
    - Where: `scripts/lib/shortcut.mjs:51-54`; `scripts/create-shortcut.mjs:32`
-   - Problem: tried in a scratch folder. A project folder containing `%USERNAME%` gives a shortcut whose target is `...\mesar\...`: it points somewhere else with no error, although the `existsSync(plan.targetPath)` check passed for the literal path. A folder with a CJK character fails with "Value does not fall within the expected range" (loud, nothing written). Neither applies to the current paths.
+   - Problem: tried in a scratch folder. A project folder containing `%USERNAME%` gives a shortcut whose target is `...\<user>\...`: it points somewhere else with no error, although the `existsSync(plan.targetPath)` check passed for the literal path. A folder with a CJK character fails with "Value does not fall within the expected range" (loud, nothing written). Neither applies to the current paths.
    - Suggested fix: refuse with a clear message when the project path contains `%` or characters outside the ANSI code page, or note the limitation in the script comment. The portable exe (F-018) replaces this anyway.
 
 Notes (no action): the shortcut starts electron.exe with Explorer's environment, so it doesn't strip variables the way `launch.mjs` does. That only matters if someone sets `ELECTRON_RENDERER_URL` or `BOOK_READER_E2E` as a permanent user variable, which nobody does on purpose. `ELECTRON_OVERRIDE_DIST_PATH` could point `npm run launch` at another Electron; that's the electron package's own behavior, which `electron-vite` and Playwright share.

@@ -32,6 +32,7 @@ import { startLastBook } from './features/reopen'
 import { settingsStore } from './features/themes'
 import { startThemeSync } from './features/themes/apply-theme'
 import { modalStore, zoomStore } from './features/zoom'
+import { meaningStore, meaningTestState } from './features/meaning'
 import { startZoomReset } from './features/zoom/reset-on-open'
 import { Root } from './root'
 import { noticesStore } from './stores/notices-store'
@@ -104,7 +105,8 @@ async function start(): Promise<void> {
       forceOcr,
       getOcrPage,
       setOcrFailure,
-      holdOcr
+      holdOcr,
+      meaning: { state: () => meaningTestState(meaningStore) }
     })
   }
 

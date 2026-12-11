@@ -6,6 +6,9 @@ appId: local.book-reader
 productName: Book Reader
 directories:
   output: release
+extraResources:
+  - from: resources/dictionary
+    to: dictionary
 files:
   - out/**
   - package.json

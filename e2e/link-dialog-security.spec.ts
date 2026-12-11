@@ -87,6 +87,11 @@ test.describe('link question security', () => {
     })()`)) as string
     expect(search, 'searchWeb with valid arguments while the question is open').toBe('rejected')
 
+    // F-036: lookupMeaning is in the sweep above (junk arguments, so it is refused or answers data only);
+    // the sweep only proves something if the function is there.
+    const lookup = (await window.evaluate(`typeof window.bookReader.lookupMeaning`)) as string
+    expect(lookup, 'lookupMeaning is exposed by the preload (and so was in the sweep)').toBe('function')
+
     await sleep(500)
     expect(await openedUrls(app)).toEqual([])
     expect(await linkDialogState(app)).toMatchObject({ open: true, url: URL_EXAMPLE })

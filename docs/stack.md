@@ -45,3 +45,30 @@ Left out on purpose (don't add them without revisiting the reason):
 - `@vitejs/plugin-react`: Vite builds the TSX without it. Its React Refresh preamble is an
   inline script, which the dev CSP (`script-src 'self'`) blocks. Cost: no Fast Refresh; an edit
   reloads the whole page in `npm run dev`.
+
+## Data sets (not npm packages)
+
+### WordNet 3.1 (F-036, the offline dictionary behind "Meaning")
+
+Spikes S1 and S2 were run by the builder on 2026-12-11. No npm dependency is added.
+
+- **Release:** Princeton WordNet **3.1**, the database files only (`dict/`: `index.*`, `data.*`, `*.exc`).
+- **Download address:** `https://wordnetcode.princeton.edu/wn3.1.dict.tar.gz` (the publisher's own server; no mirror).
+- **Archive:** 16,358,468 bytes, SHA-256 `3f7d8be8ef6ecc7167d39b10d66954ec734280b5bdcd57f7d9eafe429d11c22a`.
+  Unpacked `dict/` is 53 MB (limit 60 MB). The `*.exc` word-form tables (`noun.exc`, `verb.exc`, `adj.exc`,
+  `adv.exc`, `cousin.exc`) are in it. The SHA-256 of each file the builder reads is in `scripts/build-dictionary.mjs`.
+- **Licence:** the publisher's licence page (`wordnet.princeton.edu/license-and-commercial-use`) sat behind a
+  bot challenge and could not be fetched. The licence text is the header (lines 1-29) of every `data.*` file in the
+  publisher's archive and is copied unchanged into `resources/dictionary/WORDNET-LICENSE.txt`. In short:
+  "Permission to use, copy, modify and distribute this software and database and its documentation for any purpose
+  and without fee or royalty is hereby granted", provided the copyright notice ("WordNet 3.1 Copyright 2011 by
+  Princeton University. All rights reserved.") and the disclaimer appear on ALL copies, including modifications,
+  and the name of Princeton University is not used in advertising or publicity. **Compatible with shipping a derived
+  index inside the MIT-licensed project:** yes. The notice to include: `resources/dictionary/WORDNET-LICENSE.txt`,
+  shipped beside `wordnet.idx` (`electron-builder.yml` `extraResources`), and the popup shows the credit "WordNet".
+- **S2 numbers** (`npm run dictionary`, Node, this PC): index 12.4 MB (limit 15 MB); cold lookup (open, read the
+  word table, one entry) 6 ms (limit 150 ms); working-set growth after it 3.9 MB (limit 20 MB). Test words: `run`
+  (more than 4 senses; its first 12 are all nouns, the verb senses come after), `children` -> `child`, `walked` ->
+  `walk`, `running` (own entry), `florbish` (none), `look up` (one verb sense).
+- **Rebuild:** unpack the archive to `dictionary-src/` (git-ignored) so that `dictionary-src/dict/index.noun` exists,
+  then `npm run dictionary`. The script checks each file's SHA-256 first.

@@ -133,6 +133,10 @@ export interface BookReaderTestHook {
   setOcrFailure(failure: { engine?: boolean; page?: number }): void
   /** F-019: while true, the queue does not start. */
   holdOcr(on: boolean): void
+  /** F-036: the meaning popup: open, its box in window coordinates, and ms from the press to it being in the page. */
+  meaning: {
+    state(): { open: boolean; rect: { x: number; y: number; width: number; height: number } | null; shownMs: number | null }
+  }
   /** F-013: delays the NEXT outline load by `ms` (like setHighlightsLoadDelay). */
   setOutlineDelay(ms: number): void
   /** F-013: the NEXT outline load rejects with an error named FormatError. */
@@ -206,6 +210,10 @@ export interface MainTestHook {
   linkDialogRun(expression: string): Promise<unknown>
   /** F-028: one shot: in the same tick main next shows a question, sends keyDown+keyUp `key` into the main window. */
   linkDialogKeyOnShow(key: string | null): void
+  /** F-036: how many times the dictionary index file was opened (0 until the first lookup). */
+  meaningOpens(): number
+  /** F-036: from now on a lookup finds the index unreadable (false: readable again). */
+  setMeaningUnreadable(on: boolean): void
 }
 export interface HarnessPage {
   pageNumber: number
