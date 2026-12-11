@@ -9,12 +9,14 @@
 import { useEffect } from 'react'
 import { CLICK_SLOP_PX } from '../../lib/area-drag'
 import { highlightAt } from '../../lib/highlight-geometry'
+import { normalizeLookupText } from '../../../../shared/lookup-text'
 import { decideHighlightKey } from '../../lib/highlight-keys'
 import type { FocusKind } from '../../lib/navigation'
 import type { PdfDocument } from '../../pdf'
 import { modalStore } from '../zoom'
 import { needsRecolor } from '../../lib/highlight-groups'
 import { clearDomSelection, highlightAction, highlightDeleter, highlightsStore } from './app-highlights'
+import { closeMeaning, meaning, meaningStore, meaningTextOf, selectionRects } from '../meaning'
 import { searchTextOf, webSearch } from '../web-search'
 import { rowsOf } from './highlight-rows'
 import { readSelection, SHOWN_PAGE_SELECTOR } from './read-selection'
@@ -109,13 +111,37 @@ export function useHighlightInput(doc: PdfDocument): void {
 
     const onKeyDown = (event: KeyboardEvent): void => {
       const state = highlightsStore.getState()
+      // F-036: Escape closes only the meaning popup; the selection stays until the next Escape. With the focus
+      // inside the popup it goes back to the "Meaning" button. The go-to field and notes own their Escape.
+      if (
+        event.key === 'Escape' &&
+        meaningStore.getState().open &&
+        focusKindOf(event.target) !== 'text' &&
+        !event.ctrlKey &&
+        !event.altKey &&
+        !event.metaKey
+      ) {
+        event.preventDefault()
+        closeMeaning(event.target instanceof Element && event.target.closest('[data-testid="meaning-popup"]') !== null)
+        return
+      }
+      // F-036: the text selected right now (a selection made by script moves the DOM selection with no pointer
+      // event, so the store can lag); the store's text when the DOM selection isn't in a page.
+      const liveText =
+        (event.key === 'd' || event.key === 'D') && state.selection?.kind === 'text'
+          ? (() => {
+              const parts = readSelection(window.getSelection(), doc)
+              return parts.length === 0 ? null : parts.map((part) => part.text).join(' ')
+            })()
+          : null
       const decision = decideHighlightKey(event, focusKindOf(event.target), {
         enabled: state.status === 'ok' || state.status === 'changed',
         modalOpen: modalStore.getState().modalOpen,
         canChange: !state.readOnly,
         hasSelection: state.selection !== null,
         selectedId: state.selectedId,
-        searchText: searchTextOf(state.selection, state.selectedId === null ? undefined : rowsOf(state.highlights).byId.get(state.selectedId))
+        searchText: searchTextOf(state.selection, state.selectedId === null ? undefined : rowsOf(state.highlights).byId.get(state.selectedId)),
+        meaningText: liveText ?? meaningTextOf(state.selection)
       })
       if (decision === null) return
       event.preventDefault()
@@ -151,6 +177,11 @@ export function useHighlightInput(doc: PdfDocument): void {
           const row = state.selectedId === null ? undefined : rowsOf(state.highlights).byId.get(state.selectedId)
           const text = searchTextOf(state.selection, row)
           if (text !== null) webSearch.run(text).catch(() => undefined)
+          return
+        }
+        case 'meaning': {
+          const text = liveText ?? meaningTextOf(state.selection)
+          if (text !== null) meaning.request(normalizeLookupText(text), selectionRects(window.getSelection())).catch(() => undefined)
           return
         }
         case 'note':

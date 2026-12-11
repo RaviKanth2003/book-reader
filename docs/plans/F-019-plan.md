@@ -413,7 +413,7 @@ Learner decisions:
 2. Packaging (S2): **checked at the v0.5 release gate** with the packaged smoke test (visible window, learner warned first). If loading from app.asar fails, use `asarUnpack` for `out/renderer/ocr/**` only.
 
 The spike's prototype fixture generator for `ocr-text.pdf` is at
-`C:/Users/mesar/AppData/Local/Temp/claude/41fab089d976eba3/8441d0ce-a2be-4f63-b50a-ebbec9dcde19/scratchpad/f019/prep.mjs`
+`<scratchpad>/f019/prep.mjs`
 (output `.../scratchpad/f019/ocr-text.pdf`): fold it into `npm run fixtures` (C-002) and FIXTURES.md.
 
 ## Memory decision (learner, 2026-11-27)

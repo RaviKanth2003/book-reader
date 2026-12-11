@@ -2,7 +2,7 @@
 id: F-036
 title: Meaning popup
 release: v0.8
-status: ready
+status: done (review)
 depends_on: [F-004, F-008, F-020, F-022, F-033, F-035]
 ---
 

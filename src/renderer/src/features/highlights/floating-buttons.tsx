@@ -7,12 +7,14 @@
 // F-029: the selected highlight is its whole row (a cross-page highlight's two parts): the pill and
 // the note editor anchor to its first shown part and show the row's colour and note.
 import { Highlighter, StickyNote, Trash2 } from 'lucide-react'
+import { useEffect } from 'react'
 import { Button } from '../../components/ui/button'
 import { firstShownPart, needsRecolor, type HighlightRow } from '../../lib/highlight-groups'
 import { linkBox, type Box } from '../../lib/link-geometry'
 import type { PdfDocument, Size } from '../../pdf'
 import type { HighlightSelection } from '../../stores/highlights-store'
 import type { Highlight, HighlightColor } from '../../../../shared/ipc'
+import { MeaningPillButton, MeaningPopup, meaning, meaningTextOf, useMeaning } from '../meaning'
 import { useSettings } from '../themes'
 import { SearchPillButton, searchTextOf } from '../web-search'
 import { highlightAction, highlightDeleter, highlightsStore, useHighlights } from './app-highlights'
@@ -37,7 +39,7 @@ const GAP_PX = 8
 /** The pill's height (Button size sm, h-8). */
 const PILL_HEIGHT_PX = 32
 /** Room kept for the pill's width when it is moved in from the right edge. */
-const HIGHLIGHT_PILL_ROOM_PX = 400
+const HIGHLIGHT_PILL_ROOM_PX = 520
 /** The same for the selected-highlight pill (swatches, note button, delete). */
 const SELECTED_PILL_ROOM_PX = 540
 
@@ -123,6 +125,12 @@ export function FloatingButtons({ doc, pages, content }: FloatingButtonsProps): 
   const bookKey = useHighlights((state) => state.book?.bookKey ?? null)
   const currentColor = useSettings((state) => state.settings.highlightColor)
 
+  // The popup belongs to a text selection: when there is none any more, it goes too.
+  const meaningOpen = useMeaning((state) => state.open)
+  useEffect(() => {
+    if (meaningOpen && (selection === null || selection.kind !== 'text')) meaning.close()
+  }, [meaningOpen, selection])
+
   // Hidden while the highlights are loading or none.
   if (status !== 'ok' && status !== 'changed') return null
 
@@ -134,6 +142,7 @@ export function FloatingButtons({ doc, pages, content }: FloatingButtonsProps): 
       highlightAction.highlight(color).catch(() => undefined)
     }
     return (
+      <>
       <div className={PILL_CLASS} style={abovePillPosition(anchors, content, HIGHLIGHT_PILL_ROOM_PX)}>
         <Button
           variant="ghost"
@@ -156,7 +165,10 @@ export function FloatingButtons({ doc, pages, content }: FloatingButtonsProps): 
           onPick={pick}
         />
         <SearchPillButton text={searchTextOf(selection, undefined)} />
+        <MeaningPillButton text={meaningTextOf(selection)} />
       </div>
+      <MeaningPopup />
+      </>
     )
   }
 

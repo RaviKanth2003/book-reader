@@ -30,3 +30,4 @@ Desktop.ini
 
 # Agent worktrees (temporary copies made by Claude Code)
 .claude/worktrees/
+dictionary-src/

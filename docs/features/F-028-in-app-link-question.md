@@ -64,6 +64,7 @@ Out (goes to docs/backlog.md):
   in the page; `webContents.sendInputEvent` into the main window while the dialog is open changes
   nothing; when the window is resized, maximized or put in full screen the dialog stays centred;
   when the book is closed or another book opens, the dialog closes without opening anything.
+  `D` (F-036's meaning key) does nothing while the dialog is open (changed by F-036).
 - AC-6 (unit, fake events): Given `link-dialog:decide` or `link-dialog:get` arrives from the main
   window's webContents, another frame, a stale (removed) view, with no `pending`, or (for
   `decide`) with a choice other than `'open'` or `'cancel'`, then nothing opens, `get` returns

@@ -55,6 +55,8 @@ export function installTestHook(
     getOcrPage: BookReaderTestHook['getOcrPage']
     setOcrFailure: BookReaderTestHook['setOcrFailure']
     holdOcr: BookReaderTestHook['holdOcr']
+    /** F-036: the meaning popup's state (features/meaning/test-hook.ts). */
+    meaning: BookReaderTestHook['meaning']
   }
 ): void {
   const { books, opener, e2e, highlights, renderedPages } = deps
@@ -139,6 +141,7 @@ export function installTestHook(
     forceOcr: (pages) => deps.forceOcr(pages),
     getOcrPage: (page) => deps.getOcrPage(page),
     setOcrFailure: (failure) => deps.setOcrFailure(failure),
-    holdOcr: (on) => deps.holdOcr(on)
+    holdOcr: (on) => deps.holdOcr(on),
+    meaning: deps.meaning
   }
 }

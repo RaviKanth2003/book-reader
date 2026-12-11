@@ -23,7 +23,12 @@ import { registerLibraryIpc } from './ipc/library-ipc'
 import { registerLinkIpc } from './ipc/link-ipc'
 import { registerLogIpc } from './ipc/log-ipc'
 import { registerOcrIpc } from './ipc/ocr-ipc'
+import { registerMeaningIpc } from './ipc/meaning-ipc'
 import { registerWebSearchIpc } from './ipc/web-search-ipc'
+import { createMeaningIndex } from './meaning/index-file'
+import { createMeaning } from './meaning/meaning'
+import { nodeIndexFs } from './meaning/node-fs'
+import { meaningTestHooks } from './meaning/test-hooks'
 import { createWebSearch } from './web-search/web-search'
 import { registerOpenWithIpc } from './ipc/open-with-ipc'
 import { createOutbox } from './ipc/outbox'
@@ -318,6 +323,14 @@ if (!app.requestSingleInstanceLock()) {
       log: (message) => log.info(message),
       now: () => performance.now()
     })
+    // F-036: the dictionary index, opened on the first lookup only. Packaged: next to the app's resources.
+    const meaningIndex = createMeaningIndex({
+      path: () =>
+        join(app.isPackaged ? process.resourcesPath : join(app.getAppPath(), 'resources'), 'dictionary', 'wordnet.idx'),
+      fs: nodeIndexFs
+    })
+    const meaningHooks = testMode ? meaningTestHooks(meaningIndex) : null
+    const meaning = createMeaning({ index: meaningHooks?.index ?? meaningIndex, log: (message) => log.info(message) })
     const linkHooks = testMode ? linkDialogTestHooks(win, linkQuestion) : null
     win.on('closed', () => {
       mainWindow = null
@@ -432,6 +445,8 @@ if (!app.requestSingleInstanceLock()) {
       registerOcrIpc(win, ocr),
       // F-035: "Search": main builds the https address from its fixed templates.
       registerWebSearchIpc(win, webSearch),
+      // F-036: "Meaning": entries from the bundled dictionary, read on the first lookup.
+      registerMeaningIpc(win, meaning),
       registerLogIpc(win, log),
       // F-025, F-028: web links, asked about in the link question before the browser opens.
       registerLinkIpc(win, linkQuestion),
@@ -503,7 +518,7 @@ if (!app.requestSingleInstanceLock()) {
     watchRenderer(win, { log, notices: appNotices, policy: createCrashPolicy() })
 
     // linkHooks exists exactly in test mode.
-    if (testMode && linkHooks !== null) {
+    if (testMode && linkHooks !== null && meaningHooks !== null) {
       // e2e tests read the request log through app.evaluate, load fixture PDFs by path, slow
       // book reads down, and send storage notices through the real sink (log + outbox).
       const testGlobal = globalThis as typeof globalThis & { __bookReaderMainTest?: MainTestHook }
@@ -528,7 +543,9 @@ if (!app.requestSingleInstanceLock()) {
         },
         lastSaveDialog: () => lastDialog,
         // F-028: the link question's state, real input into its view, and the same-tick key.
-        ...linkHooks.hooks
+        ...linkHooks.hooks,
+        // F-036: the dictionary's open count and the unreadable switch.
+        ...meaningHooks.hooks
       }
       cleanups.push(
         registerTestReadPdf(win, join(app.getAppPath(), 'test-fixtures')),
