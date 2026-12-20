@@ -9,7 +9,20 @@
 import { createStore, type StoreApi } from 'zustand/vanilla'
 import type { HighlightColor, OcrSetting, SavedResult, Settings } from '../../../shared/ipc'
 import { DEFAULT_SEARCH_SITE, isSearchSite, type SearchSite } from '../../../shared/search-site'
-import { DEFAULT_LOOK, DEFAULT_THEME, type Look, type Theme } from '../../../shared/themes'
+import {
+  DEFAULT_EVENING_FROM,
+  DEFAULT_EVENING_THEME,
+  DEFAULT_EVENING_TO,
+  DEFAULT_LOOK,
+  DEFAULT_THEME,
+  isClockTime,
+  isEvening,
+  isEveningTheme,
+  shownTheme,
+  type EveningTheme,
+  type Look,
+  type Theme
+} from '../../../shared/themes'
 import { DEFAULT_DIRECTION, type DefaultDirection } from '../../../shared/direction'
 import { DEFAULT_ZOOM, type DefaultZoom } from '../../../shared/zoom'
 
@@ -19,6 +32,17 @@ export interface SettingsState {
   /** From the last get/patch result: a newer app's file, changes kept for this session (F-022 shows it). */
   readOnly: boolean
   loaded: boolean
+  /** F-043: a toolbar pick during the evening; memory only, cleared at each boundary and on an evening setting change. */
+  themeOverride: Theme | null
+  /** F-043: the page's last clock reading (minutes since midnight), set by checkClock. */
+  minutesOfDay: number
+  /** Stores the time; clears the override when the evening started or ended since the last check. */
+  checkClock(minutesOfDay: number): void
+  /** Toolbar pick: in the evening an override (nothing saved); otherwise setTheme. */
+  pickTheme(theme: Theme): void
+  setEveningTheme(value: EveningTheme): void
+  setEveningFrom(value: string): void
+  setEveningTo(value: string): void
   /** getSaved('settings') once. Never rejects: on failure → one warn (error name), defaults kept, loaded = true. */
   load(): Promise<void>
   /** Sets the theme at once, then patchSaved('settings', { theme }). */
@@ -47,6 +71,20 @@ export const searchSiteOf = (settings: Settings): SearchSite =>
  */
 export const ocrSettingOf = (settings: Settings): OcrSetting => (settings.ocr === 'off' ? 'off' : 'auto')
 
+/** F-043: the three evening settings with their defaults filled in. */
+export const eveningOf = (s: Settings): { theme: EveningTheme; from: string; to: string } => ({
+  theme: isEveningTheme(s.eveningTheme) ? s.eveningTheme : DEFAULT_EVENING_THEME,
+  from: isClockTime(s.eveningFrom) ? s.eveningFrom : DEFAULT_EVENING_FROM,
+  to: isClockTime(s.eveningTo) ? s.eveningTo : DEFAULT_EVENING_TO
+})
+
+/** F-043: the theme the page shows now. */
+export const shownThemeOf = (state: SettingsState): Theme =>
+  shownTheme(state.settings, state.minutesOfDay, state.themeOverride)
+
+/** F-043: true while the evening theme applies (also with an override set). */
+export const eveningActiveOf = (state: SettingsState): boolean => isEvening(state.settings, state.minutesOfDay)
+
 export interface SettingsStoreDeps {
   getSettings(): Promise<SavedResult<Settings>>
   patchSettings(changes: Partial<Settings>): Promise<SavedResult<Settings>>
@@ -61,12 +99,22 @@ const errorName = (error: unknown): string => (error instanceof Error ? error.na
 export function createSettingsStore(deps: SettingsStoreDeps): SettingsStore {
   // Counts setting changes: a patch answer is kept only if no newer change started after it.
   let latestPatch = 0
+  // F-043: whether the last clock check was in the evening; null until the first check.
+  let lastEvening: boolean | null = null
 
-  return createStore<SettingsState>()((set) => {
+  return createStore<SettingsState>()((set, get) => {
   /** Changes one setting at once, then saves it; the newest change wins; a failed save keeps the value. */
   const change = (changes: Partial<Settings>, what: string): void => {
     const patch = ++latestPatch
-    set((state) => ({ settings: { ...state.settings, ...changes } }))
+    const eveningChanged = 'eveningTheme' in changes || 'eveningFrom' in changes || 'eveningTo' in changes
+    set((state) => ({
+      settings: { ...state.settings, ...changes },
+      ...(eveningChanged ? { themeOverride: null } : {})
+    }))
+    if (eveningChanged && lastEvening !== null) {
+      const state = get()
+      lastEvening = isEvening(state.settings, state.minutesOfDay)
+    }
     deps.patchSettings(changes).then(
       (result) => {
         if (patch === latestPatch) set({ settings: result.data, readOnly: result.readOnly })
@@ -88,6 +136,23 @@ export function createSettingsStore(deps: SettingsStoreDeps): SettingsStore {
     },
     readOnly: false,
     loaded: false,
+    themeOverride: null,
+    minutesOfDay: 12 * 60,
+
+    checkClock: (minutesOfDay) => {
+      const state = get()
+      const evening = isEvening(state.settings, minutesOfDay)
+      const flipped = lastEvening !== null && evening !== lastEvening
+      lastEvening = evening
+      if (minutesOfDay === state.minutesOfDay && !flipped) return
+      set(flipped ? { minutesOfDay, themeOverride: null } : { minutesOfDay })
+    },
+
+    pickTheme: (theme) => {
+      const state = get()
+      if (isEvening(state.settings, state.minutesOfDay)) set({ themeOverride: theme })
+      else state.setTheme(theme)
+    },
 
     load: async () => {
       try {
@@ -105,7 +170,10 @@ export function createSettingsStore(deps: SettingsStoreDeps): SettingsStore {
     setDefaultDirection: (defaultDirection) => change({ defaultDirection }, 'default reading direction'),
     setHighlightColor: (highlightColor) => change({ highlightColor }, 'highlight color'),
     setOcr: (ocr) => change({ ocr }, 'scanned pages setting'),
-    setSearchSite: (searchSite) => change({ searchSite }, 'search site')
+    setSearchSite: (searchSite) => change({ searchSite }, 'search site'),
+    setEveningTheme: (eveningTheme) => change({ eveningTheme }, 'evening theme'),
+    setEveningFrom: (eveningFrom) => change({ eveningFrom }, 'evening start time'),
+    setEveningTo: (eveningTo) => change({ eveningTo }, 'evening end time')
   }
 })
 }

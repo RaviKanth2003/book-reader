@@ -7,12 +7,13 @@ import { TriangleAlert } from 'lucide-react'
 import { useEffect, useRef } from 'react'
 import { Button } from '../../components/ui/button'
 import { Dialog } from '../../components/ui/dialog'
+import { Input } from '../../components/ui/input'
 import type { DefaultDirection } from '../../../../shared/direction'
 import type { OcrSetting } from '../../../../shared/ipc'
-import type { Look, Theme } from '../../../../shared/themes'
+import { isClockTime, minutesOf, type EveningTheme, type Look, type Theme } from '../../../../shared/themes'
 import type { DefaultZoom } from '../../../../shared/zoom'
 import { SEARCH_SITES, SEARCH_SITE_LABELS } from '../../../../shared/search-site'
-import { ocrSettingOf, searchSiteOf } from '../../stores/settings-store'
+import { eveningActiveOf, eveningOf, ocrSettingOf, searchSiteOf, shownThemeOf } from '../../stores/settings-store'
 import { settingsStore, useSettings } from '../themes'
 import { modalStore } from '../zoom'
 import { DataSection } from './data-section'
@@ -75,6 +76,42 @@ const THEMES: ReadonlyArray<{ value: Theme; label: string }> = [
   { value: 'sepia', label: 'Sepia' },
   { value: 'dark', label: 'Dark' }
 ]
+const THEME_LABELS: Readonly<Record<Theme, string>> = { light: 'Light', sepia: 'Sepia', dark: 'Dark' }
+// F-043: the "Evening theme" row.
+const EVENING_CHOICES: ReadonlyArray<{ value: EveningTheme; label: string }> = [
+  { value: 'off', label: 'Off' },
+  { value: 'sepia', label: 'Sepia' },
+  { value: 'dark', label: 'Dark' }
+]
+const EVENING_HINT = "Switches by this PC's clock. Nothing is looked up online."
+
+interface TimeFieldProps {
+  id: string
+  label: string
+  value: string
+  onChange(value: string): void
+}
+
+/** A native time field; a cleared or invalid value is ignored (the saved time stays). */
+function TimeField({ id, label, value, onChange }: TimeFieldProps): React.JSX.Element {
+  return (
+    <div className="flex items-center gap-2">
+      <label htmlFor={id} className="text-base text-text">
+        {label}
+      </label>
+      <Input
+        id={id}
+        type="time"
+        step={60}
+        value={value}
+        onChange={(event) => {
+          if (isClockTime(event.target.value)) onChange(event.target.value)
+        }}
+      />
+    </div>
+  )
+}
+
 const LOOKS: ReadonlyArray<{ value: Look; label: string }> = [
   { value: 'classic', label: 'Classic' },
   { value: 'japanese', label: 'Japanese' }
@@ -100,6 +137,9 @@ export function SettingsDialog(): React.JSX.Element {
   const open = useSettingsPanel((state) => state.open)
   const settings = useSettings((state) => state.settings)
   const readOnly = useSettings((state) => state.readOnly)
+  const evening = eveningOf(settings)
+  const eveningActive = useSettings(eveningActiveOf)
+  const shown = useSettings(shownThemeOf)
   const dialogRef = useRef<HTMLDialogElement>(null)
   const firstRadioRef = useRef<HTMLInputElement>(null)
 
@@ -116,7 +156,18 @@ export function SettingsDialog(): React.JSX.Element {
     settingsButtonRef.current?.focus()
   }
 
-  const { setTheme, setLook, setDefaultZoom, setDefaultDirection, setOcr, setSearchSite } = settingsStore.getState()
+  const {
+    setTheme,
+    setLook,
+    setDefaultZoom,
+    setDefaultDirection,
+    setOcr,
+    setSearchSite,
+    setEveningTheme,
+    setEveningFrom,
+    setEveningTo
+  } = settingsStore.getState()
+  const sameTimes = minutesOf(evening.from) === minutesOf(evening.to)
 
   return (
     <Dialog
@@ -138,13 +189,33 @@ export function SettingsDialog(): React.JSX.Element {
       )}
       <div className="flex flex-col gap-5">
         <RadioGroup
-          legend="Theme"
+          legend={eveningActive ? 'Theme (daytime)' : 'Theme'}
           name="settings-theme"
           value={settings.theme}
           options={THEMES}
           onChange={setTheme}
           firstRadioRef={firstRadioRef}
+          help={eveningActive ? `${THEME_LABELS[shown]} is shown until ${evening.to}.` : undefined}
         />
+        <div className="flex flex-col gap-2">
+          <RadioGroup
+            legend="Evening theme"
+            name="settings-evening"
+            value={evening.theme}
+            options={EVENING_CHOICES}
+            onChange={setEveningTheme}
+            help={EVENING_HINT}
+          />
+          {evening.theme !== 'off' && (
+            <>
+              <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+                <TimeField id="settings-evening-from" label="From" value={evening.from} onChange={setEveningFrom} />
+                <TimeField id="settings-evening-to" label="To" value={evening.to} onChange={setEveningTo} />
+              </div>
+              {sameTimes && <p className="m-0 text-sm text-muted">Pick two different times.</p>}
+            </>
+          )}
+        </div>
         <RadioGroup
           legend="Look"
           name="settings-look"

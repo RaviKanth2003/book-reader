@@ -32,7 +32,8 @@ Out (goes to docs/backlog.md):
   right-hand dock with the entries in order: "Preface" (i), "Part One" (1), "Chapter 1 Lantern"
   (1) and "Chapter 2 Orchid" (3) indented one level, "Section 2.1" (4) indented two levels,
   "Broken entry", "Website", "Part Two" (5); each shows its page label (F-004's label, or the
-  number when the book has no labels); "Part One"'s chevron collapses its three descendants and
+  number when the book has no labels; (changed by F-040, 2026-12-20: F-040's offset label when the
+  book has a saved page offset); "Part One"'s chevron collapses its three descendants and
   expands them again; pressing the button or the shortcut again closes the panel; opening the
   highlights panel closes it and vice versa. Given `Build+Your+API+with+Spring.pdf`, the panel
   lists as many top-level entries as PDF.js's `getOutline` has (69) and, fully expanded, as many

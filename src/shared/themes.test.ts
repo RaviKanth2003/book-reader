@@ -7,8 +7,14 @@ import {
   LOOKS,
   LOOK_BACKGROUNDS,
   THEMES,
+  isClockTime,
+  isEvening,
+  isEveningTheme,
   isLook,
   isTheme,
+  localMinutesOfDay,
+  minutesOf,
+  shownTheme,
   windowBackground,
   type Look,
   type Theme
@@ -58,20 +64,20 @@ describe('looks (F-033)', () => {
 
     for (const look of LOOKS as readonly Look[]) {
       for (const theme of THEMES as readonly Theme[]) {
-        expect(windowBackground({ look, theme }), `${look} ${theme}`).toBe(LOOK_BACKGROUNDS[look][theme])
+        expect(windowBackground({ look, theme }, 12 * 60), `${look} ${theme}`).toBe(LOOK_BACKGROUNDS[look][theme])
       }
     }
     // Six distinct colours: a function that drops one of the two inputs can't pass.
-    const all = new Set(LOOKS.flatMap((look) => THEMES.map((theme) => windowBackground({ look, theme }))))
+    const all = new Set(LOOKS.flatMap((look) => THEMES.map((theme) => windowBackground({ look, theme }, 12 * 60))))
     expect(all.size).toBe(6)
 
     // An invalid or missing look counts as Classic, an invalid or missing theme as Light.
-    expect(windowBackground({ look: 'zen', theme: 'dark' })).toBe(LOOK_BACKGROUNDS.classic.dark)
-    expect(windowBackground({ look: 5, theme: 'sepia' })).toBe(LOOK_BACKGROUNDS.classic.sepia)
-    expect(windowBackground({ theme: 'sepia' })).toBe(LOOK_BACKGROUNDS.classic.sepia)
-    expect(windowBackground({ look: 'japanese', theme: 'neon' })).toBe(LOOK_BACKGROUNDS.japanese.light)
-    expect(windowBackground({ look: 'japanese' })).toBe(LOOK_BACKGROUNDS.japanese.light)
-    expect(windowBackground({})).toBe(LOOK_BACKGROUNDS.classic.light)
+    expect(windowBackground({ look: 'zen', theme: 'dark' }, 12 * 60)).toBe(LOOK_BACKGROUNDS.classic.dark)
+    expect(windowBackground({ look: 5, theme: 'sepia' }, 12 * 60)).toBe(LOOK_BACKGROUNDS.classic.sepia)
+    expect(windowBackground({ theme: 'sepia' }, 12 * 60)).toBe(LOOK_BACKGROUNDS.classic.sepia)
+    expect(windowBackground({ look: 'japanese', theme: 'neon' }, 12 * 60)).toBe(LOOK_BACKGROUNDS.japanese.light)
+    expect(windowBackground({ look: 'japanese' }, 12 * 60)).toBe(LOOK_BACKGROUNDS.japanese.light)
+    expect(windowBackground({}, 12 * 60)).toBe(LOOK_BACKGROUNDS.classic.light)
   })
 
   // Catches: a Japanese --bg in styles.css that differs from the constant (a Classic frame or a
@@ -95,6 +101,103 @@ describe('looks (F-033)', () => {
       for (const theme of THEMES as readonly Theme[]) {
         expect(found.get(`${look} ${theme}`), `--bg of ${look} ${theme}`).toBe(LOOK_BACKGROUNDS[look][theme])
       }
+    }
+  })
+})
+
+const at = (time: string): number => minutesOf(time)
+const evening = (theme: Theme, eveningTheme: string, from: string, to: string) => ({
+  theme,
+  eveningTheme,
+  eveningFrom: from,
+  eveningTo: to
+})
+
+describe('evening theme (F-043)', () => {
+  // Catches: an end minute that is inside the range, a start minute that is outside, a wrap
+  // handled with && (nothing is ever evening past midnight), a range that ignores Off, equal
+  // times treated as "always", an override used in the daytime, and an override ignored in the evening.
+  it('F043_AC1_shownThemeTable', () => {
+    const rows: Array<[Theme, string, string, string, string, Theme | null, Theme]> = [
+      ['light', 'off', '20:00', '07:00', '23:00', null, 'light'],
+      ['light', 'dark', '20:00', '07:00', '19:59', null, 'light'],
+      ['light', 'dark', '20:00', '07:00', '20:00', null, 'dark'],
+      ['light', 'dark', '20:00', '07:00', '00:00', null, 'dark'],
+      ['light', 'dark', '20:00', '07:00', '06:59', null, 'dark'],
+      ['light', 'dark', '20:00', '07:00', '07:00', null, 'light'],
+      ['sepia', 'dark', '13:00', '15:00', '14:00', null, 'dark'],
+      ['sepia', 'dark', '13:00', '15:00', '15:00', null, 'sepia'],
+      ['light', 'dark', '20:00', '20:00', '20:00', null, 'light'],
+      ['light', 'dark', '20:00', '07:00', '22:00', 'sepia', 'sepia'],
+      ['light', 'dark', '20:00', '07:00', '12:00', 'sepia', 'light']
+    ]
+    for (const [theme, eveningTheme, from, to, time, override, shown] of rows) {
+      expect(
+        shownTheme(evening(theme, eveningTheme, from, to), at(time), override),
+        `${theme} ${eveningTheme} ${from}-${to} at ${time}, override ${String(override)}`
+      ).toBe(shown)
+    }
+
+    // The edges of isEvening, in a wrapping and a same-day range, and Off / equal times.
+    const night = evening('light', 'sepia', '20:00', '07:00')
+    expect(isEvening(night, at('20:00'))).toBe(true)
+    expect(isEvening(night, at('19:59'))).toBe(false)
+    expect(isEvening(night, at('06:59'))).toBe(true)
+    expect(isEvening(night, at('07:00'))).toBe(false)
+    expect(isEvening(night, at('23:59'))).toBe(true)
+    const noon = evening('light', 'dark', '13:00', '15:00')
+    expect(isEvening(noon, at('12:59'))).toBe(false)
+    expect(isEvening(noon, at('13:00'))).toBe(true)
+    expect(isEvening(noon, at('14:59'))).toBe(true)
+    expect(isEvening(noon, at('15:00'))).toBe(false)
+    expect(isEvening(evening('light', 'off', '20:00', '07:00'), at('23:00'))).toBe(false)
+    expect(isEvening(evening('light', 'dark', '08:00', '08:00'), at('08:00'))).toBe(false)
+    expect(isEvening(evening('light', 'dark', '08:00', '08:00'), at('12:00'))).toBe(false)
+
+    // The evening theme itself is what shows (Sepia, not a hard-coded Dark); the override wins only in the evening.
+    expect(shownTheme(night, at('21:00'), null)).toBe('sepia')
+    expect(shownTheme(night, at('21:00'), 'light')).toBe('light')
+    expect(shownTheme(night, at('21:00'), 'dark')).toBe('dark')
+    // The time conversion.
+    expect(minutesOf('00:00')).toBe(0)
+    expect(minutesOf('20:30')).toBe(1230)
+    expect(minutesOf('23:59')).toBe(1439)
+  })
+
+  // Catches: a window colour that ignores the time (always the daytime theme, a flash of Light
+  // at an evening start), one that ignores the look, one that uses the evening theme with Off,
+  // and a localMinutesOfDay that reads UTC.
+  it('F043_AC4_windowBackgroundByTime', () => {
+    for (const look of LOOKS as readonly Look[]) {
+      const saved = { look, theme: 'light', eveningTheme: 'dark', eveningFrom: '20:00', eveningTo: '07:00' }
+      expect(windowBackground(saved, at('21:00')), `${look} at 21:00`).toBe(LOOK_BACKGROUNDS[look].dark)
+      expect(windowBackground(saved, at('12:00')), `${look} at 12:00`).toBe(LOOK_BACKGROUNDS[look].light)
+      expect(windowBackground(saved, at('06:59')), `${look} at 06:59`).toBe(LOOK_BACKGROUNDS[look].dark)
+      expect(windowBackground(saved, at('07:00')), `${look} at 07:00`).toBe(LOOK_BACKGROUNDS[look].light)
+      expect(windowBackground({ ...saved, eveningTheme: 'sepia' }, at('21:00'))).toBe(LOOK_BACKGROUNDS[look].sepia)
+      expect(windowBackground({ ...saved, eveningTheme: 'off' }, at('21:00')), `${look} Off`).toBe(
+        LOOK_BACKGROUNDS[look].light
+      )
+    }
+    // Fields missing (an older settings object): evening Off.
+    expect(windowBackground({ look: 'classic', theme: 'sepia' }, at('21:00'))).toBe(LOOK_BACKGROUNDS.classic.sepia)
+
+    // localMinutesOfDay reads the local wall clock of a Date.
+    expect(localMinutesOfDay(new Date(2026, 11, 20, 21, 5, 59))).toBe(21 * 60 + 5)
+    expect(localMinutesOfDay(new Date(2026, 0, 1, 0, 0, 0))).toBe(0)
+    expect(localMinutesOfDay(new Date(2026, 5, 1, 23, 59, 59))).toBe(1439)
+  })
+
+  // Catches: validators that accept any string or any number, a one-digit hour, seconds, and
+  // padding; an evening-theme validator that accepts Light.
+  it('F043_AC6_validators', () => {
+    for (const good of ['off', 'sepia', 'dark']) expect(isEveningTheme(good), good).toBe(true)
+    for (const bad of ['light', 'purple', 'Dark', 'OFF', '', ' dark', null, undefined, 1, {}, ['dark'], true]) {
+      expect(isEveningTheme(bad), String(bad)).toBe(false)
+    }
+    for (const good of ['00:00', '23:59', '07:00', '20:00', '12:34']) expect(isClockTime(good), good).toBe(true)
+    for (const bad of ['24:00', '25:99', '12:60', '7:00', '07:0', '07:00:00', ' 07:00', '07:00 ', '0700', '07-00', '', 'ab:cd', 700, null, undefined, {}, ['07:00']]) {
+      expect(isClockTime(bad), String(bad)).toBe(false)
     }
   })
 })

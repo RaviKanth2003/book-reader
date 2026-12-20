@@ -4,7 +4,7 @@ import { stat } from 'node:fs/promises'
 import { join } from 'node:path'
 import type { MainTestHook } from '../shared/e2e'
 import { IpcChannel } from '../shared/ipc'
-import { windowBackground } from '../shared/themes'
+import { localMinutesOfDay, windowBackground } from '../shared/themes'
 import { appStorageDir } from './app-paths'
 import { chromiumSwitches } from './chromium-switches'
 import { appNotices, getAppStorage, savedDataFs, storageNoticeSink, storageNotices } from './app-storage'
@@ -273,7 +273,7 @@ if (!app.requestSingleInstanceLock()) {
       bounds: placement.bounds,
       maximized: placement.maximized,
       // F-005: the saved theme's --bg from creation, so no Light frame shows before the page paints.
-      backgroundColor: windowBackground(files.settings.get().data),
+      backgroundColor: windowBackground(files.settings.get().data, localMinutesOfDay(new Date())),
       // F-018: the app icon for `npm start`; the packaged exe has it as its own resource.
       icon: app.isPackaged ? undefined : join(app.getAppPath(), 'build', 'icon.ico')
     })

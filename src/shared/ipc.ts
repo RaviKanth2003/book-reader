@@ -2,7 +2,7 @@
  * Typed IPC contracts shared by main, preload and renderer.
  * Features add their channel names and API functions here; main validates every argument.
  */
-import type { Look, Theme } from './themes'
+import type { EveningTheme, Look, Theme } from './themes'
 import type { SearchSite } from './search-site'
 import type { DefaultDirection } from './direction'
 import type { DefaultZoom } from './zoom'
@@ -165,6 +165,10 @@ export interface Settings {
   ocr?: OcrSetting
   /** F-035: the site "Search" opens. Main always sends it; optional like `ocr`: missing means Google. */
   searchSite?: SearchSite
+  /** F-043: the evening theme by the clock. Main always sends all three; missing means off, 20:00, 07:00. */
+  eveningTheme?: EveningTheme
+  eveningFrom?: string
+  eveningTo?: string
 }
 /** F-036: one sense of an entry. Plain strings only: the popup draws them as text. */
 export interface MeaningSense {

@@ -107,6 +107,10 @@ Out (goes to docs/backlog.md):
   `<label> (<number> of <count>)`, e.g. "Cover (1 of 413)"
 - Otherwise: `<first>–<last> of <count>`; for one page: `<number> of <count>`
 - The separator is an en dash (U+2013)
+- "Labels" (changed by F-040, 2026-12-20) are the PDF's own labels or, for a book without usable labels that
+  has a saved page offset above 0, F-040's offset labels (`i`, `ii`, ... for the pages before the
+  first numbered page, then `1`, `2`, ...): with offset 2, `highlight-text.pdf` reads
+  `ii–1 (2–3 of 4)`. With no offset the plain form is unchanged
 
 ## Go-to rule
 1. Trim spaces.
@@ -115,7 +119,9 @@ Out (goes to docs/backlog.md):
    is digits `0`–`9` only; leading zeros are allowed (`012` is page 12); `+12`, `1e2` and `12.5`
    are not whole numbers.
 4. Otherwise show: "Enter a page from 1 to <count>." for a book without labels, or "Enter a
-   printed page number or a page from 1 to <count>." for a book with labels.
+   printed page number or a page from 1 to <count>." for a book with labels
+   (changed by F-040, 2026-12-20: a saved page offset counts as labels, in steps 2 and 4. A
+   number that is no offset label still goes to that PDF page by step 3).
 
 After a successful jump go-to-page closes; after an error it stays open with the message.
 
@@ -132,7 +138,10 @@ After a successful jump go-to-page closes; after an error it stays open with the
     → { ok: true, page: number } | { ok: false, message: string }`
   - `formatIndicator(spread, pageCount, labels: string[] | null) → string`
 - Page labels come from `PdfDocument.getPageLabels()` (F-002); `null` when the book has none
-- Nothing is saved by this feature
+  (changed by F-040, 2026-12-20: every display reads them through F-040's `usePageLabels(doc)`,
+  which gives the PDF's labels, else the offset labels from the book's saved `pageOffset`, else
+  `null`; `resolveGoTo` and `formatIndicator` are unchanged)
+- Nothing is saved by this feature (the page offset set in the go-to panel is saved by F-040)
 
 ## UI
 - "Previous spread" and "Next spread": large round IconButtons at the reading area's edges
@@ -140,7 +149,10 @@ After a successful jump go-to-page closes; after an error it stays open with the
 - Go-to-page: a small panel with a visible "Go to page" label, an input with a placeholder, a
   primary "Go" button (so mouse users can submit), and its message below it; an error message
   has a `--danger` icon and is linked to the input (`aria-invalid`, `aria-describedby`). Added at
-  Gate 2, learner decision 2026-11-21 (code-review-F-004.md finding 4)
+  Gate 2, learner decision 2026-11-21 (code-review-F-004.md finding 4). Under the input
+  (changed by F-040, 2026-12-20), only for a book without usable labels: `Set printed page number…`,
+  or `Page numbers start at PDF page <n>` with `Use PDF page numbers` when an offset is saved
+  (F-040 UI)
 - Follows the `ui-design` skill
 
 ## Edge cases

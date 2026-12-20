@@ -4,7 +4,20 @@ import type { TestSettings } from '../../shared/e2e'
 import { HIGHLIGHT_COLORS, type HighlightColor, type LastBook, type OcrSetting, type Settings } from '../../shared/ipc'
 import { DEFAULT_DIRECTION, isDefaultDirection, type DefaultDirection } from '../../shared/direction'
 import { DEFAULT_SEARCH_SITE, isSearchSite, type SearchSite } from '../../shared/search-site'
-import { DEFAULT_LOOK, DEFAULT_THEME, isLook, isTheme, type Look, type Theme } from '../../shared/themes'
+import {
+  DEFAULT_EVENING_FROM,
+  DEFAULT_EVENING_THEME,
+  DEFAULT_EVENING_TO,
+  DEFAULT_LOOK,
+  DEFAULT_THEME,
+  isClockTime,
+  isEveningTheme,
+  isLook,
+  isTheme,
+  type EveningTheme,
+  type Look,
+  type Theme
+} from '../../shared/themes'
 import { DEFAULT_ZOOM, isDefaultZoom, type DefaultZoom } from '../../shared/zoom'
 import type { Log } from '../log'
 import type { Storage } from '../storage/storage'
@@ -70,6 +83,11 @@ const ocrField: FieldSpec<OcrSetting> = {
 /** F-035: one of the four search sites; anything else falls back to Google. */
 const searchSiteField: FieldSpec<SearchSite> = { default: DEFAULT_SEARCH_SITE, isValid: isSearchSite }
 
+/** F-043: the evening theme (off, sepia, dark) and its two clock times "HH:MM". */
+const eveningThemeField: FieldSpec<EveningTheme> = { default: DEFAULT_EVENING_THEME, isValid: isEveningTheme }
+const eveningFromField: FieldSpec<string> = { default: DEFAULT_EVENING_FROM, isValid: isClockTime }
+const eveningToField: FieldSpec<string> = { default: DEFAULT_EVENING_TO, isValid: isClockTime }
+
 const testText: FieldSpec<string> = {
   default: '',
   isValid: (value: unknown): value is string => typeof value === 'string'
@@ -99,11 +117,14 @@ export function createAppSavedFiles(deps: { storage: Storage; log: Log; testMode
           highlightColor: highlightColorField,
           ocr: ocrField,
           searchSite: searchSiteField,
+          eveningTheme: eveningThemeField,
+          eveningFrom: eveningFromField,
+          eveningTo: eveningToField,
           libraryFolders: libraryFoldersField,
           testA: testText,
           testB: testText
         },
-        rendererFields: ['theme', 'look', 'defaultZoom', 'defaultDirection', 'highlightColor', 'ocr', 'searchSite', 'testA', 'testB'],
+        rendererFields: ['theme', 'look', 'defaultZoom', 'defaultDirection', 'highlightColor', 'ocr', 'searchSite', 'eveningTheme', 'eveningFrom', 'eveningTo', 'testA', 'testB'],
         log
       })
     : createSavedFile<SettingsFile>({
@@ -119,9 +140,12 @@ export function createAppSavedFiles(deps: { storage: Storage; log: Log; testMode
           highlightColor: highlightColorField,
           ocr: ocrField,
           searchSite: searchSiteField,
+          eveningTheme: eveningThemeField,
+          eveningFrom: eveningFromField,
+          eveningTo: eveningToField,
           libraryFolders: libraryFoldersField
         },
-        rendererFields: ['theme', 'look', 'defaultZoom', 'defaultDirection', 'highlightColor', 'ocr', 'searchSite'],
+        rendererFields: ['theme', 'look', 'defaultZoom', 'defaultDirection', 'highlightColor', 'ocr', 'searchSite', 'eveningTheme', 'eveningFrom', 'eveningTo'],
         log
       })
 

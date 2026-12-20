@@ -64,14 +64,19 @@ Out (goes to docs/backlog.md):
   starts (spec-review-F-005 finding 3); `setTheme(theme)` updates the
   store at once, then patches; `readOnly` from the result is kept for F-022
 - **Applying:** a subscription sets `document.documentElement.dataset.theme`; components never
-  read the theme in code (`ui-design` skill)
+  read the theme in code (`ui-design` skill). The shown theme is `settings.theme` unless the
+  evening theme applies (F-043); the ACs here keep passing because its default is Off (changed by
+  F-043)
 - **Before first paint:** main reads `theme` at startup (F-023 loads `settings.json` before the
   window exists) and passes that theme's `--bg` as the window's `backgroundColor`. Main and the
   renderer read the three `--bg` values from one shared constant (`src/shared/themes.ts`) that
   `styles.css` must match (a unit test compares them). Amended by F-033 (Gate 2, 2026-12-08):
   the colour follows look and theme, `LOOK_BACKGROUNDS[look][theme]` (six values; it replaces
   `THEME_BACKGROUNDS`), picked by the pure function `windowBackground`; the Classic row holds
-  this feature's three values unchanged
+  this feature's three values unchanged. Changed by F-043 (Gate 2, 2026-12-20):
+  `windowBackground(settings, minutesOfDay)` takes this PC's local time and returns the `--bg` of
+  the shown theme (the evening theme in its hours); the toolbar's theme control shows the shown
+  theme, and a pick there during the evening is not saved (F-043, The rule)
 - **Page filters:** tokens `--page-filter` (text pages) and `--page-filter-scanned` (scanned
   pages) per theme in `styles.css` and `tokens.md`; `PageCanvas` gets the page's kind from
   F-024's `getPageKind` and picks the token; F-024 asks for the kind before a page's first paint,

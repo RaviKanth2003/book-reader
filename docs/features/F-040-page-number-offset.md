@@ -10,6 +10,7 @@ Source: idea 3 "Page number offset for books without labels" in
 `docs/reviews/feature-ideas-2026-11-29.md`; learner request 2026-12-20 (v0.9 "Find my way").
 Gate 1: decided by Fable (product-owner agent) in the learner's place on 2026-12-20; the learner
 answered the Questions with "accept all" (`docs/reviews/po-decisions-v0.9.md`).
+Gate 2: product acceptance by the product-owner agent, 2026-12-20: Accept (same file).
 
 ## User story
 As a reader of a scanned book that has no printed page labels, I want to tell the app once "this PDF
@@ -98,9 +99,11 @@ Out:
   open).
 - AC-6 (saved and refused): Given offset 2 saved for `highlight-text.pdf`, when I restart, then
   the indicator is as in AC-1. A page-side `book-state:set-page-offset` call with a non-integer,
-  negative or over 999 offset, an offset at or above the page count, a book key that is not loaded,
-  an extra argument, or any sender other than the main window rejects, writes nothing and logs one
-  line (channel, field, reason; no title or path).
+  negative or over 999 offset, an offset at or above the page count, or a book key that is not
+  loaded rejects, writes nothing and logs one line (channel, field, reason; no title or path). A
+  call with an extra argument, or from any sender other than the main window, rejects and writes
+  nothing; it logs no line, as every other handler in `src/main/ipc/` (reworded at Gate 2,
+  2026-12-20, Decisions 10).
 - AC-7 (read-only, changed, carried): Given a `books\<key>.json` with `schemaVersion` 999, then the
   offset changes for this session only, the file is byte-identical (F-021 AC-3 pattern; the result
   says `readOnly: true`) and no toast shows beyond F-012's one on open. Given a
@@ -214,6 +217,9 @@ product-owner agent (`docs/reviews/po-decisions-v0.9.md`).
 8. A `changed` book: the stored offset is not applied; setting one is allowed and goes into the
    fresh file, as a direction change does.
 9. A read-only file: session-only change, no extra notice.
+10. (Gate 2, 2026-12-20; code-review-F-040.md finding 1) AC-6 contradicted the Data section: the
+    log line is for the module's value refusals only. Sender and argument-count refusals reject
+    silently, the same as `setDirection` and every other handler. The spec was wrong, not the code.
 
 ## Open questions
 None.

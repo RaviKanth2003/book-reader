@@ -2,12 +2,13 @@
 id: F-043
 title: Evening theme by the clock
 release: v0.10
-status: ready
+status: done (review)
 depends_on: [F-005, F-022, F-023, F-033]
 ---
 
 Gate 1: decided by Fable (product-owner agent) in the learner's place on 2026-12-20
 (`docs/reviews/po-decisions-v0.10.md`).
+Gate 2: product acceptance by the product-owner agent, 2026-12-20: Accept (same file).
 
 ## User story
 As a reader who reads "for long sessions, often in the evening" (product spec §3), I want the app
@@ -67,12 +68,16 @@ One pure function in `src/shared/themes.ts`, used by main and by the page:
 - **Override:** picking a theme in the **toolbar's theme control** during the evening sets the
   override (memory only) and does not change `settings.theme`. Outside the evening the same control
   sets `settings.theme`, as today. The override is cleared at every boundary (evening starts,
-  evening ends), when the three evening settings change, and when the app closes.
+  evening ends), when the three evening settings change, and when the app closes. A boundary is
+  seen as "evening or not" differing between two checks, so a PC asleep from one evening into the
+  next keeps the pick (known gap, backlog; Decisions 7).
 - **Settings → Theme** always shows and sets `settings.theme` (my daytime theme), also during the
   evening; then nothing changes on screen until the evening ends, and the row says why (UI).
 - **When it is checked:** when the app starts, whenever a setting changes, when the window gets
   focus or becomes visible, and at least once a minute. So a boundary is noticed at most 60 s late,
-  also after the PC slept or the clock was changed.
+  also after the PC slept or the clock was changed. Each check stores the clock reading in the
+  settings store (`checkClock(minutesOfDay)`); the shown theme, the Settings rows and the toolbar
+  pick all read that one stored time, so they always agree with each other (Decisions 6).
 - A switch by the clock looks exactly like a manual one: `<html data-theme>` changes, with F-005's
   150 ms fade; the page being read stays where it is.
 
@@ -130,7 +135,8 @@ One pure function in `src/shared/themes.ts`, used by main and by the page:
 - AC-7 (equal times, and the daytime row): Given From equal to To, then the text `Pick two
   different times.` shows under the fields and the evening theme is not applied. Given the evening
   is active (clock 21:00, Dark shown, From 20:00, To 07:00), then the Theme row's label reads
-  `Theme (daytime)` and a line under it reads `Dark is shown until 07:00.`; choosing `Sepia` there
+  `Theme (daytime)` and a line under it reads `Dark is shown until 07:00.` (the line names the theme
+  on screen: after a toolbar pick of Sepia it reads `Sepia is shown until 07:00.`); choosing `Sepia` there
   saves `theme: "sepia"` and Dark stays shown. Outside the evening the label is `Theme` and there
   is no such line.
 
@@ -204,3 +210,12 @@ Decided by the product-owner agent (`docs/reviews/po-decisions-v0.10.md`).
 3. Off by default; 20:00 to 07:00 when turned on.
 4. Sepia and Dark only; Light is not an evening theme.
 5. No toast when the clock switches the theme.
+
+Gate 2 (2026-12-20, product-owner agent; the builder's two readings, both kept):
+6. One stored clock reading. `checkClock` keeps the last reading in the settings store and every
+   part of the page (shown theme, `Theme (daytime)` row, toolbar pick) uses it, so a pick made in
+   the up-to-60 s before a check follows the same side of the boundary as the screen does.
+7. The Theme row's line names the theme that is on screen, so it follows a toolbar pick
+   (`Sepia is shown until 07:00.`). A line saying "Dark" over a Sepia page would be untrue.
+   The override surviving a sleep of a day or more (code-review-F-043.md finding 3) is not a
+   rule: it is a backlog fix.

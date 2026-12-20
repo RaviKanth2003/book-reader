@@ -152,7 +152,7 @@ one team, one after the other: F-040 → F-037 → F-038 → F-039** (all four c
 read, F-037 the jump function, F-039 adds its marks to F-038's bar). None of the four can run on a
 second team.
 
-- [x] F-040 Page number offset: "this page is printed 196" for books without page labels; go-to, indicator and export follow it (done (review), merged 2026-12-20; Gate 2 product acceptance after the merge)
+- [x] F-040 Page number offset: "this page is printed 196" for books without page labels; go-to, indicator and export follow it (done (review), merged 2026-12-20; Gate 2 product acceptance: Accept, product-owner 2026-12-20)
 - [ ] F-037 Back after a jump: one jump history for links, Contents, search and go-to; "Back to page xii" (ready; build 2nd)
 - [ ] F-038 Page scrubber: a bar along the bottom with chapter and highlight marks, plus chapter progress ("Chapter 4 · 9 pages left") in the indicator (ready; build 3rd)
 - [ ] F-039 Bookmarks: mark pages without highlighting, list and jump to them; marks on the scrubber (ready; build 4th)
@@ -178,8 +178,7 @@ Build order:
 
 - [ ] F-041 Fullscreen reading: `F11` and a toolbar button; in fullscreen the toolbar, indicator row and arrows step back and return at the screen edges (ready; Team A 1st)
 - [ ] F-042 Facing-pages shift: a per-book switch that pairs pages 1-2, 3-4 instead of cover alone; D17 has the line since 2026-12-20 (ready; Team A 2nd)
-- [ ] F-043 Evening theme by the clock: Sepia or Dark between two times of this PC's clock; a manual pick wins until the evening ends (ready; Team B, may build during v0.9)
-- [ ] F-044 Turn a page, step 1: a turn per page saved with the book and drawn by the page pipeline; highlights, links and search marks follow; the PDF is never written (ready; Team A 3rd, alone)
+- [x] F-043 Evening theme by the clock: Sepia or Dark between two times of this PC's clock; a manual pick wins until the evening ends (done (review), merged 2026-12-20; Gate 2 product acceptance: Accept, product-owner 2026-12-20)
 - [ ] F-045 Link peek: rest on a link inside the book, or `Alt` + click, for a small preview of the target page; a click still jumps (ready; Team B 2nd)
 - [ ] F-046 Turn a page, step 2: the `Turn page` button on each page, and a turned scanned page is read again by OCR, and every OCR result records its turn (ready; last, alone)
 

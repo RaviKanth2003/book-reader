@@ -134,6 +134,35 @@ v0.9 that stays away from `features/navigation/`, `book-state.ts`, `src/shared/i
 | - | Bookmark marks on the bar | New AC-8, owned by F-039: flag above the track in `--accent` (4.4:1 or more on `--bg`), `F-038` added to `depends_on` | Decision F-038 #5 |
 | - | Ribbon place | Reading-end side of the indicator pill (F-037's Back takes the reading-start side) | Decision under F-037 |
 
+## F-040 Gate 2 (product acceptance, 2026-12-20)
+
+**Accept.** Merged as `549d355`.
+
+| Checked | Result |
+|---|---|
+| User story (one number per book; indicator, go-to, panel and export use the printed numbers) | Met: AC-1 to AC-8 each have a passing test (`check-ac F-040`); AC-3 proves "see page 212" style jumps by label first (D19) in both directions |
+| Code review | `code-review-F-040.md` round 1: APPROVED, 0 blocking, 2 non-blocking |
+| Tests | Unit 1257/1257; the feature's 10 e2e specs, 102 tests, passed in the workflow. The full e2e was skipped at the merge by the learner ("no need for e2e since it all already ran in the workflow"); it runs at the v0.9 release gate |
+| Click-through | Not walked yet. One F-040 line added to `docs/click-through.md` (v0.9) for the advisor's pass; not a condition of this acceptance, as for earlier features |
+| Rules kept | D16 (the saved position is still the PDF page), D19 (no two labels equal), D10 (log has a short key only), no `schemaVersion` bump |
+
+| # | Question | Decision | Reason |
+|---|---|---|---|
+| 1 | AC-6 says sender and extra-argument refusals log one line; the Data section asks for `setDirection`'s handler pattern, which logs none (review finding 1) | **Fix the spec, no code change.** AC-6's log line covers the module's value refusals (offset, book key). Sender and argument-count refusals reject and write nothing, silently. F-040 Decisions 10; backlog line closed | The contradiction was mine at Gate 1. Every handler in `src/main/ipc/` rejects a wrong sender silently; one handler logging alone would be a second pattern, and logging it everywhere is new scope nobody asked for. The reader loses nothing: the call is still refused and tested (`F040_AC6_handlerRefusesSenderAndExtraArgument`). Advice taken: the code-reviewer's finding, which gave both options and showed the code follows the plan and the existing pattern |
+| 2 | The offset control can show for a moment on a book with real labels (review finding 2) | Stays a fast-lane fix in the backlog; does not hold acceptance | Harmless: an offset saved then is ignored (AC-5) |
+
+**Older specs brought up to date (job 6).** No rule changed by accident; each note says "changed by F-040, 2026-12-20".
+
+| Spec | What now reads true |
+|---|---|
+| F-004 Navigation | Indicator and go-to rule: a saved page offset counts as labels (the "printed page number" message too); labels come through `usePageLabels`; the go-to panel holds the offset control |
+| F-010 Highlights panel | Row text with an offset (`1 · page 3`) |
+| F-013 Contents | A row's page label follows the offset |
+| F-017 Export | Heading with an offset; labels loaded by `loadLabelsWithOffset` |
+| F-025 Links | Tooltip "Go to page <offset label>" |
+| F-012 Reading progress | `books\<key>.json` has `pageOffset` (default 0; a fresh file holds `pageOffset: 0`, the one older test the tester updated, `e2e/recent.spec.ts`) |
+| F-021, F-030, F-031 | Nothing to change: direction rules are untouched; relocate and backup copy the whole file, and F-031's allowed-names list is the same |
+
 ## Questions left for the learner
 
 None.
