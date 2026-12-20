@@ -91,6 +91,7 @@ describe('start flow and an open requested during start-up', () => {
           status: 'ok' as const,
           page: 1,
           direction: null,
+          pageOffset: 0,
           readOnly: false
         }),
       warn: vi.fn()

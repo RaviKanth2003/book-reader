@@ -1,0 +1,145 @@
+# Product-owner decisions: v0.9 "Find my way" (Gate 1)
+
+2026-12-20, product-owner agent (Fable), in the learner's place. Inputs: the four specs
+(F-037 to F-040), their round-1 spec reviews (`spec-review-F-037.md` to `-F-040.md`), and the
+learner's answer to every spec Question on 2026-12-20: **"accept all"** (each Question takes the
+spec's own recommended answer). For F-038 Question 7 the learner was told "one colour, a darker one
+so it's visible in every theme"; the colour is chosen below.
+
+No decision here changes a ROADMAP decision (D1-D20), a hard rule or product-spec §6, and none adds
+scope the learner did not ask for.
+
+## Result
+
+| Spec | Gate 1 | Status |
+|---|---|---|
+| F-040 Page number offset | passes | `ready` |
+| F-037 Back after a jump | passes | `ready` |
+| F-038 Page scrubber | passes | `ready` |
+| F-039 Bookmarks | passes | `ready` |
+
+"Dependencies are `ready` or `done`" holds along the chain: F-040 depends only on done features;
+F-037 on F-040; F-038 on F-037 and F-040; F-039 on all three.
+
+## Build order
+
+**One team, one after the other: F-040 → F-037 → F-038 → F-039.** Confirmed.
+
+| Step | Why here |
+|---|---|
+| 1. F-040 | Owns the one label source (`usePageLabels`, `loadLabelsWithOffset`) that the other three read; replaces the label copy in `navigation.tsx` before anyone else edits that file. Smallest of the four |
+| 2. F-037 | Owns the one jump function (`jumpToPage`); its button takes its label from F-040's hook |
+| 3. F-038 | Jumps through F-037, labels through F-040; ships with chapter and highlight marks only |
+| 4. F-039 | Needs F-037 (jump), F-040 (labels, and the same `book-state.ts` / `ipc.ts` / preload) and F-038 (adds its marks to the bar) |
+
+**Second team: none of the four.** Every one of them changes `features/navigation/navigation.tsx`
+and the indicator row; F-040 and F-039 also share `book-state.ts`, `ipc.ts` and the preload; F-037's
+button, F-038's bar and F-039's rows all need F-040's hook. A second team may only take work outside
+v0.9 that stays away from `features/navigation/`, `book-state.ts`, `src/shared/ipc.ts`, the preload,
+`lib/input-map.ts`, `lib/page-labels.ts` and `contents-panel/` (for example backlog fast-lane items).
+
+## Questions (learner: "accept all")
+
+| Spec | Question | Answer (the spec's recommendation) |
+|---|---|---|
+| F-037 | 1 Home/End are jumps? | No |
+| F-037 | 2 Collapse a run of search steps? | No for now: one entry per change of spread |
+| F-037 | 3 Forward after Back? | No |
+| F-037 | 4 Mouse side button? | No |
+| F-037 | 5 Cap | 50 entries |
+| F-037 | 6 History saved? | No, memory only |
+| F-038 | 1 Bar always visible? | No: hover or focus only |
+| F-038 | 2 Jump after a pause in the drag? | No: only on release or `Enter` |
+| F-038 | 3 Chapter level | The shallowest outline level with at least 2 page entries |
+| F-038 | 4 Read the outline when the book opens? | Yes (the F-013 test changes are in "F-038" below) |
+| F-038 | 5 Keyboard step | Chapter starts; 5% of the pages without chapters |
+| F-038 | 6 A setting to hide it? | No |
+| F-038 | 7 Dot colour | One colour: `--text` (see F-038 finding 2) |
+| F-039 | 1 Where saved | `books\<key>.json` |
+| F-039 | 2 Notice wording | "reading position and bookmarks" (changed once, in F-039) |
+| F-039 | 3 Keys | `B` and `Ctrl+Shift+B` |
+| F-039 | 4 Which page in a spread | The first in reading order; any shown page counts; `B` removes both |
+| F-039 | 5 Export | No |
+| F-039 | 6 Chapter or name in a row | No |
+| F-039 | 7 Undo | No |
+| F-040 | 1 Front matter | Lowercase roman numerals |
+| F-040 | 2 Printed number above the PDF page | Refused in v0.9 |
+| F-040 | 3 Books with labels | Control hidden |
+| F-040 | 4 Which page on a spread | The lower PDF page |
+| F-040 | 5 Limit | 999 |
+
+## F-040 Page number offset
+
+| # | Finding | Decision | Reason |
+|---|---|---|---|
+| 1 | Build order contradicts F-037 (should) | F-040 goes first; F-037 gets `F-040` in `depends_on` and uses `usePageLabels` | Otherwise F-037 writes a sixth label loader that F-040 then deletes |
+| 2 | `export.ts` is a fifth `loadPageLabels` caller and is not a hook (should) | Accept. A plain function `loadLabelsWithOffset(doc, offset, warn)` in `load-page-labels.ts`; `usePageLabels` and `exportHighlightsFlow` both call it; the export reads the offset from `openBookStore`. After F-040 nothing else calls `loadPageLabels` | Names the route so AC-4's export heading can be built without guessing |
+| 3 | Offset on a `changed` book (should) | **Not** refused. The stored offset is not applied (load gives `0`); the control is offered as for any book without labels; "Set" behaves like `set-direction`: F-012 keeps the old file aside, starts a fresh one and saves the offset there. Added to AC-7 | The review said the other setters return early for `changed`; the code (`setDirection`, `startFreshIfChanged`) keeps aside and writes. One rule for every field of the file is calmer than a special refusal |
+| 4 | No AC for panel input errors; the 999 limit (should) | New AC-8. One message for both: `Enter a whole number from <lo> to <PDF page>.` with `lo = max(1, PDF page − 999)`, from a pure `printedPageRange` | One text covers the too-high number and the cap; no second wording to learn |
+| 5 | AC-6 holds six behaviours (should) | Split: AC-6 restart and refused calls; AC-7 read-only file, `changed` book, backup, relocate | A failing test then names what broke. 8 ACs, still one run |
+| 6 | Where the offset lives; read-only feedback (should) | `openBookStore.pageOffset`, set from `book-state:load` and from the `setBookPageOffset` result. Read-only: the offset changes for the session, **no extra notice** | F-012's toast on open already says changes won't be saved; a second toast is noise. Same as the direction (F-021) |
+| 7 | F-021 not in `depends_on` (nice) | Nothing to do: `F-021` is already in the list | - |
+| 8 | "Lower page" in single-page mode and RTL (nice) | One sentence added; AC-1 also sets an offset in a right-to-left book | Removes doubt cheaply |
+| PO | AC-1 and AC-4 named spreads that don't exist: `highlight-text.pdf` is shown as [1], [2, 3], [4] (D17: the cover is alone), not 1-2 and 3-4 (not in the review) | AC-1 now sets the offset on page 4 (`PDF page 4 is printed page 2`, still offset 2, so AC-3 and AC-4 keep their numbers); indicator texts `2 (4 of 4)`, `ii–1 (2–3 of 4)`, `i (1 of 4)`; after clearing, `2–3 of 4` | A tester could not have reached "spread 3-4" |
+| PO | AC-4's link tooltip had no fixture with a link (`highlight-text.pdf` has none) | `links.pdf` with `pageOffset: 2` written before launch: the tooltip of the link to PDF page 3 uses the label `1` | Names a file that has the link |
+| - | Notice texts and the offset (F-039 finding 10) | The four F-012 texts change once, in F-039, to "reading position and bookmarks". The offset and the direction are not named | They are view settings; listing every field makes the toast long |
+
+## F-037 Back after a jump
+
+| # | Finding | Decision | Reason |
+|---|---|---|---|
+| 1 | Questions open (blocker) | Closed: "accept all" | Learner 2026-12-20 |
+| 2 | Wrong fixture for the highlight case; targets not named (should) | Accept. AC-1 names every case: `outline.pdf` from page 2 to page 6 (Contents "Chapter 2 Orchid", search, go-to `3`), `links.pdf` 1 → 3, `highlight-text.pdf` 1 → 3 | A tester must not guess |
+| 3 | Origin already on screen; duplicates (should) | **Back target = the newest origin that is not in the shown spread.** The button names it; Back goes there and removes it and every newer entry. No such entry: no button, key does nothing. Turning pages never changes the stack. An origin in the same spread as the top entry is not pushed twice | "Back" must always move me. A pure function of (stack, shown spread), so nothing happens on a page turn |
+| 4 | AC-7 not testable (should) | Rewritten: the label part is cut to 11 characters (text at most 24), unit-tested with a 30-character label; a box check in a 640 × 480 window in the three themes | Numbers instead of "fits" |
+| 5 | A `from` argument for F-038's drag (should) | **Not added.** `jumpToPage(page, source): boolean` (true when an origin was recorded) | F-038 never moves the page during a drag (its AC-4: `currentPage` stays until release), so the current page at release *is* the origin. An argument nobody passes is dead code |
+| 6 | Contents row calls `followLink`: two entries? (should) | `followLink(target, source)`: `'link'` from the link layer, `'contents'` from the panel; `jumpTo` never calls `jumpToPage` itself. AC-1: each case adds exactly one entry | One click, one entry |
+| 7 | `Alt+Left` is Chromium's own "back" (should) | Every `Alt+Left` and `Alt+Right` keydown in the main window is `preventDefault`ed, in every state (no history, no book, `modalOpen`, link question). AC-4 checks `defaultPrevented` and an unchanged URL | The window must never try to navigate |
+| 8 | `Back to page Cover` reads oddly (nice) | Left as is | It is the label the reader sees in the indicator |
+| 9 | Gate 2 list (nice) | Added as one section | So none of the three places is missed |
+| 10 | Jump while loading (nice) | Edge case added: no open document, nothing recorded | Cheap clarity |
+| - | Who adds `'scrubber'` and `'bookmark'` to the source union (F-039 finding 4) | **F-037 defines the whole union now**, all seven values | `source` only feeds the log and tests; two later edits to a shared type are worth less than two unused literals |
+| - | Where the Back button sits next to F-039's ribbon | Back at the reading-start side of the indicator pill (left in LTR, right in RTL); F-039's ribbon at the reading-end side | "Back" lies where the earlier pages lie; the two never fight for one place |
+
+## F-038 Page scrubber
+
+| # | Finding | Decision | Reason |
+|---|---|---|---|
+| 1 | One-shot `failNextOutline` is used up by the open-time read (blocker) | **The hook stays one-shot and no product rule changes.** F-038 reads the outline at open; Contents still retries an earlier failure when it opens (F-013's rule). The tests follow the real path. `F013_AC3_shimmerAfter300msAndNoBook`: **setup only** (fail the open-time read, wait for its log line, then the existing delay, recorder and panel open); every assertion stays byte for byte, and the 300 ms is still measured from a request made while the panel opens. `F013_AC4_unreadableOutlineShowsErrorAndLogsName`: setup (hook before the book opens, and again before Contents opens) and the log count goes from "exactly 1" to "exactly 1 after the book opened, exactly 2 after the panel's read"; every other assertion unchanged. F-013 AC-4's sentence becomes "each failed read writes one log line". F-038 AC-6 is rewritten to match | Two failed reads write two lines; the count is still exact, now proves one line per failed read and the retry, so it is stricter, not weaker. The alternatives were a count-based hook (same count change plus a hook change) or Contents not retrying on its first open (a product rule bent for a test). The spec-reviewer confirms at Gate 2 that no check is weaker |
+| 2 | `--coral` dots fail 3:1 in Light and Sepia (blocker); Question 7 colour | **Dots are `--text` with a 1 px `--surface` ring.** Measured from `styles.css` over the 3 themes × 2 looks (lowest value): dot on track `--text`/`--border` 8.3:1; dot on its ring 11.8:1; ring on the filled part `--surface`/`--accent` 4.8:1. Also fixed: ticks (`--text-muted`) are 12 px tall so they pass beyond the track, where they are seen on `--bg` (5.2:1; on the track 4.3:1) even over the filled part (where they would be 1.1:1). AC-7 names every pair the unit test checks. No token added | Learner: "one colour, a darker one so it's visible in every theme". `--text` is the darkest token in Light and Sepia and the lightest in Dark, so it stands out in all. `--accent` was the other candidate but is the fill colour: a dot on the read part would vanish |
+| 3 | F-013 AC-3 test moves more than one line (should) | Covered by decision 1 (the recorder still starts before the request it measures) | - |
+| 4 | Names the old label API (should) | Labels come from F-040's `usePageLabels(doc)`; `F-040` added to `depends_on` | No sixth label loader |
+| 5 | Who adds bookmark marks (should) | **F-039**, built after F-038: it adds the `'bookmark'` source, the flag and the test (F-039 AC-8). F-038 ships without | F-038 must not wait for or know about bookmarks |
+| 6 | No position against F-040 (should) | Order written into the spec: third | - |
+| 7 | `Escape` during a drag (should) | It is consumed: no panel or book closes | Same as the preview `Escape` in AC-5 |
+| 8 | ACs carry many behaviours (nice) | Left at 7 ACs; the test plan asks for one test per sentence group | Splitting adds ids, not clarity |
+| 9 | Separator (nice) | Stated once: ` · ` is U+00B7 with a space each side | Tests match the exact text |
+| - | Room for F-037's Back button | AC-2 also holds with a Back button shown | The row now carries three things |
+
+## F-039 Bookmarks
+
+| # | Finding | Decision | Reason |
+|---|---|---|---|
+| 1 | Questions open (blocker) | Closed: "accept all" | Learner 2026-12-20 |
+| 2 | Read-only toast contradicts the notice list (blocker) | The AC-5 toast is dropped. One text: F-012's read-only toast in its new wording, once on open. The ribbon and row delete buttons are disabled with the title `Saved by a newer version of Book Reader`; `B` does nothing; file byte-identical | One state, one message; a disabled control cannot raise a second toast |
+| 3 | Remove and sort rules for invalid and duplicate items (should) | Accept the reviewer's rule: removing takes every item of that page, valid or not; adding only when no valid item exists; invalid items keep their place. One AC-5 sentence | Otherwise a removed bookmark comes back |
+| 4 | Who adds `'bookmark'` to F-037's union (should) | F-037 (see above); F-039 only passes it | - |
+| 5 | "a window narrow enough" (should) | 800 × 900 window (single page, F-003 AC-7), widened to 1600 × 900 | Reproducible |
+| 6 | Row label under an offset not exact (should) | `1 · page 2` (`two-pages.pdf`, `pageOffset: 1`: labels `i`, `1`) | From F-040 AC-2 and AC-4 |
+| 7 | Loading missing from the key rules (should) | AC-3: while loading `B` does nothing and is not queued; `Ctrl+Shift+B` opens the panel in its loading look | A press must never land later by surprise |
+| 8 | AC-1 and AC-2 carry many behaviours (should) | Kept; the test plan asks for one test per sentence group | Same as F-038 |
+| 9 | Backlog line not tagged (nice) | Tagged now (`docs/backlog.md`) | - |
+| 10 | Notice wording leaves out the offset (nice) | See F-040: "reading position and bookmarks", changed once here | - |
+| 11 | Held `B` wording (nice) | "a `keydown` with `repeat: true` is ignored" | - |
+| - | Bookmark marks on the bar | New AC-8, owned by F-039: flag above the track in `--accent` (4.4:1 or more on `--bg`), `F-038` added to `depends_on` | Decision F-038 #5 |
+| - | Ribbon place | Reading-end side of the indicator pill (F-037's Back takes the reading-start side) | Decision under F-037 |
+
+## Questions left for the learner
+
+None.
+
+## Proposals for the learner (not in any spec)
+
+- Collapse a run of search steps into one Back entry (F-037 Question 2, "yes later"): judge after
+  using v0.9.
+- A chapter title in a bookmark row once F-038 exists (F-039 Question 6).

@@ -204,7 +204,7 @@ export function createBookOpener(deps: BookOpenerDeps): BookOpener {
     deps.applyDirection(hint, bookState?.direction ?? null, bookState?.bookKey ?? null)
     books
       .getState()
-      .setOpen({ path: result.path, fileName: result.fileName, ...identity }, doc, start.page, bookState?.bookKey ?? null, metaTitle)
+      .setOpen({ path: result.path, fileName: result.fileName, ...identity }, doc, start.page, bookState?.bookKey ?? null, metaTitle, bookState?.pageOffset ?? 0)
     // F-027: after setOpen, so main already knows the book (book-state:load put it in Recent). Never awaited.
     void deps.saveBookTitle?.(result.path, metaTitle)?.catch((error: unknown) => {
       deps.warn(`[open] couldn't save the title: ${errorName(error)}`)

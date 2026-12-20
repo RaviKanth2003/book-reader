@@ -13,6 +13,7 @@ import type {
   BookDirection,
   BookDirectionResult,
   BookIdentity,
+  BookPageOffsetResult,
   BookStateLoadResult,
   LastBook,
   RecentBook
@@ -33,6 +34,8 @@ export interface BookStateFile {
   book: BookIdentity | null
   page: number
   direction: BookDirection | null
+  /** F-040: 0..999, 0 = the PDF's own numbers. */
+  pageOffset: number
 }
 
 export interface BookStateDeps {
@@ -69,6 +72,11 @@ export interface BookStates {
    * its old file aside first, as setPage does. Resolves once the file is saved.
    */
   setDirection(bookKey: unknown, direction: unknown): Promise<BookDirectionResult>
+  /**
+   * F-040. Rejects (one log line) unless `bookKey` names a book loaded in this session and `offset`
+   * is a whole number from 0 to 999 below the book's page count. Same save path as setDirection.
+   */
+  setPageOffset(bookKey: unknown, offset: unknown): Promise<BookPageOffsetResult>
   /** The Recent entries in order, with page and page count from each book file. */
   recent(): Promise<RecentBook[]>
   /**
@@ -119,6 +127,11 @@ const FIELDS: FieldSpecs<BookStateFile> = {
   direction: {
     default: null,
     isValid: (value: unknown): value is BookDirection | null => value === null || value === 'ltr' || value === 'rtl'
+  },
+  pageOffset: {
+    default: 0,
+    isValid: (value: unknown): value is number =>
+      Number.isSafeInteger(value) && (value as number) >= 0 && (value as number) <= 999
   }
 }
 
@@ -227,7 +240,13 @@ export function createBookStates(deps: BookStateDeps): BookStates {
           log.warn(`[book-state] couldn't remember the recent books: ${errorName(error)}`)
         })
       log.info(`[book-state] ${short(key)}: opened (page ${page})`)
-      return { bookKey: key, status: entry.status, page, direction: entry.status === 'ok' ? data.direction : null, readOnly }
+      return {
+        bookKey: key,
+        status: entry.status,
+        page, direction: entry.status === 'ok' ? data.direction : null,
+        pageOffset: entry.status === 'ok' ? data.pageOffset : 0,
+        readOnly
+      }
     })
   }
 
@@ -294,6 +313,31 @@ export function createBookStates(deps: BookStateDeps): BookStates {
       await entry.file.patch({ book: opened, direction })
       log.info(`[book-state] ${short(bookKey)}: saved direction`)
       return { direction, readOnly: entry.file.get().readOnly }
+    })
+  }
+
+  function setPageOffset(bookKey: unknown, offset: unknown): Promise<BookPageOffsetResult> {
+    const channel = 'book-state:set-page-offset'
+    if (typeof bookKey !== 'string') return Promise.reject(refusal(channel, 'bookKey', 'not-a-string'))
+    if (!BOOK_KEY.test(bookKey)) return Promise.reject(refusal(channel, 'bookKey', 'not-a-book-key'))
+    const opened = entries.get(bookKey)?.opened ?? null
+    if (opened === null) return Promise.reject(refusal(channel, 'bookKey', 'not-loaded'))
+    if (typeof offset !== 'number' || !FIELDS.pageOffset.isValid(offset)) {
+      return Promise.reject(refusal(channel, 'offset', 'not-a-whole-number-0-to-999'))
+    }
+    if (offset >= opened.pageCount) {
+      return Promise.reject(refusal(channel, 'offset', 'not-below-the-page-count'))
+    }
+    return enqueue(bookKey, async () => {
+      const entry = entries.get(bookKey)
+      const current = entry?.opened ?? null
+      if (entry === undefined || current === null) throw refusal(channel, 'bookKey', 'not-loaded')
+      if (!(await startFreshIfChanged(bookKey, entry))) {
+        throw new Error(`${channel}: the old file couldn't be kept aside, nothing was saved.`)
+      }
+      await entry.file.patch({ book: current, pageOffset: offset })
+      log.info(`[book-state] ${short(bookKey)}: saved page offset`)
+      return { pageOffset: offset, readOnly: entry.file.get().readOnly }
     })
   }
 
@@ -390,5 +434,5 @@ export function createBookStates(deps: BookStateDeps): BookStates {
     }).catch(() => undefined)
   }
 
-  return { load, setPage, setDirection, recent, remove, keepLastBookPage, recentPaths, flushAll, forget }
+  return { load, setPage, setDirection, setPageOffset, recent, remove, keepLastBookPage, recentPaths, flushAll, forget }
 }

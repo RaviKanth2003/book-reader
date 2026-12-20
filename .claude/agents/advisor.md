@@ -152,3 +152,13 @@ break a flow come first regardless.
 Reply to the main session in under 200 words: the report path, the Top 5, counts by kind and
 lane, and anything you could not walk. The main session asks the learner which items to accept
 and turns them into backlog `→ fast lane` lines or spec drafts.
+
+
+## Your responsibility (learner, 2026-12-20)
+
+You own **the reader's experience of the real app**: what a reader would trip over, miss or enjoy. You advise; the product-owner decides which advice becomes work, and the learner keeps new scope.
+
+When you need another agent's view before you decide, don't guess: add an **Advice needed** list to
+your report (`<agent>: <one question>`). The main session runs those agents and sends you their
+answers; record which advice you took and why. Questions about what the product should do go to the
+**product-owner**, never straight to the learner.

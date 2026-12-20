@@ -2,7 +2,7 @@
 // keyboard and wheel input. The only state it changes is the open-book store's `currentPage`
 // (F-001); the spread shown is derived from it (F-003, D16). BookView keys it on the document,
 // so every book gets fresh labels and a closed go-to-page.
-import { useEffect, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
 import { warn } from '../../app-log'
 import { nextPage, pageFor, previousPage, type MoveAction } from '../../lib/navigation'
 import { formatIndicator } from '../../lib/page-labels'
@@ -12,9 +12,10 @@ import type { PdfDocument } from '../../pdf'
 import { openBookStore, useOpenBook } from '../../stores/open-book-store'
 import { useReadingDirection } from '../../stores/reading-direction-store'
 import { GoToPage } from './go-to-page'
-import { loadPageLabels } from './load-page-labels'
 import { PageArrows } from './page-arrows'
 import { PageIndicator } from './page-indicator'
+import { setPageOffsetFlow } from './set-page-offset'
+import { useOffsetLabels, usePdfLabels } from './use-page-labels'
 import { useNavigationInput } from './use-navigation-input'
 
 /** Moves to the page an action leads to, read from the store at event time. */
@@ -47,21 +48,15 @@ export function Navigation({
 }: NavigationProps): React.JSX.Element | null {
   const loading = useOpenBook((state) => state.loading !== null)
   const direction = useReadingDirection((state) => state.direction)
+  // F-040: the PDF's own labels, then the saved offset applied. undefined = still loading.
+  const pdfLabels = usePdfLabels(doc)
+  const shownLabels = useOffsetLabels(doc, pdfLabels)
+  const pageOffset = useOpenBook((state) => state.pageOffset)
   /** 'pending' until known; null when the book has none. */
-  const [labels, setLabels] = useState<string[] | null | 'pending'>('pending')
+  const labels = shownLabels === undefined ? 'pending' : shownLabels
   const [goToOpen, setGoToOpen] = useState(false)
   const [focusRequest, setFocusRequest] = useState(0)
   const indicatorRef = useRef<HTMLButtonElement>(null)
-
-  useEffect(() => {
-    let active = true
-    void loadPageLabels(doc, warn).then((loaded) => {
-      if (active) setLabels(loaded)
-    })
-    return () => {
-      active = false
-    }
-  }, [doc])
 
   const index = spreadIndexForPage(spreads, currentPage)
   // Hidden with no current spread and while another book loads (F-001's loading state).
@@ -89,6 +84,19 @@ export function Navigation({
     scrollBy
   })
 
+  /** F-040: saves the offset; a late answer for a book that has since changed leaves the store alone. */
+  const setOffset = (input: string | null): ReturnType<typeof setPageOffsetFlow> => {
+    const { bookKey } = openBookStore.getState()
+    return setPageOffsetFlow(input, Math.min(...spreads[index].pages), {
+      bookKey,
+      setBookPageOffset: (key, offset) => window.bookReader.setBookPageOffset(key, offset),
+      setStoreOffset: (offset) => {
+        if (openBookStore.getState().bookKey === bookKey) openBookStore.getState().setPageOffset(offset)
+      },
+      warn
+    })
+  }
+
   if (!shown) return null
   return (
     <>
@@ -110,6 +118,10 @@ export function Navigation({
         <GoToPage
           pageCount={doc.pageCount}
           labels={labels}
+          pdfPage={Math.min(...spreads[index].pages)}
+          hasPdfLabels={pdfLabels !== null && pdfLabels !== undefined}
+          pageOffset={pageOffset}
+          onSetOffset={setOffset}
           focusRequest={focusRequest}
           onGo={(page) => {
             openBookStore.getState().setCurrentPage(page)

@@ -5,7 +5,7 @@ import { IpcChannel } from '../../shared/ipc'
 import type { BookStates } from '../book-state'
 
 /**
- * Registers the three handlers for `win`'s page only (any other sender is refused, as in
+ * Registers the four handlers for `win`'s page only (any other sender is refused, as in
  * highlights-ipc). Returns the function that removes them; index.ts runs it from the window's one
  * `closed` listener.
  */
@@ -26,7 +26,16 @@ export function registerBookStateIpc(win: BrowserWindow, states: BookStates): ()
       ? states.setDirection(bookKey, direction)
       : notFromPage(IpcChannel.bookStateSetDirection)
   )
+  ipcMain.handle(IpcChannel.bookStateSetPageOffset, (event, ...args: unknown[]) => {
+    if (!fromPage(event.sender)) return notFromPage(IpcChannel.bookStateSetPageOffset)
+    // The preload sends exactly two arguments; any other count is not from the app's own code.
+    if (args.length !== 2) {
+      return Promise.reject(new Error(`${IpcChannel.bookStateSetPageOffset}: expected 2 arguments.`))
+    }
+    return states.setPageOffset(args[0], args[1])
+  })
   return () => {
+    ipcMain.removeHandler(IpcChannel.bookStateSetPageOffset)
     ipcMain.removeHandler(IpcChannel.bookStateSetDirection)
     ipcMain.removeHandler(IpcChannel.bookStateLoad)
     ipcMain.removeHandler(IpcChannel.recentRemove)

@@ -3,6 +3,7 @@ import type { Highlight } from '../../../shared/ipc'
 import type { PageGeometry } from '../pdf/types'
 import { groupHighlights } from './highlight-groups'
 import { focusAfterDelete, panelRowOf, rowLabel, sortHighlights } from './highlight-order'
+import { applyPageOffset } from './page-labels'
 
 const uuid = (n: number): string => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`
 type Rect = [number, number, number, number]
@@ -96,6 +97,15 @@ describe('rowLabel and panelRowOf', () => {
     expect(rowLabel(13, Array.from({ length: 40 }, (_, i) => String(i + 1)))).toBe('Page 13')
     // A page the label list doesn't reach reads as a plain page.
     expect(rowLabel(50, labels)).toBe('Page 50')
+  })
+
+  // F-040: a highlight on PDF page 3 in a book with offset 2 reads "1 · page 3".
+  // Catches: a row that reads the PDF number only, or ignores the offset labels.
+  it('F040_AC4_rowLabelFollowsOffset', () => {
+    const offsetLabels = applyPageOffset(null, 2, 4)
+    expect(rowLabel(3, offsetLabels)).toBe('1 · page 3')
+    expect(rowLabel(2, offsetLabels)).toBe('ii · page 2')
+    expect(rowLabel(3, applyPageOffset(null, 0, 4))).toBe('Page 3')
   })
 
   it('F029_AC2_rowLabelForTwoPages', () => {

@@ -37,11 +37,17 @@ export async function readBookStateText(userDataDir: string, bookPath: string): 
 export async function readBookState(
   userDataDir: string,
   bookPath: string
-): Promise<{ schemaVersion: number; book: unknown; page: number; direction?: unknown } | null> {
+): Promise<{ schemaVersion: number; book: unknown; page: number; direction?: unknown; pageOffset?: unknown } | null> {
   const text = await readBookStateText(userDataDir, bookPath)
   if (text === null) return null
   try {
-    return JSON.parse(text) as { schemaVersion: number; book: unknown; page: number; direction?: unknown }
+    return JSON.parse(text) as {
+      schemaVersion: number
+      book: unknown
+      page: number
+      direction?: unknown
+      pageOffset?: unknown
+    }
   } catch {
     return null
   }
@@ -49,7 +55,7 @@ export async function readBookState(
 
 /**
  * Writes the book's file before a launch: `{ schemaVersion: 1, book, page }` plus `direction` when
- * `options.direction` is given (F-021) (`book` = the book's
+ * `options.direction` is given (F-021) and `pageOffset` when `options.pageOffset` is given (F-040) (`book` = the book's
  * identity unless `options.book` says otherwise), or `options.raw` as is (a damaged file).
  * Returns the text written.
  */
@@ -57,7 +63,7 @@ export async function writeBookState(
   userDataDir: string,
   bookPath: string,
   page: number,
-  options: { schemaVersion?: number; raw?: string; book?: unknown; direction?: unknown } = {}
+  options: { schemaVersion?: number; raw?: string; book?: unknown; direction?: unknown; pageOffset?: unknown } = {}
 ): Promise<string> {
   await mkdir(booksFolder(userDataDir), { recursive: true })
   const text =
@@ -67,7 +73,8 @@ export async function writeBookState(
         schemaVersion: options.schemaVersion ?? 1,
         book: 'book' in options ? options.book : await bookIdentity(bookPath),
         page,
-        ...('direction' in options ? { direction: options.direction } : {})
+        ...('direction' in options ? { direction: options.direction } : {}),
+        ...('pageOffset' in options ? { pageOffset: options.pageOffset } : {})
       },
       null,
       2

@@ -163,6 +163,7 @@ function makeWorld(options: { starting?: boolean; defaultDirection?: 'ltr' | 'rt
       status: state.status,
       page: state.page,
       direction: plan.savedDirection ?? null,
+      pageOffset: 0,
       readOnly: false
     }
   })

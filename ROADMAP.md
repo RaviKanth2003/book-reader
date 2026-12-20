@@ -11,7 +11,7 @@ The learner writes the specs and the agent system; the agents write the app code
 | D2 | Stack | Electron + electron-vite + React + TypeScript + PDF.js + Tailwind + Zustand | Large app size (~150 MB) in exchange for simplicity |
 | D3 | Versions | Exact pins, no `^` (`.npmrc` `save-exact=true` + a pin check); upgrades are a deliberate agent task | Manual upgrades |
 | D4 | Book identity | The file path the user selects, normalized (full path, case-folded, short names expanded), plus a fingerprint (PDF.js fingerprint, page count, file size). On a fingerprint mismatch the app warns instead of drawing old highlights. Orphaned book data is never deleted automatically | Moving or renaming a PDF still disconnects its data until "Relocate book…" exists (backlog) |
-| D5 | Storage | JSON files in `%APPDATA%\BookReader\`, owned by one storage layer (F-000): atomic writes with retry, corrupt files kept aside, never overwritten | No queries across books (not needed yet) |
+| D5 | Storage | JSON files in `%APPDATA%\BookReader\`, owned by one storage layer (F-000): atomic writes with retry, corrupt files kept aside, never overwritten | No queries across books (not needed yet). The Notebook (F-050) reads every highlights file read-only when shown; still no index (learner 2026-12-20) |
 | D6 | Flip animation | Own CSS 3D implementation, deferred until after v0.5 | No book-turn feel early on |
 | D7 | Scanned PDFs | Displayed like any PDF; area highlighter until OCR (v0.5) | No text search or selection on scans until v0.5 |
 | D8 | Cost | Everything free and open source; no code signing | Unsigned exe (fine for personal use) |
@@ -23,7 +23,7 @@ The learner writes the specs and the agent system; the agents write the app code
 | D14 | Look | Friendly and colorful; UI font Nunito (variable, OFL-1.1, bundled via @fontsource-variable/nunito 5.3.0, works offline) | Bolder look; less "serious tool" feel |
 | D15 | External links in PDFs | Ask "Open this link in your browser?" in a dialog shown by the main process in a separate locked-down view the page can't reach; on "Open" the link opens in the system's default browser, from main only. The app never loads it itself (F-028, learner 2026-11-26). In addition, a **user-started web search** (F-035) opens the system's default browser **without** a question: the reader pressed the Search button or key on text they selected. Main builds the URL from its fixed list of https search templates; the app never loads it itself and makes no network call (learner 2026-12-07) | Trust rests on main holding the address, only the dialog view being able to answer, and tests proving it. For a web search: the page sends text and a site id, never a URL; main builds the URL from fixed templates, so the text is only a query value |
 | D16 | Reading position | Always stored as a PDF page index, never a spread index; page labels (e.g. "xii") are only for display and input | Converting between labels and indexes |
-| D17 | Spread rules | Cover alone; wide pages (width > height) always alone; pairing restarts after a page shown alone | Some spreads show one page |
+| D17 | Spread rules | Cover alone; wide pages (width > height) always alone; pairing restarts after a page shown alone. A book with "Shift pages by one" on (F-042) pairs from page 1: its first page is not shown alone as a cover (learner 2026-12-20) | Some spreads show one page. A shifted book has no cover page on its own; after a wide page the pairing restarts the same way with the switch on or off |
 | D18 | Commands | A toolbar (Open, reading direction, later settings); no native Windows menu bar, so Electron's default Reload and DevTools menu entries never ship | Shortcuts are handled by the app itself, not by menu accelerators |
 | D19 | Go to page | A typed value matches a printed page label first (ignoring case), then a page number | In books with labels, typing "1" goes to the page printed "1", not PDF page 1 |
 | D20 | Start screen | **Changed 2026-11-22 (learner; built in batch-5):** a normal start opens the Library instead of reopening the last book; the last book stays first in Recent and opens at its saved page. A PDF passed on the command line (Open with, double-click) still opens that book; a second launch with a PDF is unchanged. `session.json` `lastBook` is still saved, for Recent order and the v0.2 upgrade (at start main copies a v0.2 `lastBook` page into the book's own books file and lists the book first in Recent). While the Library covers the reading area the toolbar hides Search, Contents, Highlights, zoom, reading direction and the book title (F-011 AC-3). Was: reopen the last book at the last page (F-026, v0.1b) | F-012 keeps recent books and per-book positions |
@@ -43,6 +43,7 @@ The learner writes the specs and the agent system; the agents write the app code
 | `session-analyst` | 2026-11-20 (on demand, not in the workflow) | ROADMAP, git history, agent log, reviews, backlog | `docs/reports/session-*.md` |
 | `advisor` | 2026-11-26 (on demand, Fable) | Only the running app (quiet Playwright walkthroughs with its kit `.advisor/kit/`); no code; the feature list, backlog, click-throughs and earlier advice to avoid duplicates | `docs/reviews/advice-*.md`, screenshots in `.advisor/shots/` |
 | `git-keeper` | 2026-11-27 (on demand, Opus, medium effort) | Team branches, worktrees, `docs/backlog.md` conflicts | Merges into `main`, worktrees, WIP commits |
+| `product-owner` | 2026-12-20 (Fable; learner approved) | Learner requests, product spec, ROADMAP, specs, spec and code reviews, backlog | Specs, `docs/reviews/po-decisions-*.md`, ROADMAP release lines, backlog lines; Gate 1 and Gate 2 product acceptance in the learner's place |
 
 ## Phase A: Foundation (learner writes)
 
@@ -138,6 +139,82 @@ Look up what you read: F-035 first (Search the web from a selection or highlight
 
 - [x] F-035 Search the web: Search button and `S` key open the default browser on the selected text or highlight (done (review), merged 2026-12-10)
 - [x] F-036 Meaning popup: "Meaning" button and `D` key show an offline WordNet meaning popup for a selection of up to 4 words (done (review), merged 2026-12-11)
+
+### v0.9 Find my way
+Where am I in the book, and how do I get back? Learner picked and ordered 2026-12-20 from the feature
+ideas (docs/reviews/feature-ideas-2026-11-29.md) and the parked backlog; specs drafted, then spec
+review and Gate 1 by Fable for the learner.
+
+Gate 1 on 2026-12-20: the learner answered every spec Question with "accept all"; the review
+findings were decided by the product-owner agent (docs/reviews/po-decisions-v0.9.md). **Build order,
+one team, one after the other: F-040 → F-037 → F-038 → F-039** (all four change
+`features/navigation/navigation.tsx` and the indicator row; F-040 owns the page labels the others
+read, F-037 the jump function, F-039 adds its marks to F-038's bar). None of the four can run on a
+second team.
+
+- [x] F-040 Page number offset: "this page is printed 196" for books without page labels; go-to, indicator and export follow it (done (review), merged 2026-12-20; Gate 2 product acceptance after the merge)
+- [ ] F-037 Back after a jump: one jump history for links, Contents, search and go-to; "Back to page xii" (ready; build 2nd)
+- [ ] F-038 Page scrubber: a bar along the bottom with chapter and highlight marks, plus chapter progress ("Chapter 4 · 9 pages left") in the indicator (ready; build 3rd)
+- [ ] F-039 Bookmarks: mark pages without highlighting, list and jump to them; marks on the scrubber (ready; build 4th)
+
+### v0.10 Reading comfort
+Reading for hours without the app in the way. Learner placed and ordered the five on 2026-12-20
+("Draft the next version also"), from the feature ideas (docs/reviews/feature-ideas-2026-11-29.md,
+ideas 2, 6, 9, 10) and the backlog (fullscreen, 2026-11-20). Specs drafted, reviewed and taken
+through Gate 1 by the product-owner agent on 2026-12-20 (docs/reviews/po-decisions-v0.10.md).
+"Turn a page by hand" was split in two on the planner's advice (F-044, F-046).
+
+Gate 1 result: all six are `ready` (F-042 after the learner's "okay" to the D17 line, 2026-12-20;
+F-044 and F-046 after their own review round).
+
+Build order:
+- **Team B: F-043 now, while v0.9 builds** (its one shared file with v0.9 is `src/shared/ipc.ts`,
+  another block; planner: trivial merge). Then F-045, after v0.9 merges (it needs F-037 and F-040),
+  beside F-041 and F-042.
+- **Team A, after v0.9 merges, one after the other: F-041 → F-042 → F-044 → F-046.** They share the
+  toolbar, `book-state.ts`, `src/shared/ipc.ts`, the preload and `book-view.tsx`.
+- **F-044 and F-046 are last and alone:** F-044 starts when F-042 and F-045 are merged (it changes
+  how every page is drawn).
+
+- [ ] F-041 Fullscreen reading: `F11` and a toolbar button; in fullscreen the toolbar, indicator row and arrows step back and return at the screen edges (ready; Team A 1st)
+- [ ] F-042 Facing-pages shift: a per-book switch that pairs pages 1-2, 3-4 instead of cover alone; D17 has the line since 2026-12-20 (ready; Team A 2nd)
+- [ ] F-043 Evening theme by the clock: Sepia or Dark between two times of this PC's clock; a manual pick wins until the evening ends (ready; Team B, may build during v0.9)
+- [ ] F-044 Turn a page, step 1: a turn per page saved with the book and drawn by the page pipeline; highlights, links and search marks follow; the PDF is never written (ready; Team A 3rd, alone)
+- [ ] F-045 Link peek: rest on a link inside the book, or `Alt` + click, for a small preview of the target page; a click still jumps (ready; Team B 2nd)
+- [ ] F-046 Turn a page, step 2: the `Turn page` button on each page, and a turned scanned page is read again by OCR, and every OCR result records its turn (ready; last, alone)
+
+### v0.11 Study
+Going back over what I marked. Learner placed and ordered the four on 2026-12-20 ("yes draft v0.11
+specs too"), from the feature ideas (docs/reviews/feature-ideas-2026-11-29.md, ideas 5 and 7,
+"Best of the parked list" 3 and 5) and the backlog. Specs drafted, reviewed and taken through
+Gate 1 by the product-owner agent on 2026-12-20 (docs/reviews/po-decisions-v0.11.md), with the
+planner's, advisor's and code-reviewer's advice. The Notebook is two pipeline runs (F-050 reads
+and lists, F-051 filters and opens).
+
+Gate 1 result: **all five are `ready`.** D5's trade-off cell has the Notebook line since
+2026-12-20 (learner: "ok").
+
+Build order:
+- **Team B: F-050 right after F-040 merges** (after its F-043, and before or after F-045 as the
+  teams are free; planner: it fits beside v0.9/v0.10 because it adds its own block to
+  `src/shared/ipc.ts` and the preload and its own function to `lib/panel-window.ts`). Then
+  **F-051**, when F-050 and all of v0.9 and F-041 are in `main` (it needs F-037's jump, and
+  `lib/input-map.ts` is also changed by F-037, F-038 and F-041).
+- **Team A, after v0.9 and its v0.10 features merge, one after the other: F-047 → F-048 → F-049.**
+  F-047 and F-048 share `lib/highlight-order.ts` and `features/highlights-panel/`; F-048 and F-049
+  share `lib/panel-window.ts` (each adds its own function; `visibleRange` stays) and F-049 adds
+  `'search'` to `stores/panel-store.ts` after F-039's `'bookmarks'`.
+- Team A's three and Team B's two can run side by side: the only file both touch is
+  `lib/panel-window.ts`, a new function each.
+
+- [ ] F-047 Next and previous highlight keys: `J` / `K` walk the highlights in page order and select each one; a step to another spread is a jump with Back (ready; Team A 1st)
+- [ ] F-048 Highlights panel by chapter and colour: chapter headers from F-038's chapter rule, five colour buttons that filter the list (ready; Team A 2nd)
+- [ ] F-049 Search result list with snippets: every match as a row in the right-hand dock, with its page and the words around it; a click jumps (ready; Team A 3rd)
+- [ ] F-050 Notebook, step 1: a `Books | Notebook` switch on the Library; every book's highlights and notes read read-only and listed by book, Missing books included, network paths never touched (ready; Team B, starts after F-040 merges)
+- [ ] F-051 Notebook, step 2: a filter box over text, notes and titles; a row opens its book at that highlight, with Back to the page I was reading (ready; Team B, after F-050, v0.9 and F-041)
+
+Planned next (learner 2026-12-20, no specs yet): **v0.12 Beyond the app**: OCR in more languages,
+export an annotated copy of the PDF, shelves and reading status, printing.
 
 ### Later
 - [ ] F-015 Page-flip animation (CSS 3D, only during a turn, respects reduced motion)

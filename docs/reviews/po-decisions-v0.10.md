@@ -1,0 +1,176 @@
+# Product-owner decisions: v0.10 "Reading comfort" (Gate 1)
+
+2026-12-20, product-owner agent (Fable), in the learner's place. Inputs: the five draft specs
+(F-041 to F-045), their round-1 spec reviews (`spec-review-F-041.md` to `-F-045.md`), the planner's
+and the advisor's advice (asked for in the draft report, relayed by the main session), and the
+learner's words of 2026-12-20: "Draft the next version also", with v0.10 placed and ordered in
+`ROADMAP.md`.
+
+No decision here changes a ROADMAP decision (D1-D20), a hard rule or product-spec §6, and none adds
+scope the learner did not ask for. D17 and product-spec §6 were changed only on the learner's word
+("okay", 2026-12-20; see "Questions answered by the learner").
+
+## Result
+
+| Spec | Gate 1 | Status |
+|---|---|---|
+| F-041 Fullscreen reading | passes | `ready` |
+| F-043 Evening theme by the clock | passes | `ready` |
+| F-045 Link peek | passes | `ready` |
+| F-042 Facing-pages shift | passes (re-checked after the learner's answer on D17, below) | `ready` |
+| F-044 Turn a page, step 1: the turn in the page pipeline | passes (split at Gate 1; review round 2 applied, below) | `ready` |
+| F-046 Turn a page, step 2: the button and reading scans again | passes (new at Gate 1; review round 1 applied, below) | `ready` |
+
+F-044 and F-046 were first left `draft` because their texts were written after the review; the
+spec-reviewer has since read both (commit 426c67d) and the findings are decided under "F-044 and
+F-046 after the split" below. F-041 is `ready` since commit 8a0d7db (the F-046 review's note that
+it was `draft` came from an older copy).
+
+## Build order
+
+| Team | Order | Why |
+|---|---|---|
+| **Team B** | **F-043 now (while v0.9 builds)**, then F-045 after v0.9 merges | F-043 needs nothing from v0.9; its one shared file is `src/shared/ipc.ts`, another block (planner: trivial merge). F-045 needs F-037's `followLink(target, source)` and F-040's labels |
+| **Team A** (after v0.9 merges) | F-041 → F-042 → F-044 → F-046 | They share the toolbar, `book-state.ts`, `ipc.ts`, the preload and `book-view.tsx` |
+| Alone | F-044, then F-046 | F-044 starts when F-042 and F-045 are merged: it changes how every page is drawn |
+
+F-045 runs beside F-041 and F-042 (planner: the only shared file is the test-hook file). If the
+learner says no to D17, F-042 drops out and Team A goes F-041 → F-044 → F-046.
+
+## Advice taken
+
+| From | Advice | Decision |
+|---|---|---|
+| planner | F-043 may run during v0.9 on Team B | Taken: Team B starts F-043 now |
+| planner | A quiet window never needs `setFullScreen`; test the state through the hook, unit-test main's call with a stubbed window, one real check in the visible click-through | Taken (F-041 Decisions 1). It keeps C-005 as it is and changes no hard rule, so it is mine to decide |
+| planner | F-044 is too big for one run: `pdf/` geometry first, then UI and OCR | Taken: F-044 (turn in the pipeline, saved field, everything on the page follows) and F-046 (button, OCR re-read) |
+| planner | `ocr.save` already replaces a page's file | Taken: F-046 changes nothing in `src/main/ocr` |
+| planner | F-045 is renderer only and can run on a second team; F-044 last and alone | Taken |
+| advisor | The corner button at opacity 0 is not findable; show it faintly whenever the pointer is over the page, fully in the corner or on focus; keep it clear of F-041's toolbar | Taken (F-046 AC-2, AC-4, UI) |
+| spec-reviewer | See the tables below | - |
+
+## Questions in the specs (decided here unless marked)
+
+| Spec | Question | Decision | Reason |
+|---|---|---|---|
+| F-041 | 1 Fake the OS part in quiet tests? | Yes | Test windows stay quiet (C-005); the real call has a unit test and one visible click-through line |
+| F-041 | 2 Remember fullscreen across restarts? | No | The app starts as it was left in its normal window; one key brings fullscreen back |
+| F-041 | 3 Hide the mouse pointer? | No (backlog) | A second timer and rule for a small gain |
+| F-041 | 4 Hide controls in a normal window too? | No | One mode is calmer than two |
+| F-041 | 5 Product-spec §6 wording | **Learner** (below); F-041 does not depend on it | §6 is the learner's file. The learner scheduled fullscreen and bookmarks themselves, so the line is out of date, not a conflict (F-039 was set `ready` the same way) |
+| F-041 | 6 Toast on first entry | Yes, once per session | With the toolbar hidden there is no other hint how to leave |
+| F-042 | 1 Add a line to D17 | **Learner** (below) | A ROADMAP decision |
+| F-042 | 2 A wide page uses the shift up | Keep (D17 unchanged); named in the learner's question so it is accepted knowingly | Tracking left and right pages through a whole book is a larger, different feature (backlog) |
+| F-042 | 3 Toolbar or go-to panel | Toolbar | The result is seen at once; the direction toggle is the same kind of per-book choice |
+| F-042 | 4 Shortcut | No | Set once per book |
+| F-042 | 5 Usable in single-page mode | Yes | Otherwise it vanishes when a side panel narrows the window |
+| F-043 | 1 Manual pick lasts until the evening ends | Yes | The idea's own wording; the daytime theme is not changed by an evening choice |
+| F-043 | 2 Pick survives a restart | No | One saved field less; judge in use |
+| F-043 | 3 Off by default, 20:00 to 07:00 | Yes | Nobody's theme changes by surprise |
+| F-043 | 4 Light as an evening theme | No | Fewer choices |
+| F-043 | 5 Toast at the switch | No | Calm |
+| F-044 | 1 Corner button or toolbar | Corner button, made findable (advisor) | It never asks "which page" |
+| F-044 | 2 Shortcut key | No | A key cannot say which page of a spread |
+| F-044 | 3 Split the OCR re-read | Yes: F-046 (with the button) | Planner: too large for one run |
+| F-044 | 4 Clockwise only | Yes | One button |
+| F-044 | 5 Library cover follows | No (backlog) | Covers are made from the file alone |
+| F-045 | 1 Keep link peek although Back ships first | Keep | The learner ordered it into v0.10 on 2026-12-20; dropping asked scope is not mine. It is built last on its team; Gate 2 and use will show whether it earned its place |
+| F-045 | 2 Whole page or the linked area | Whole page | Every link has a page, not every link a point |
+| F-045 | 3 500 ms | Yes | Moving across a page of links shows nothing |
+| F-045 | 4 `Alt` + click | Yes | The instant route |
+| F-045 | 5 `Go to page` button | Yes | The pointer is often already there |
+| F-045 | 6 A setting to turn it off | No (backlog) | - |
+
+## F-041 Fullscreen reading
+
+| # | Finding | Decision | Reason |
+|---|---|---|---|
+| 1 | AC-1 asks `isFullScreen() === true`, the quiet route never makes it true (blocker) | AC-1 rewritten: e2e checks the hook, `data-fullscreen` and the button text; the OS call (`setFullScreen` called outside quiet mode, never in it; maximized restored) is a unit test with a fake window. In quiet mode main changes no bounds at all | Planner advice; a quiet window that resized itself to the monitor would not be quiet |
+| 2 | Eight ACs (should) | Accepted at 8 | As F-040; each AC is one area a failing test can name |
+| 3 | First-time toast has no AC (should) | Added to AC-1 | - |
+| 4 | Edge strips against other hover areas (should) | New rule: the edge zones take no clicks; a hidden control has `pointer-events: none` | A link or F-046's button near an edge must still get its click |
+| 5 | AC-4 cites the release doc for "closes the library" (nice) | Now cites `app-events.ts` for that step | - |
+
+## F-042 Facing-pages shift
+
+| # | Finding | Decision | Reason |
+|---|---|---|---|
+| 1 | F-041 (draft) in `depends_on` (blocker) | Removed: F-041 is build order only (shared toolbar file), not behaviour | - |
+| 2 | AC-5 holds four behaviours; the 640 × 480 toolbar check has no AC (should) | AC-5 is bookmarks and ribbon; AC-6 is indicator, page-number control and Back; single-page mode and the 640 × 480 check moved into AC-2; backup and relocate into AC-3. Still 7 ACs | - |
+| 3 | AC-7 mixes two checks (should) | Kept, one test per fixture stated | - |
+| 4 | Consequence of Question 2 for the learner (should) | Written into the learner's D17 question | - |
+
+## F-043 Evening theme by the clock
+
+| # | Finding | Decision | Reason |
+|---|---|---|---|
+| 1 | AC-5 bundles seven behaviours (should) | Split: AC-5 the row and saving, AC-7 equal times and the `Theme (daytime)` row; the old AC-7 (local only) is now part of AC-2. Still 7 ACs | - |
+| 2 | Native time input and the Windows locale (should) | AC-5 asserts the inputs' `value` | A 12-hour PC shows other text |
+| 3 | Override clearing half tested (should) | AC-3: changing an evening setting clears the pick | - |
+| 4 | Both directions (nice) | "Not applicable (colour only)" under Edge cases | - |
+
+## F-044 / F-046 Turn a page by hand
+
+| # | Finding | Decision | Reason |
+|---|---|---|---|
+| 1 | Dependencies are drafts (blocker) | F-044 no longer depends on F-041, F-042 or F-045 (build order only; pairing is `computeSpreads` on sizes, proven in F-042's own table). F-046 depends on F-041 and F-045 (`ready`) and F-044 | - |
+| 2 | OCR re-read route unconfirmed (should) | Moved to F-046 and named: the existing `ocr:save`, which replaces a page's file (planner read `src/main/ocr/index.ts:79-93`) | - |
+| 3 | Counter "named by the planner" (should) | Named: `renders()` returns `{ running, canvasesByPage }` (F-044) | - |
+| 4 | Corner button against link areas and area drags (should) | F-046 AC-4: the button lies above the link, text and highlight layers; a press follows no link, opens no peek, starts no selection or drag | - |
+| 5 | Bundled ACs; AC-6's transient state (should) | The split spreads them; the "while it waits" state has its own AC with an OCR delay hook (F-046 AC-6) | - |
+| 6 | An upside-down scan may still match a short word (should) | F-046 AC-5 searches S1's whole sentence | - |
+
+## F-044 and F-046 after the split (review of 426c67d)
+
+| Spec | # | Finding | Decision | Reason |
+|---|---|---|---|---|
+| F-044 | 1 | Broken page and OCR-in-flight have no AC (should) | AC-7: a turn on `broken-page.pdf` page 7 is saved and the placeholder is landscape. The OCR-in-flight line moved to F-046 | F-046 owns the queue |
+| F-044 | 2 | AC-3 doesn't name F-042's setting (should) | "with F-042's switch off (its default)" | - |
+| F-044 | 3 | AC-2 bundle and "at once" (should) | "within 500 ms"; backup/restore and relocate name their steps (those of F-031's and F-030's own e2e tests) and the check (`pageTurns()` equals the list). Kept in AC-2 | One AC for "the turn is kept", 7 ACs |
+| F-044 | 4 | 5,000-item limit untested (nice) | The number is dropped: one item per page is the limit | A limit nobody can reach needs no test |
+| F-046 | 1 | A stale OCR file is never read again after a restart or an Off period (blocker) | **Option (b):** every OCR result records its `turn` (optional field, missing = 0, `format` stays 1); a result is done only when its turn equals the shown turn; a stale page is read again on a press, on open and when OCR is set to Automatically. New AC-7 | A page I turned upright must not keep text that was read upside down for good: that would be a rule the reader cannot see or repair. The cost is one checked field in `src/main/ocr` |
+| F-046 | 2 | In fullscreen the button can move out from under the pointer (should) | One fixed place: `max(page top + 8 px, toolbar height + 8 px)`, toolbar shown or hidden; the pointer on the button does not call the toolbar in. AC-4 rests the pointer 2 s and clicks | A control that moves under the pointer is not calm |
+| F-046 | 3 | AC-2 timing and RTL corners (should) | Read after 300 ms; the corner of each page named for `outline.pdf` and `rtl.pdf` | - |
+| F-046 | 4 | Conditional link test (should) | The e2e is dropped; a unit test of the page layers with a fake link under the corner (no follow, no peek) | No fixture has such a link; a test that may skip is not a test |
+| F-046 | 5 | OCR hooks and counts undefined (should) | `setOcrDelay(ms)` and `ocrSaves()` named in Data and interfaces | - |
+| F-046 | 6 | Focus after a re-pair; label example (should) | AC-3: `Enter` on page 5's button of [4, 5] makes it wide and the button keeps focus; labels `page 1` (`outline.pdf` page 4) and `page 2` (`two-pages.pdf`) | - |
+| F-046 | 7 | Peek assertion in an OCR AC (nice) | Moved to AC-4 | - |
+
+## F-045 Link peek
+
+| # | Finding | Decision | Reason |
+|---|---|---|---|
+| 1 | `Escape` order stated two ways (should) | One order: after "closes go-to-page" and "closes the meaning popup"; the popup opening closes the peek | The Input map wording |
+| 2 | Release counts depend on F-024's window (should) | Exact: from [1] at Fit spread the window holds [1] and [2, 3] (`RENDER_RADIUS` 1); ten peeks of page 5 give 10 releases, ten of page 3 give 0 | Read in `lib/render-window.ts` |
+| 3 | "No preview flashing" not observable (should) | `peek()` reports `open: false`, `canvases: 0` 500 ms after the click | - |
+| 4 | Peek against the corner button (should) | One line under Edge cases; the assertion is in F-046 AC-4 | F-046 is built after |
+| 5 | AC-5 wording (nice) | The last case is its own sentence | - |
+
+## Questions answered by the learner
+
+Both were answered **"okay"** by the learner on 2026-12-20 (relayed by the main session).
+
+1. **D17.** The line "A book with 'Shift pages by one' on (F-042) pairs from page 1: its first page
+   is not shown alone as a cover" is in `ROADMAP.md` D17, with its trade-off (a shifted book has no
+   cover page on its own; after a wide page the pairing restarts the same way with the switch on
+   or off). F-042 re-checked against the Gate 1 checklist: story, Given/When/Then ACs with exact
+   spreads, error and read-only states, edge cases, both directions, saved field through F-000
+   with a default and no version bump, no key, D16 (current page kept), Out listed, every AC in
+   the test plan, dependencies `ready` or done (F-037 to F-040 `ready`), no open question. It
+   passes: **`ready`**.
+2. **Product-spec §6.** The last line now reads "Unscheduled ideas: see `docs/backlog.md`". Applied
+   now rather than when F-039 and F-041 ship: both are scheduled, so the old line was already
+   untrue.
+
+## Questions left for the learner
+
+None.
+
+## Advice needed
+
+None. (The spec-reviewer round on F-044 and F-046 is done.)
+
+## Proposals for the learner (not in any spec)
+
+- A small page preview on F-038's scrubber, using F-045's drawing.
+- Showing only the area a link points at in the peek, once the peek has been used.

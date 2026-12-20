@@ -57,3 +57,64 @@ export function formatIndicator(
   const shown = first === last ? labelOf(first) : `${labelOf(first)}${DASH}${labelOf(last)}`
   return `${shown} (${numbers} of ${pageCount})`
 }
+
+// F-040: the page number offset. The labels every display reads are these, so one rule serves the
+// indicator, go-to, the highlight rows, the export, Contents and the link tooltips.
+
+/** The largest saved offset. */
+const MAX_OFFSET = 999
+
+const ROMAN_PARTS: ReadonlyArray<readonly [number, string]> = [
+  [900, 'cm'], [500, 'd'], [400, 'cd'], [100, 'c'], [90, 'xc'], [50, 'l'], [40, 'xl'],
+  [10, 'x'], [9, 'ix'], [5, 'v'], [4, 'iv'], [1, 'i']
+]
+
+/** Lower-case roman numeral for 1..999 (the offset never goes above 999). */
+export function toRoman(n: number): string {
+  let rest = n
+  let text = ''
+  for (const [value, part] of ROMAN_PARTS) {
+    while (rest >= value) {
+      text += part
+      rest -= value
+    }
+  }
+  return text
+}
+
+/**
+ * The labels with the saved offset applied. Real PDF labels are never touched; no labels plus offset
+ * 0 (or an offset that doesn't fit the book) stays null. Else pages 1..offset read i, ii, ... and
+ * the page after them reads 1.
+ */
+export function applyPageOffset(
+  pdfLabels: readonly string[] | null,
+  offset: number,
+  pageCount: number
+): string[] | null {
+  if (pdfLabels !== null) return pdfLabels as string[]
+  if (!Number.isInteger(offset) || offset < 1 || offset > MAX_OFFSET || offset >= pageCount) {
+    return null
+  }
+  return Array.from({ length: pageCount }, (_, i) =>
+    i + 1 <= offset ? toRoman(i + 1) : String(i + 1 - offset)
+  )
+}
+
+/** The printed numbers that can stand on a PDF page: the offset stays within 0..999. */
+export function printedPageRange(pdfPage: number): { min: number; max: number } {
+  return { min: Math.max(1, pdfPage - MAX_OFFSET), max: pdfPage }
+}
+
+export type PrintedPageResult = { ok: true; offset: number } | { ok: false; message: string }
+
+/** The typed printed number of `pdfPage` as an offset (pdfPage - printed), or the message. */
+export function checkPrintedPage(input: string, pdfPage: number): PrintedPageResult {
+  const text = input.trim()
+  const { min, max } = printedPageRange(pdfPage)
+  if (WHOLE_NUMBER.test(text)) {
+    const printed = Number(text)
+    if (printed >= min && printed <= max) return { ok: true, offset: pdfPage - printed }
+  }
+  return { ok: false, message: `Enter a whole number from ${min} to ${max}.` }
+}

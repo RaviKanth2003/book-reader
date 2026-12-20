@@ -365,6 +365,7 @@ type CallName =
   | 'removeRecent'
   | 'relocateBook'
   | 'setBookDirection'
+  | 'setBookPageOffset'
   | 'saveBookTitle'
   | 'dataRestoreConfirm'
 
