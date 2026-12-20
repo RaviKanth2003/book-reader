@@ -29,6 +29,21 @@ which the learner must change before a spec.
 - [2026-12-10] → decision (competitor gap) More than one book open (tabs or side by side). Conflicts with D11 (one book at a time)
 - [2026-12-10] (not now) A phone or tablet app; reading the same highlights on another device. Out of scope for a local Windows app; the first pick (highlights inside the PDF) covers most of the need
 
+### v0.10 spec Out lines (product owner, 2026-12-20)
+
+- [2026-12-20] → (unassigned) Next/previous highlight: buttons for the two steps; next/previous **bookmark** keys (F-039 Out pointed at v0.11; the learner asked for highlight keys only); keys that follow the panel's colour filter or walk only highlights with notes; wrap-around (F-047 spec, Out)
+- [2026-12-20] → (unassigned) Highlights panel: collapsing a chapter, sticky chapter headers, a switch for a flat list; a "with a note only" filter; remembering the filter; chapter headers in the Markdown export and the bookmarks panel (F-048 spec, Out)
+- [2026-12-20] → (unassigned) Search result list: grouping by chapter; a key that opens the list; opening it automatically; copying or exporting the list (F-049 spec, Out)
+- [2026-12-20] → (unassigned) Notebook: bookmarks as rows; changing data from the Notebook (delete, recolour, edit a note); a colour filter and chapter headers; printed page labels from inside the PDFs; covers; sorting options; a key that opens it; relocating a Missing book from a row (F-050, F-051 specs, Out)
+- [2026-12-20] → (unassigned) Notebook filter: marking the matched words in a row; matching beyond a highlight's first 600 characters; filters by colour, date or book; saving the filter or the tab across restarts (F-051 spec, Out)
+- [2026-12-20] → (unassigned, needs a decision) Recent books: a Recent path on a network share (`\\server\…`, accepted by `isAbsoluteBookPath`, `src/main/saved/last-book.ts`) is checked with a stat when the Library draws, so a planted or restored `session.json` can make the app contact a network host. F-051 leaves such paths out of the Notebook's allow part; decide whether Recent should skip the check for share paths the reader did not open in this session (code-reviewer advice at v0.11 Gate 1)
+- [2026-12-20] → fast lane after F-048 and F-050 merge (advisor, v0.11 Gate 1; not in a spec: it would put a Team B change in Team A's panel file) A quiet "All books' notes" link at the end of the highlights panel that shows the Library's Notebook tab
+- [2026-12-20] → (unassigned) Fullscreen: remember it across restarts; hide the mouse pointer after a pause; hide the controls in a normal window too (F-041 spec, Out)
+- [2026-12-20] → (unassigned) Facing pages: a shift that starts at a chosen page, or left/right pages tracked through the whole book so a wide page doesn't use the shift up; a default for all books (F-042 spec, Out)
+- [2026-12-20] → (unassigned) Evening theme: sunset times (needs a location: stays local, so no lookup), several time ranges, Light as an evening theme, a manual pick that survives a restart (F-043 spec, Out)
+- [2026-12-20] → (unassigned) Turn pages: all pages or a range at once, a shortcut key, the Library cover of a turned first page, automatic detection of sideways scans (F-044 and F-046 specs, Out)
+- [2026-12-20] → (unassigned) Link peek: show only the area the link points at; a setting to turn it off; previews for Contents rows, bookmarks, search results and the scrubber (F-045 spec, Out)
+
 ### Earlier lines
 
 - [2026-11-28] → (unassigned) Correcting OCR text by hand on a recognized scanned page (F-020 spec, Out)
@@ -41,20 +56,20 @@ which the learner must change before a spec.
 - [2026-11-22] → (unassigned) A portable single-file `.exe` or an NSIS installer: both need a download at build time (F-018 spec, Out; Gate 1 decision: folder only)
 - [2026-11-22] → (unassigned) 32-bit or ARM builds; a desktop shortcut created by the app (F-018 spec, Out)
 - [2026-11-22] (won't do) Making Book Reader the default PDF app automatically: Windows doesn't allow it; the settings screen explains the manual steps (F-018 spec, Out)
-- [2026-11-20] Bookmarks: mark pages without highlighting anything — a serious reader expects them (gap report 2026-11-20)
-- [2026-11-20] Fullscreen / distraction-free reading mode, with controls that hide while reading — Principle 2 "reading comes first" has no feature yet (gap report 2026-11-20)
+- [2026-11-20] → F-039 (ready, v0.9) Bookmarks: mark pages without highlighting anything — a serious reader expects them (gap report 2026-11-20)
+- [2026-11-20] → F-041 (draft, v0.10) Fullscreen / distraction-free reading mode, with controls that hide while reading — Principle 2 "reading comes first" has no feature yet (gap report 2026-11-20)
 - [2026-11-21] → (unassigned, after F-014: needs one jump history shared by links, contents and search; F-013 plan) "Back" after a jump (link, TOC, search): return to the page you came from, e.g. "Back to page xii" (F-025 spec, Out; gap report v0.1b, finding 4)
-- [2026-11-21] → (unassigned) Keyboard access to links inside pages (`Tab`): the one accessibility gap v0.1b left (F-025 spec, Out)
+- [2026-11-21] → (unassigned) Keyboard access to links inside pages (`Tab`): the one accessibility gap v0.1b left; F-045's link peek gets its keyboard route with it (F-025 spec, Out; F-045 spec, Out)
 - [2026-11-21] → (unassigned) Zoom anchored at the mouse pointer instead of the reading area's center (F-006 spec, Out)
 - [2026-11-21] → (unassigned) Continuous wheel scrolling from one spread into the next (F-006 spec, Out)
 - [2026-11-21] → (unassigned) Fit page height and custom zoom values typed in (F-006 spec, Out)
-- [2026-11-21] → (unassigned) Follow the Windows light/dark setting automatically; custom colors or brightness sliders (F-005 spec, Out)
+- [2026-11-21] → (unassigned; not together with F-043: the learner picked the evening theme by the clock for v0.10, one of the two is enough) Follow the Windows light/dark setting automatically; custom colors or brightness sliders (F-005 spec, Out)
 - [2026-11-21] → (unassigned) Per-image treatment inside text pages in Dark: photos are inverted with the page (F-005 spec, Out)
 - [2026-11-21] → (unassigned) Settings screen: an "Open log folder" button and a "Reset to defaults" button (F-022 spec, Out)
-- [2026-11-22] → (unassigned) Highlights panel: filtering, searching or sorting options; grouping by chapter once F-013's outline exists (F-010 spec, Out)
+- [2026-11-22] → F-048 (draft, v0.11) Highlights panel: filtering (by colour) and grouping by chapter (F-010 spec, Out). Left unassigned: searching inside the panel, sorting options
 - [2026-11-22] → (unassigned) Highlights panel: thumbnails of area highlights instead of the "Area highlight" line (F-010 spec, Out)
 - [2026-11-22] → (unassigned) Highlights panel: remember whether it was open across restarts (F-010 spec, Out)
-- [2026-11-22] → (unassigned) Search: a list of all results with snippets; search across books; regular expressions, whole-word and match-case options (F-014 spec, Out)
+- [2026-11-22] → F-049 (draft, v0.11) Search: a list of all results with snippets (F-014 spec, Out). Left unassigned: search across books; regular expressions, whole-word and match-case options
 - [2026-11-22] → (unassigned) Search: joining words hyphenated across lines; a match that runs from one page onto the next; remembering the last query across books or restarts (F-014 spec, Out)
 - (done in F-020) [2026-11-22] → F-020 Search on scanned pages once OCR text exists (F-014 spec, Out; v0.5 already plans it)
 - [2026-12-07] → (unassigned) Web search: from an area selection or area highlight (needs text); from the highlights panel rows, notes or the library; a search history (F-035 spec, Out)
@@ -179,7 +194,7 @@ which the learner must change before a spec.
 - [2026-11-27] → (unassigned) A reading-time or "last read" display on Recent cards (F-012 spec, Out)
 - [2026-11-27] → (unassigned) Contents panel: build a list for books without an outline (from headings or page text); editing or adding entries (F-013 spec, Out)
 - [2026-11-27] → (unassigned) Contents panel: remember its open state and collapsed entries across restarts (F-013 spec, Out)
-- [2026-11-27] → (unassigned) Highlights panel: filter or group by colour; show a note in a tooltip on hover (F-016 spec, Out)
+- [2026-11-27] → F-048 (draft, v0.11) Highlights panel: filter by colour (F-016 spec, Out). Left unassigned: group by colour; show a note in a tooltip on hover
 - [2026-11-27] → (unassigned) Rich text or Markdown in notes; notes without a highlight (F-016 spec, Out)
 - [2026-11-27] → (unassigned) Custom highlight colours or renaming colours (F-016 spec, Out)
 - [2026-11-27] → (unassigned) Export highlights of all books at once; other formats (HTML, PDF, CSV); importing highlights (F-017 spec, Out)
@@ -231,3 +246,11 @@ which the learner must change before a spec.
 - [2026-12-11] → fast lane (F-036 review) `D` reads the live DOM selection while the pill uses the store's text (`use-highlight-input.ts:130-137`); they can briefly differ. Harmless (main re-checks) (code-review-F-036.md round 1, finding 7)
 - [2026-12-11] → fast lane (F-036 review) Spec drift to record in F-036's spec: no generated `meaning-words.pdf` fixture (the e2e writes its own book via `helpers/meaning.ts`), the doubled-consonant rule, `HIGHLIGHT_PILL_ROOM_PX` 400→520, the preload `...args` (code-review-F-036.md round 1, finding 8)
 - [2026-12-11] → fast lane (git-keeper, F-036 merge) F035_AC4_searchSiteSettingPersists flaky 1 in 3 (settings dialog wait) (`e2e/web-search.spec.ts`)
+- [2026-12-20] → needs product-owner decision (F-040 review) AC-6 says sender and argument-count refusals "log one line", but the Data section asks for `setDirection`'s handler pattern, which logs nothing for those; `src/main/ipc/book-state-ipc.ts:29-35` logs none. Either add one `[book-state] refused <channel>` line in the handler (with a test) or reword AC-6 so the log line covers only the module's value refusals (code-review-F-040.md round 1, finding 1)
+- [2026-12-20] → fast lane (F-040 review) The offset control can flash on a book with real labels: `hasPdfLabels` is `false` while `usePdfLabels` is still `undefined` (`src/renderer/src/features/navigation/navigation.tsx:98`), so `Ctrl+G` right after opening `outline.pdf` shows `Set printed page number…` until the labels arrive. Hide it while the labels are loading (treat `undefined` as "not known yet"); harmless today (code-review-F-040.md round 1, finding 2)
+- [2026-12-20] → (unassigned) (F-040 Out) Editing the page offset when the PDF has real labels (hidden in F-040)
+- [2026-12-20] → (unassigned) (F-040 Out) More than one page offset per book (numbering that restarts in an appendix; unnumbered plates)
+- [2026-12-20] → (unassigned) (F-040 Out) Printed numbers higher than the PDF page (a negative offset, e.g. an excerpt starting at printed page 45)
+- [2026-12-20] → (unassigned) (F-040 Out) Detecting the page offset automatically from the page text (OCR or digits at the page bottom)
+- [2026-12-20] → (unassigned) (F-040 Out) Page numbers in search results (F-014's results show none today)
+- [2026-12-20] → (unassigned) (F-040 Out) Naming the front-matter style (no "Cover", no custom label text)

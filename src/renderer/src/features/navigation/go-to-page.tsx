@@ -5,12 +5,21 @@ import { useEffect, useId, useRef, useState } from 'react'
 import { Button } from '../../components/ui/button'
 import { Input } from '../../components/ui/input'
 import { resolveGoTo } from '../../lib/page-labels'
+import type { SetOffsetOutcome } from './set-page-offset'
 
 export interface GoToPageProps {
   pageCount: number
   labels: readonly string[] | null
   /** Changes each time go-to-page is asked for (open, Ctrl+G again): focus and select the text. */
   focusRequest: number
+  /** F-040: the lower PDF page of the spread shown. */
+  pdfPage: number
+  /** F-040: the PDF has real labels, so no offset is offered. */
+  hasPdfLabels: boolean
+  /** F-040: the saved offset (0 = none). */
+  pageOffset: number
+  /** F-040: a typed printed number, or null to clear; resolves with the outcome. */
+  onSetOffset(input: string | null): Promise<SetOffsetOutcome>
   onGo(page: number): void
   onClose(): void
 }
@@ -19,12 +28,19 @@ export function GoToPage({
   pageCount,
   labels,
   focusRequest,
+  pdfPage,
+  hasPdfLabels,
+  pageOffset,
+  onSetOffset,
   onGo,
   onClose
 }: GoToPageProps): React.JSX.Element {
   const [text, setText] = useState('')
   const [message, setMessage] = useState<string | null>(null)
+  const [rowOpen, setRowOpen] = useState(false)
+  const [printed, setPrinted] = useState('')
   const inputRef = useRef<HTMLInputElement>(null)
+  const printedRef = useRef<HTMLInputElement>(null)
   const id = useId()
 
   useEffect(() => {
@@ -39,10 +55,37 @@ export function GoToPage({
     else setMessage(result.message)
   }
 
+  const openRow = (): void => {
+    setMessage(null)
+    setPrinted('')
+    setRowOpen(true)
+  }
+  useEffect(() => {
+    if (rowOpen) printedRef.current?.focus()
+  }, [rowOpen])
+
+  const closeRow = (): void => {
+    setMessage(null)
+    setRowOpen(false)
+    inputRef.current?.focus()
+  }
+
+  /** A refusal keeps the row open with the message and focus in it; success closes the panel. */
+  const setOffset = async (input: string | null): Promise<void> => {
+    const outcome = await onSetOffset(input)
+    if (outcome.ok) {
+      onClose()
+      return
+    }
+    setMessage(outcome.message)
+    printedRef.current?.focus()
+  }
+
   const onKeyDown = (event: React.KeyboardEvent<HTMLFormElement>): void => {
     if (event.key !== 'Escape') return
     event.preventDefault()
-    onClose()
+    if (rowOpen) closeRow()
+    else onClose()
   }
 
   return (
@@ -73,6 +116,53 @@ export function GoToPage({
           Go
         </Button>
       </div>
+      {!hasPdfLabels &&
+        (rowOpen ? (
+          <div className="flex items-center gap-2">
+            <label htmlFor={`${id}-printed`} className="text-sm text-text">
+              PDF page {pdfPage} is printed page
+            </label>
+            <Input
+              ref={printedRef}
+              id={`${id}-printed`}
+              inputMode="numeric"
+              autoComplete="off"
+              spellCheck={false}
+              aria-invalid={message !== null}
+              aria-describedby={message === null ? undefined : `${id}-message`}
+              value={printed}
+              onChange={(event) => setPrinted(event.target.value)}
+              onKeyDown={(event) => {
+                if (event.key !== 'Enter') return
+                event.preventDefault()
+                void setOffset(printed)
+              }}
+              className="w-16"
+            />
+            <Button type="button" variant="primary" onClick={() => void setOffset(printed)}>
+              Set
+            </Button>
+            <Button type="button" variant="secondary" onClick={closeRow}>
+              Cancel
+            </Button>
+          </div>
+        ) : (
+          <div className="flex flex-col items-start gap-1">
+            {pageOffset > 0 && (
+              <p className="text-sm text-text-muted">Page numbers start at PDF page {pageOffset + 1}</p>
+            )}
+            <div className="flex gap-2">
+              <Button type="button" variant="ghost" onClick={openRow}>
+                Set printed page number…
+              </Button>
+              {pageOffset > 0 && (
+                <Button type="button" variant="ghost" onClick={() => void setOffset(null)}>
+                  Use PDF page numbers
+                </Button>
+              )}
+            </div>
+          </div>
+        ))}
       {message !== null && (
         <p
           id={`${id}-message`}

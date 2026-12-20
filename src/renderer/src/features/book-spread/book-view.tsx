@@ -63,7 +63,7 @@ import { LinkLayer } from '../links'
 import { OcrChip } from '../ocr/ocr-chip'
 import { OcrTextLayer } from '../ocr/ocr-text-layer'
 import { SearchLayer } from '../search/search-layer'
-import { loadPageLabels } from '../navigation/load-page-labels'
+import { usePageLabels } from '../navigation/use-page-labels'
 import { Navigation } from '../navigation/navigation'
 import { PageCanvas } from '../page-canvas/page-canvas'
 import { useDevicePixelRatio } from '../page-canvas/use-device-pixel-ratio'
@@ -96,12 +96,6 @@ interface ReportsState {
   reports: ReadonlyMap<number, PageReport>
 }
 const NO_REPORTS: ReadonlyMap<number, PageReport> = new Map()
-
-/** F-025: the page labels of one document, for the link tooltips. */
-interface LabelsState {
-  doc: PdfDocument
-  labels: readonly string[] | null
-}
 
 const FITS: Overflow = { x: false, y: false }
 const FIT_SPREAD: Zoom = { mode: 'fit-spread' }
@@ -165,19 +159,8 @@ export function BookView({ doc, currentPage }: { doc: PdfDocument; currentPage: 
     }
   }, [doc])
 
-  // F-025: the page labels for link tooltips, once per document. A second call next to
-  // Navigation's: cheap, and it keeps Navigation untouched.
-  const [labelsState, setLabelsState] = useState<LabelsState | null>(null)
-  useEffect(() => {
-    let active = true
-    void loadPageLabels(doc, warn).then((labels) => {
-      if (active) setLabelsState({ doc, labels })
-    })
-    return () => {
-      active = false
-    }
-  }, [doc])
-  const labels = labelsState !== null && labelsState.doc === doc ? labelsState.labels : null
+  // F-025: the page labels for link tooltips (F-040: with the page number offset).
+  const labels = usePageLabels(doc) ?? null
 
   const mode = spreadModeFor(area.width)
   const sizes = Array.isArray(current.sizes) ? current.sizes : NO_SIZES

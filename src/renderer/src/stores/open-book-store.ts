@@ -24,6 +24,8 @@ export interface OpenBookState {
   bookKey: string | null
   /** F-027: the open book's raw metadata title (null: none or not read); the display rule runs where it is shown. */
   metaTitle: string | null
+  /** F-040: the open book's page number offset (0 with no book, 0 = the PDF's own numbers). */
+  pageOffset: number
   /** Set only once an open has taken longer than LOADING_DELAY_MS. */
   loading: { fileName: string } | null
   /**
@@ -35,13 +37,16 @@ export interface OpenBookState {
   /** Opens a book at `page` (default 1); same rules as setCurrentPage (RangeError, nothing changes). */
   setOpen(book: Omit<OpenBook, 'currentPage'>, document: PdfDocument, page?: number,
     bookKey?: string | null,
-    metaTitle?: string | null
+    metaTitle?: string | null,
+    pageOffset?: number
   ): void
+  /** F-040: the offset after the reader set it (the file is saved by main). */
+  setPageOffset(offset: number): void
   /** No book → Error; not an integer in 1…pageCount → RangeError (the page is unchanged). */
   setCurrentPage(page: number): void
   setLoading(loading: { fileName: string } | null): void
   /**
-   * F-030: closes the book: `book`, `document`, `bookKey` and `metaTitle` become null. The caller
+   * F-030: closes the book: `book`, `document`, `bookKey` and `metaTitle` become null, `pageOffset` 0. The caller
    * destroys the document it held (read it before calling).
    */
   close(): void
@@ -61,10 +66,11 @@ export function createOpenBookStore(initial: { starting?: boolean } = {}): OpenB
     document: null,
     bookKey: null,
     metaTitle: null,
+    pageOffset: 0,
     loading: null,
     starting: initial.starting ?? false,
     setStarting: (starting) => set({ starting }),
-    setOpen: (book, document, page = 1, bookKey = null, metaTitle = null) => {
+    setOpen: (book, document, page = 1, bookKey = null, metaTitle = null, pageOffset = 0) => {
       checkPage(page, book.pageCount)
       set({
         book: {
@@ -77,9 +83,11 @@ export function createOpenBookStore(initial: { starting?: boolean } = {}): OpenB
         },
         document,
         bookKey,
-        metaTitle
+        metaTitle,
+        pageOffset
       })
     },
+    setPageOffset: (pageOffset) => set({ pageOffset }),
     setCurrentPage: (page) => {
       const { book } = get()
       if (book === null) throw new Error('No book is open')
@@ -87,7 +95,7 @@ export function createOpenBookStore(initial: { starting?: boolean } = {}): OpenB
       set({ book: { ...book, currentPage: page } })
     },
     setLoading: (loading) => set({ loading }),
-    close: () => set({ book: null, document: null, bookKey: null, metaTitle: null })
+    close: () => set({ book: null, document: null, bookKey: null, metaTitle: null, pageOffset: 0 })
   }))
 }
 

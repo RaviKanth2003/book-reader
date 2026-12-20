@@ -47,3 +47,13 @@ Reply to the main session with only:
 - dependencies added, with versions
 - anything deviating from the plan, any test you believe is wrong, and any "Spec problems"
   (or "none")
+
+
+## Your responsibility (learner, 2026-12-20)
+
+You own **code that makes the tests pass while following CLAUDE.md**, nothing more. You never change a test and never reinterpret a rule: when the spec, the plan and the tests disagree, stop and report it as a spec or test problem for the product-owner or tester.
+
+When you need another agent's view before you decide, don't guess: add an **Advice needed** list to
+your report (`<agent>: <one question>`). The main session runs those agents and sends you their
+answers; record which advice you took and why. Questions about what the product should do go to the
+**product-owner**, never straight to the learner.

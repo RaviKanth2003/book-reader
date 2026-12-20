@@ -17,7 +17,7 @@ import { exportNames, highlightsToMarkdown, localDateString } from '../../lib/hi
 import type { PageGeometry, PdfDocument } from '../../pdf'
 import { noticesStore } from '../../stores/notices-store'
 import { openBookStore } from '../../stores/open-book-store'
-import { loadPageLabels } from '../navigation/load-page-labels'
+import { loadLabelsWithOffset } from '../navigation/load-page-labels'
 import { highlightsStore } from './app-highlights'
 import { rowsOf } from './highlight-rows'
 import { knownGeometry } from './use-page-geometry'
@@ -79,14 +79,14 @@ async function showInFolder(fileId: number): Promise<void> {
 /** Exports the open book's highlights; resolves when the toast (if any) is shown. */
 export async function exportHighlightsFlow(): Promise<void> {
   if (running) return
-  const { book, document: doc, metaTitle } = openBookStore.getState()
+  const { book, document: doc, metaTitle, pageOffset } = openBookStore.getState()
   const { status, highlights } = highlightsStore.getState()
   if (book === null || doc === null || status !== 'ok' || highlights.length === 0) return
   setRunning(true)
   const { title, fileName } = exportNames(metaTitle, book.fileName)
   try {
     const pages = [...new Set(highlights.map((h) => h.page))]
-    const [labels, geometries] = await Promise.all([loadPageLabels(doc, warn), readGeometries(doc, pages)])
+    const [labels, geometries] = await Promise.all([loadLabelsWithOffset(doc, pageOffset, warn), readGeometries(doc, pages)])
     const markdown = highlightsToMarkdown({
       title,
       highlights,

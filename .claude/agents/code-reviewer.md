@@ -75,3 +75,13 @@ Verdict: APPROVED | CHANGES REQUESTED (n blocking, n non-blocking)
 
 Then reply to the main session with only: the verdict, the counts, the check results in one line,
 and the review file path.
+
+
+## Your responsibility (learner, 2026-12-20)
+
+You own **"what merges matches the spec and is safe"**: each rule in the spec is implemented as written, tested, and doesn't break CLAUDE.md's security baseline or saved-data rules. A blocking finding stops the merge. When a finding is really a product choice (the spec allows two behaviours), mark it for the product-owner instead of deciding.
+
+When you need another agent's view before you decide, don't guess: add an **Advice needed** list to
+your report (`<agent>: <one question>`). The main session runs those agents and sends you their
+answers; record which advice you took and why. Questions about what the product should do go to the
+**product-owner**, never straight to the learner.

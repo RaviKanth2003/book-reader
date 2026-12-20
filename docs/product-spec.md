@@ -135,7 +135,7 @@ Deliberately not built. Ideas outside this list go to `docs/backlog.md`.
 - Text-to-speech and translation
 - Any network access by the app itself, including telemetry and crash reporting (web links in
   books open in the system browser after confirmation, see F-025)
-- Bookmarks, fullscreen mode and other unscheduled ideas: see `docs/backlog.md`
+- Unscheduled ideas: see `docs/backlog.md`
 
 ## 7. Success criteria
 

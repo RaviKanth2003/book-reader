@@ -9,20 +9,14 @@
 // can't be read leaves its page unrotated (pdf/ logs why).
 import { useEffect, useMemo, useState } from 'react'
 import type { Highlight } from '../../../../shared/ipc'
-import { warn } from '../../app-log'
 import { panelRowOf, sortRows, type PanelRowData } from '../../lib/highlight-order'
 import type { PageGeometry, PdfDocument } from '../../pdf'
 import { rowsOf } from '../highlights/highlight-rows'
 import { knownGeometry } from '../highlights/use-page-geometry'
-import { loadPageLabels } from '../navigation/load-page-labels'
+import { usePageLabels } from '../navigation/use-page-labels'
 
 const MAX_REQUESTS = 4
 const APPLY_EVERY_MS = 50
-
-interface LabelsState {
-  doc: PdfDocument
-  labels: readonly string[] | null
-}
 
 interface GeometriesState {
   doc: PdfDocument
@@ -30,22 +24,6 @@ interface GeometriesState {
 }
 
 const NO_GEOMETRIES: ReadonlyMap<number, PageGeometry> = new Map()
-
-/** The book's page labels, once per document (BookView and Navigation read them too: cheap). */
-function useLabels(doc: PdfDocument | null): readonly string[] | null {
-  const [state, setState] = useState<LabelsState | null>(null)
-  useEffect(() => {
-    if (doc === null) return
-    let active = true
-    void loadPageLabels(doc, warn).then((labels) => {
-      if (active) setState({ doc, labels })
-    })
-    return () => {
-      active = false
-    }
-  }, [doc])
-  return state !== null && state.doc === doc ? state.labels : null
-}
 
 /** The geometries of the highlights' pages, read a few at a time. */
 function useGeometries(doc: PdfDocument | null, highlights: readonly Highlight[]): ReadonlyMap<number, PageGeometry> {
@@ -99,7 +77,7 @@ function useGeometries(doc: PdfDocument | null, highlights: readonly Highlight[]
 
 /** The rows in panel order for the open book's highlights. */
 export function usePanelRows(doc: PdfDocument | null, highlights: readonly Highlight[]): PanelRowData[] {
-  const labels = useLabels(doc)
+  const labels = usePageLabels(doc) ?? null
   const geometries = useGeometries(doc, highlights)
   return useMemo(() => {
     // Pages with no geometry read yet count as unrotated; the known ones are used at once.

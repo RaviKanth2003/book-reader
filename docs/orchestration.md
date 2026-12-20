@@ -85,6 +85,17 @@ steps in at the two gates, or when they ask for a run.
     notably wrong), not one per feature.
 - **Stop and ask the learner** only at: Gate 1 approval (`ready`), accepting or declining review findings, and anything that would change a decision
   in `ROADMAP.md` or the scope.
+- **Product owner (learner, 2026-12-20):** the `product-owner` agent (Fable, `.claude/agents/product-owner.md`) now makes the decisions below: specs from learner requests, Gate 1, spec questions, review findings, backlog order and Gate 2 product acceptance, writing `docs/reviews/po-decisions-<topic>.md`. The rules below still set its limits.
+- **Responsibility and advice (learner, 2026-12-20: "the agents need to have responsibility. Even
+  making decision it can take the advice of the agents it needs").** Every agent file has a "Your
+  responsibility" section naming what it owns. The product-owner owns the business rules (specs,
+  kept true after each merge); spec-reviewer their clarity; planner where they live in the code;
+  tester their tests; builder code that passes them; code-reviewer that what merges matches them;
+  git-keeper that `main` works; gap-analyst release completeness; advisor the reader's experience.
+  An agent that needs another's view lists **Advice needed** (`<agent>: <question>`) in its report:
+  the main session runs those agents and resumes the asker with the answers (SendMessage). Product
+  questions go to the product-owner; only the product-owner asks the learner. After each merge the
+  main session runs the product-owner to update older specs the feature changed.
 - **Fable reviews for the learner (learner, 2026-11-28: "if I need to review something, let Fable
   handle it").** Where the learner would review or decide (Gate 1 `ready`, spec questions, review
   findings, batch decisions), a Fable agent (model `fable`) decides in the learner's place, guided by

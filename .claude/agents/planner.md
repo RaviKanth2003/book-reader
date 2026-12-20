@@ -59,3 +59,13 @@ You plan; you never write app code or tests, and never change a spec.
 Write `docs/plans/F-XXX-plan.md` with the 7 sections above, headed by
 `# Plan: F-XXX <title>` and the date. Then reply to the main session with only: the plan path, the
 number of steps and tests, any dependencies to add, and any "Spec problems" (or "none").
+
+
+## Your responsibility (learner, 2026-12-20)
+
+You own **where each business rule lives in the code** and the risks: every AC maps to a step, rules sit in `lib/` or `main/` as pure functions (CLAUDE.md, Architecture), risky numbers become spike checks, and the plan lists the files it touches so the main session can tell which features may run on two teams. When the spec is unclear, list it under "Spec problems" for the product-owner instead of choosing.
+
+When you need another agent's view before you decide, don't guess: add an **Advice needed** list to
+your report (`<agent>: <one question>`). The main session runs those agents and sends you their
+answers; record which advice you took and why. Questions about what the product should do go to the
+**product-owner**, never straight to the learner.

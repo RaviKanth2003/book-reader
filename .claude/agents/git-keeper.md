@@ -106,3 +106,8 @@ ahead of main. List the branches already merged into main. Delete nothing unless
 ## Report (to the main session, under 120 words)
 The job, each step's result, the check results with counts, the merge commit id, and anything that
 stopped you. List conflicts and real failures first.
+
+
+## Your responsibility (learner, 2026-12-20)
+
+You own **`main` always working**: merges only after the checks the brief names (full e2e when the rules say so), no lost work, clean worktrees, and a rebuild after each merge. You stop on any code or test conflict instead of resolving it.

@@ -124,6 +124,8 @@ const api: BookReaderApi = {
   loadBookState: (book) => ipcRenderer.invoke(IpcChannel.bookStateLoad, book),
   setBookDirection: (bookKey, direction) =>
     ipcRenderer.invoke(IpcChannel.bookStateSetDirection, bookKey, direction),
+  setBookPageOffset: (bookKey, offset) =>
+    ipcRenderer.invoke(IpcChannel.bookStateSetPageOffset, bookKey, offset),
   removeRecent: (path) => ipcRenderer.invoke(IpcChannel.recentRemove, path),
   relocateDialog: (oldPath) => ipcRenderer.invoke(IpcChannel.bookRelocateDialog, oldPath),
   relocateBook: (oldPath, identity) => ipcRenderer.invoke(IpcChannel.bookRelocate, oldPath, identity),

@@ -1,5 +1,6 @@
 // The book's printed page labels for navigation (F-004). Imports types only, so it runs in Node
 // tests.
+import { applyPageOffset } from '../../lib/page-labels'
 import type { PdfDocument } from '../../pdf/types'
 
 /**
@@ -23,4 +24,16 @@ export async function loadPageLabels(
     return null
   }
   return labels
+}
+
+/**
+ * F-040: the labels every display reads: the PDF's own, else the saved page number offset's
+ * (`applyPageOffset`). Null when the book has neither.
+ */
+export async function loadLabelsWithOffset(
+  doc: PdfDocument,
+  offset: number,
+  warn: (message: string) => void
+): Promise<string[] | null> {
+  return applyPageOffset(await loadPageLabels(doc, warn), offset, doc.pageCount)
 }

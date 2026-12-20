@@ -109,3 +109,8 @@ How it's measured: <one or two sentences>
 
 Keep it short enough to read in two minutes. Then reply to the main session with only the
 "At a glance" lines, the overall progress bar, the time table, and the report path.
+
+
+## Your responsibility (learner, 2026-12-20)
+
+You own **honest numbers about the process**: progress, time and tokens, read from the sources, never estimated as fact.

@@ -141,7 +141,8 @@ test.describe('reading progress: every route opens at the saved page', () => {
         schemaVersion: 1,
         book: identity,
         page: 120,
-        direction: null
+        direction: null,
+        pageOffset: 0
       })
     }
     // java kept its own page all along
@@ -224,7 +225,7 @@ test.describe('reading progress: every route opens at the saved page', () => {
     // the book's file from `lastBook` at start (no page turned) and lists the book first in Recent.
     await expect
       .poll(() => readBookState(userDataDir, deepWork), { timeout: 10_000 })
-      .toEqual({ schemaVersion: 1, book: identity, page: 120, direction: null })
+      .toEqual({ schemaVersion: 1, book: identity, page: 120, direction: null, pageOffset: 0 })
     await expect(libraryHeading(launched.window)).toBeVisible()
     expect(await getOpenBook(launched.window)).toBeNull()
     await expect(recentCards(launched.window).first()).toHaveAttribute('data-file-stem', DEEPWORK.replace(/\.pdf$/i, ''))
@@ -237,7 +238,8 @@ test.describe('reading progress: every route opens at the saved page', () => {
       schemaVersion: 1,
       book: identity,
       page: 120,
-      direction: null
+      direction: null,
+      pageOffset: 0
     })
     await expectBlocked(launched.app, 0)
   })

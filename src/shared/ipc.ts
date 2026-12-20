@@ -89,6 +89,8 @@ export const IpcChannel = {
   recentRemove: 'recent:remove',
   /** renderer → main (invoke), (bookKey: unknown, direction: unknown) → BookDirectionResult: saves the reading direction of a loaded book (F-021). */
   bookStateSetDirection: 'book-state:set-direction',
+  /** renderer → main (invoke), (bookKey: unknown, offset: unknown) → BookPageOffsetResult: saves the page number offset of a loaded book (F-040). */
+  bookStateSetPageOffset: 'book-state:set-page-offset',
   /** renderer → main (invoke), (oldPath: unknown) → string | null: main's dialog to find a moved book (F-030). */
   bookRelocateDialog: 'book:relocate-dialog',
   /** renderer → main (invoke), (oldPath: unknown, identity: unknown) → RelocateResult: moves the saved data (F-030). */
@@ -332,11 +334,18 @@ export interface BookState {
   book: BookIdentity | null
   page: number
   direction: BookDirection | null
+  /** F-040: the book's page number offset, 0..999. */
+  pageOffset: number
 }
 export type BookDirection = 'ltr' | 'rtl'
 /** `book-state:set-direction`'s result; `readOnly`: the file is newer than this app, so nothing was written. */
 export interface BookDirectionResult {
   direction: BookDirection
+  readOnly: boolean
+}
+/** `book-state:set-page-offset`'s result; `readOnly`: nothing was written, the offset holds for this session. */
+export interface BookPageOffsetResult {
+  pageOffset: number
   readOnly: boolean
 }
 /** `book-state:load`'s result. `changed`: the file isn't the one the page was saved for, so `page` is 1. */
@@ -346,6 +355,8 @@ export interface BookStateLoadResult {
   page: number
   /** The reader's saved direction (F-021); null when never set or the book is `changed`. */
   direction: BookDirection | null
+  /** The saved page number offset (F-040); 0 when never set or the book is `changed`. */
+  pageOffset: number
   readOnly: boolean
 }
 /** F-027: a book's PDF title as main has it cached; `read` with `null` means the PDF has none. */
@@ -498,6 +509,8 @@ export interface BookReaderApi {
   loadBookState(book: BookIdentity): Promise<BookStateLoadResult>
   /** F-021: saves the reading direction of a loaded book; rejects when refused. */
   setBookDirection(bookKey: string, direction: BookDirection): Promise<BookDirectionResult>
+  /** F-040: saves the page number offset (0..999) of a loaded book; rejects when refused. */
+  setBookPageOffset(bookKey: string, offset: number): Promise<BookPageOffsetResult>
   /** F-012: drops a book from Recent (files untouched); resolves with the new list. */
   removeRecent(path: string): Promise<RecentBook[]>
   /** F-030: main's dialog to find a Missing Recent book; the chosen path (allowed for reading), or null. */

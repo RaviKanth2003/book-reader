@@ -10,17 +10,15 @@
 // closes it and gives the toolbar button the focus.
 import { ListTree, TriangleAlert, X } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { warn } from '../../app-log'
 import { IconButton } from '../../components/ui/icon-button'
 import { currentEntryId, flattenOutline } from '../../lib/outline'
 import { OVERSCAN_ROWS, visibleRange } from '../../lib/panel-window'
 import { isNarrowWindow } from '../../stores/panel-store'
-import type { PdfDocument } from '../../pdf'
 import { useOpenBook } from '../../stores/open-book-store'
 import { useElementSize } from '../book-spread/use-element-size'
 import { panelStore, usePanel } from '../highlights-panel'
 import { useRowFocus } from '../highlights-panel/use-row-focus'
-import { loadPageLabels } from '../navigation/load-page-labels'
+import { usePageLabels } from '../navigation/use-page-labels'
 import { CONTENTS_PANEL_ID } from './contents-button'
 import { ContentsRows, ROW_HEIGHT, type ContentsRowData } from './contents-rows'
 import { contentsButtonRef, jumpTo, publishContentsRows, requestOutline, toggleCollapsed, useContents } from './index'
@@ -38,22 +36,6 @@ const reducedMotion = (): boolean => window.matchMedia('(prefers-reduced-motion:
 function closeAndFocusButton(): void {
   panelStore.getState().setSidePanel('none')
   contentsButtonRef.current?.focus()
-}
-
-/** The book's page labels once read: undefined while loading, null when the book has none. */
-function useLabels(doc: PdfDocument | null): readonly string[] | null | undefined {
-  const [state, setState] = useState<{ doc: PdfDocument; labels: readonly string[] | null } | null>(null)
-  useEffect(() => {
-    if (doc === null) return
-    let active = true
-    void loadPageLabels(doc, warn).then((labels) => {
-      if (active) setState({ doc, labels })
-    })
-    return () => {
-      active = false
-    }
-  }, [doc])
-  return state !== null && state.doc === doc ? state.labels : undefined
 }
 
 /** The row shown for `id`: itself, else its closest visible ancestor (id path prefix). */
@@ -75,7 +57,7 @@ function PanelContent({ closing }: { closing: boolean }): React.JSX.Element {
   const entries = useContents((state) => state.entries)
   const since = useContents((state) => state.since)
   const collapsed = useContents((state) => state.collapsed)
-  const labels = useLabels(doc)
+  const labels = usePageLabels(doc)
 
   // The outline is read the first time the panel opens for this book.
   useEffect(() => {
