@@ -37,7 +37,8 @@ Out (goes to docs/backlog.md):
 - AC-2: Given the panel is open, when I choose "Dark", then the theme changes at once, the
   toolbar's theme control shows Dark, and after a restart Dark is still used; when I change the
   theme with the toolbar control while the panel is closed and reopen it, then it shows the new
-  theme.
+  theme. This holds with the evening theme Off or outside its hours; the panel also has F-043's
+  evening theme row (changed by F-043).
 - AC-3: Given `defaultDirection` is "Left to right" and `DeepWork.pdf` is open, when I choose
   "Right to left" as the default, then the open book's direction doesn't change; when I then open
   `java precisely.pdf` (no direction hint), then it opens right to left; after a restart the

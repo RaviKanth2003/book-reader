@@ -55,7 +55,8 @@ Out (goes to docs/backlog.md):
   and logs one line.
 - AC-6: Given a shown page with links, when the pointer is over a link area, then the cursor is a
   pointer and the tooltip is "Go to page <label>" (the page's label, or its number when the book
-  has no labels) or the web address; clicking a part of the page outside every link area does
+  has no labels; (changed by F-040, 2026-12-20: F-040's offset label when the book has a saved page
+  offset, e.g. "Go to page 1" for PDF page 3 with offset 2) or the web address; clicking a part of the page outside every link area does
   nothing.
 
 ## Data and interfaces

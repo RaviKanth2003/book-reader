@@ -1,6 +1,12 @@
 import { describe, expect, it, vi } from 'vitest'
 import type { SavedResult, Settings } from '../../../shared/ipc'
-import { createSettingsStore, type SettingsStoreDeps } from './settings-store'
+import {
+  createSettingsStore,
+  eveningActiveOf,
+  eveningOf,
+  shownThemeOf,
+  type SettingsStoreDeps
+} from './settings-store'
 
 const result = (theme: Settings['theme'], readOnly = false): SavedResult<Settings> => ({
   data: { theme, defaultZoom: 'fit-spread', defaultDirection: 'ltr', highlightColor: 'sunny', look: 'classic' },
@@ -287,5 +293,107 @@ describe('settings store look (F-033)', () => {
     expect(fake.patchSettings).toHaveBeenLastCalledWith({ look: 'classic' })
     // The other settings are not touched by the look change.
     expect(store.getState().settings).toMatchObject({ theme: 'light', defaultZoom: 'fit-spread' })
+  })
+})
+
+describe('settings store: evening theme (F-043)', () => {
+  const NIGHT = { theme: 'light', eveningTheme: 'dark', eveningFrom: '20:00', eveningTo: '07:00' } as const
+  const m = (hours: number, minutes = 0): number => hours * 60 + minutes
+
+  /** A store whose settings are Light with evening Dark 20:00-07:00, and a patch that echoes the changes. */
+  function evening() {
+    const saved: Settings = { ...result('light').data, ...NIGHT }
+    const patchSettings = vi.fn<SettingsStoreDeps['patchSettings']>((changes) => {
+      Object.assign(saved, changes)
+      return Promise.resolve({ data: { ...saved }, readOnly: false })
+    })
+    const { store, warn } = setup({ patchSettings })
+    store.setState({ settings: { ...saved } })
+    return { store, patchSettings, warn }
+  }
+
+  // Catches: a pick in the evening that saves settings.theme (the daytime theme changes), one that
+  // is not shown, an override that survives a boundary (either direction), one that is cleared by
+  // every check (not only at a boundary), a setter that keeps the override, a Settings -> Theme
+  // change that drops the override, and a daytime pick that is only an override (never saved).
+  it('F043_AC3_overrideRules', async () => {
+    const { store, patchSettings } = evening()
+    const state = () => store.getState()
+
+    // Defaults for a settings object without the fields.
+    expect(eveningOf(result('light').data)).toEqual({ theme: 'off', from: '20:00', to: '07:00' })
+    expect(state().themeOverride).toBeNull()
+
+    // Evening, Dark shown; a pick is an override: nothing is saved, settings.theme stays Light.
+    state().checkClock(m(21))
+    expect(eveningActiveOf(state())).toBe(true)
+    expect(shownThemeOf(state())).toBe('dark')
+    state().pickTheme('sepia')
+    expect(patchSettings).not.toHaveBeenCalled()
+    expect(state().themeOverride).toBe('sepia')
+    expect(state().settings.theme).toBe('light')
+    expect(shownThemeOf(state())).toBe('sepia')
+
+    // Later checks in the same evening keep it (also across midnight).
+    state().checkClock(m(21, 1))
+    state().checkClock(m(23, 59))
+    state().checkClock(m(0, 0))
+    state().checkClock(m(6, 59))
+    expect(shownThemeOf(state())).toBe('sepia')
+    expect(state().minutesOfDay).toBe(m(6, 59))
+
+    // The evening ends: the override is gone, Light is shown.
+    state().checkClock(m(7))
+    expect(state().themeOverride).toBeNull()
+    expect(eveningActiveOf(state())).toBe(false)
+    expect(shownThemeOf(state())).toBe('light')
+
+    // The next evening starts: Dark, not the old pick.
+    state().checkClock(m(20))
+    expect(shownThemeOf(state())).toBe('dark')
+
+    // An override set in the daytime by other means is cleared when the evening starts.
+    state().checkClock(m(12))
+    store.setState({ themeOverride: 'sepia' })
+    state().checkClock(m(20))
+    expect(state().themeOverride).toBeNull()
+    expect(shownThemeOf(state())).toBe('dark')
+
+    // Settings -> Theme (setTheme) saves settings.theme and leaves the override alone.
+    state().pickTheme('sepia')
+    state().setTheme('dark')
+    expect(patchSettings).toHaveBeenLastCalledWith({ theme: 'dark' })
+    expect(state().themeOverride).toBe('sepia')
+    expect(shownThemeOf(state())).toBe('sepia')
+    state().setTheme('light')
+
+    // Each of the three evening setters clears the override, and saves its own field.
+    const setters: Array<[string, () => void, Record<string, string>]> = [
+      ['setEveningTheme', () => state().setEveningTheme('sepia'), { eveningTheme: 'sepia' }],
+      ['setEveningFrom', () => state().setEveningFrom('19:30'), { eveningFrom: '19:30' }],
+      ['setEveningTo', () => state().setEveningTo('08:15'), { eveningTo: '08:15' }]
+    ]
+    for (const [name, call, patch] of setters) {
+      state().checkClock(m(21))
+      state().pickTheme('light')
+      expect(state().themeOverride, `${name}: override before`).toBe('light')
+      patchSettings.mockClear()
+      call()
+      expect(state().themeOverride, `${name}: override after`).toBeNull()
+      expect(patchSettings, name).toHaveBeenCalledTimes(1)
+      expect(patchSettings, name).toHaveBeenCalledWith(patch)
+    }
+    await flush()
+
+    // Daytime: a pick is saved as settings.theme, as before, and no override is kept.
+    store.setState({ settings: { ...state().settings, ...NIGHT }, themeOverride: null })
+    state().checkClock(m(12))
+    patchSettings.mockClear()
+    state().pickTheme('sepia')
+    expect(patchSettings).toHaveBeenCalledTimes(1)
+    expect(patchSettings).toHaveBeenCalledWith({ theme: 'sepia' })
+    expect(state().themeOverride).toBeNull()
+    expect(state().settings.theme).toBe('sepia')
+    expect(shownThemeOf(state())).toBe('sepia')
   })
 })

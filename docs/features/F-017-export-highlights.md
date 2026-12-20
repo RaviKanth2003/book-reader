@@ -58,7 +58,8 @@ Out (goes to docs/backlog.md):
 - **Markdown** (pure, `lib/highlights-markdown.ts`, unit-tested):
   `highlightsToMarkdown({ title, highlights, labels, geometries, exportedOn }) → string`
   - order: F-010's `sortHighlights(highlights, geometries)`
-  - page headings: F-010's `rowLabel(page, labels)` (`xii · page 13`, or `Page 13`), one `##`
+  - page headings: F-010's `rowLabel(page, labels)` (`xii · page 13`, or `Page 13`; (changed by F-040, 2026-12-20: with a
+    saved page offset the heading uses the offset label, e.g. `## 1 · page 3`), one `##`
     heading per page that has highlights
   - colors and notes through F-016's `displayColor` / `displayNote`
   - text: escaped by one function, `escapeMarkdown`, so nothing becomes markup while the raw file
@@ -101,7 +102,8 @@ Out (goes to docs/backlog.md):
     `title` = the book's title as the cards show it (F-027's rule: the PDF's own title when sensible, else the cleaned file name; escaped); "1 highlight" for one; the date is
     the local date `YYYY-MM-DD`; the file ends with one `\n`
 - **Export flow** (renderer, `features/highlights/export.ts`): builds the Markdown from the store
-  (status `ok`, at least one valid highlight), the labels (F-004) and geometries (F-008), then
+  (status `ok`, at least one valid highlight), the labels (F-004; (changed by F-040, 2026-12-20: loaded by
+  `loadLabelsWithOffset` with the open book's `pageOffset`) and geometries (F-008), then
   calls `exportHighlights(fileName, markdown)`; the file name is `<book title as above> -
   highlights.md` with Windows-invalid characters (`<>:"/\|?*` and control characters) replaced by
   `_`, at most 200 characters

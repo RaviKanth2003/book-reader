@@ -162,6 +162,34 @@ Both were answered **"okay"** by the learner on 2026-12-20 (relayed by the main 
    now rather than when F-039 and F-041 ship: both are scheduled, so the old line was already
    untrue.
 
+## F-043 Gate 2 (product acceptance, 2026-12-20)
+
+**Accept.** Merged as `5750411`.
+
+| Checked | Result |
+|---|---|
+| User story (the app switches to my evening theme at my time and back in the morning, no switching by hand) | Met: AC-1 to AC-7 each have a passing test (`check-ac F-043`); AC-2 proves the switch while reading with the page kept and `theme` unsaved, AC-4 the right colour from the first paint |
+| Code review | `code-review-F-043.md` round 2: APPROVED, 0 blocking; round 1's blocking finding (time fields now use the app's `Input`) fixed |
+| Tests | Unit 1264/1264; six related e2e specs 46/46 (`evening-theme`, `themes`, `settings`, `saved-files`, `page-offset`, `book-state`). The full e2e was skipped at the merge by the learner ("no need for e2e since it all already ran in the workflow"); it runs at the v0.10 release gate |
+| Click-through | Not walked yet. One F-043 line added to `docs/click-through.md` (v0.10) for the advisor's pass; not a condition of this acceptance, as for earlier features |
+| Rules kept | Hard rule 1 (clock only: no request, no permission, `web-guards.ts` untouched), no `schemaVersion` bump, no new IPC, off by default so nobody's theme changes by surprise, no toast (calm) |
+
+| # | Question | Decision | Reason |
+|---|---|---|---|
+| 1 | Builder: `checkClock` stores the clock reading in the settings store and everything reads that one time | **Keep; written into the spec** (The rule, Decisions 6) | Screen, Settings rows and the toolbar pick can never disagree; the spec's "at most 60 s late" still holds |
+| 2 | Builder: the Theme row's line follows a toolbar pick (`Sepia is shown until 07:00.`) where AC-7 names only Dark | **Keep; written into the spec** (AC-7, Decisions 7) | The line says what is on screen; "Dark is shown" over a Sepia page would be untrue. AC-7's own case is unchanged |
+| 3 | A toolbar pick survives a sleep from one evening into the next (review finding 3) | **Backlog fix, fast lane**; not documented as a rule | The spec says the pick ends at every boundary; rare and harmless, so it does not hold acceptance. It had no backlog line yet: added |
+| 4 | The link question dialog (F-028) shows the daytime theme in the evening (plan, Spec problems 1) | **Backlog fix, moved to the fast lane**; F-028 is not reworded | F-028's story is "look like the rest of the app"; that rule stands and the code must follow it. Only seen with the evening theme on |
+
+**Older specs brought up to date (job 6).**
+
+| Spec | What now reads true |
+|---|---|
+| F-005 Themes | Applying: the shown theme (git-keeper's row); Before first paint: `windowBackground(settings, minutesOfDay)` and the toolbar control showing the shown theme (changed by F-043) |
+| F-022 Settings | AC-2 holds with the evening theme Off or outside its hours; the evening row (git-keeper's row, checked) |
+| F-043 | The two builder readings above (The rule, AC-7, Decisions 6 and 7) |
+| F-028, F-033, F-023, F-041 | Nothing to change: F-028's rule stands (backlog fix); the look is untouched; the three fields follow F-023's per-field rule; no toast in fullscreen |
+
 ## Questions left for the learner
 
 None.

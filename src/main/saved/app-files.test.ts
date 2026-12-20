@@ -142,3 +142,102 @@ describe('settings.json: searchSite (F-035)', () => {
     }
   })
 })
+
+describe('settings.json: evening theme (F-043)', () => {
+  async function load(stored: Record<string, unknown>, testMode: boolean) {
+    const save = vi.fn<(name: string, data: object) => Promise<void>>(() => Promise.resolve())
+    const warn = vi.fn()
+    const storage = {
+      load: vi.fn((name: string) =>
+        Promise.resolve({ data: structuredClone(name === 'settings' ? stored : {}), readOnly: false })
+      ),
+      save
+    }
+    const files = createAppSavedFiles({
+      storage: storage as never,
+      log: { info: vi.fn(), warn, error: vi.fn() },
+      testMode
+    })
+    await files.settings.load()
+    return { settings: files.settings, save, warn }
+  }
+
+  // Catches: a missing default, a validator that accepts any string ("purple", "25:99"), a field
+  // missing from one of the two lists or from rendererFields, a bad value that takes the other
+  // settings down with it, a log line that holds the bad value, and a load that rewrites the file.
+  it('F043_AC6_savedFieldsDefaultAndRejectBadPatch', async () => {
+    for (const testMode of [false, true]) {
+      const label = testMode ? 'test mode' : 'normal'
+
+      const fresh = await load({}, testMode)
+      expect(fresh.settings.get().data, `${label}: defaults`).toMatchObject({
+        eveningTheme: 'off',
+        eveningFrom: '20:00',
+        eveningTo: '07:00'
+      })
+      expect(fresh.save, `${label}: load writes nothing`).not.toHaveBeenCalled()
+      expect(fresh.warn, `${label}: nothing to log`).not.toHaveBeenCalled()
+
+      const valid = await load({ eveningTheme: 'sepia', eveningFrom: '00:00', eveningTo: '23:59' }, testMode)
+      expect(valid.settings.get().data, `${label}: valid values kept`).toMatchObject({
+        eveningTheme: 'sepia',
+        eveningFrom: '00:00',
+        eveningTo: '23:59'
+      })
+
+      // Bad stored values: that field alone gets its default; the others are used as saved.
+      const odd = await load(
+        { theme: 'dark', highlightColor: 'mint', eveningTheme: 'purple', eveningFrom: '25:99', eveningTo: '06:30' },
+        testMode
+      )
+      expect(odd.settings.get().data, `${label}: bad values`).toMatchObject({
+        theme: 'dark',
+        highlightColor: 'mint',
+        eveningTheme: 'off',
+        eveningFrom: '20:00',
+        eveningTo: '06:30'
+      })
+      expect(odd.save, `${label}: bad values are not rewritten`).not.toHaveBeenCalled()
+      const lines = odd.warn.mock.calls.map((call) => String(call[0]))
+      expect(lines, `${label}: one line per bad field`).toHaveLength(2)
+      expect(lines.filter((line) => line.includes('eveningTheme')), label).toHaveLength(1)
+      expect(lines.filter((line) => line.includes('eveningFrom')), label).toHaveLength(1)
+      for (const line of lines) {
+        expect(line, label).not.toContain('purple')
+        expect(line, label).not.toContain('25:99')
+      }
+      for (const [field, bad] of [
+        ['eveningFrom', '7:00'],
+        ['eveningTo', '07:00:00'],
+        ['eveningTheme', 'light'],
+        ['eveningTo', 700]
+      ] as const) {
+        const one = await load({ [field]: bad }, testMode)
+        expect(one.warn, `${label}: ${field} ${String(bad)}`).toHaveBeenCalledTimes(1)
+      }
+
+      // The renderer sees and writes all three; main refuses a bad value and changes nothing.
+      const writable = await load({}, testMode)
+      for (const field of ['eveningTheme', 'eveningFrom', 'eveningTo']) {
+        expect(writable.settings.rendererFields, `${label}: ${field}`).toContain(field)
+      }
+      await writable.settings.patch({ eveningTheme: 'dark', eveningFrom: '21:15', eveningTo: '06:45' })
+      expect(writable.settings.get().data, label).toMatchObject({
+        eveningTheme: 'dark',
+        eveningFrom: '21:15',
+        eveningTo: '06:45'
+      })
+      expect(writable.save).toHaveBeenCalledTimes(1)
+      expect(writable.save.mock.calls[0]?.[1], label).toMatchObject({
+        eveningTheme: 'dark',
+        eveningFrom: '21:15',
+        eveningTo: '06:45'
+      })
+      for (const bad of [{ eveningTheme: 'light' }, { eveningTheme: 'purple' }, { eveningFrom: '25:99' }, { eveningTo: '7:00' }, { eveningTo: 700 }]) {
+        await expect(writable.settings.patch(bad as never), `${label}: ${JSON.stringify(bad)}`).rejects.toThrow(/invalid-value/)
+      }
+      expect(writable.save, `${label}: nothing written for a bad patch`).toHaveBeenCalledTimes(1)
+      expect(writable.settings.get().data, label).toMatchObject({ eveningTheme: 'dark', eveningFrom: '21:15', eveningTo: '06:45' })
+    }
+  })
+})

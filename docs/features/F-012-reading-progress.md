@@ -72,7 +72,9 @@ Out (goes to docs/backlog.md):
   highlights module:
   - storage instance on `<storage dir>\books`; F-007's `bookKey`, `normalizeBookPath` and
     `compareIdentity` imported, not copied
-  - one `createSavedFile<BookStateFile>` per loaded key (fields `book`, `page`, later `direction`;
+  - one `createSavedFile<BookStateFile>` per loaded key (fields `book`, `page`, later `direction`, and
+    `pageOffset` (changed by F-040, 2026-12-20: default 0, so a newly written file holds
+    `pageOffset: 0`; `load` returns it, `0` for a `changed` book);
     `rendererFields: []`); a cross-field check on load: a `page` above `book.pageCount` counts as
     invalid (default 1)
   - `load(identity)`: checks the path against F-001's book-access list, loads, compares

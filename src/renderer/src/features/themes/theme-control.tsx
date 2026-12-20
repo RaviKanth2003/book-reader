@@ -4,6 +4,7 @@
 import { Coffee, Moon, Sun, type LucideIcon } from 'lucide-react'
 import { Button } from '../../components/ui/button'
 import type { Theme } from '../../../../shared/themes'
+import { eveningActiveOf, eveningOf, shownThemeOf } from '../../stores/settings-store'
 import { settingsStore, useSettings } from './index'
 
 const OPTIONS: ReadonlyArray<{ value: Theme; label: string; Icon: LucideIcon }> = [
@@ -13,7 +14,10 @@ const OPTIONS: ReadonlyArray<{ value: Theme; label: string; Icon: LucideIcon }> 
 ]
 
 export function ThemeControl(): React.JSX.Element {
-  const theme = useSettings((state) => state.settings.theme)
+  const theme = useSettings(shownThemeOf)
+  // F-043: after a manual pick in the evening, the tooltip says when the evening theme returns.
+  const overridden = useSettings((state) => eveningActiveOf(state) && state.themeOverride !== null)
+  const until = useSettings((state) => eveningOf(state.settings).to)
   return (
     <div
       role="group"
@@ -30,8 +34,8 @@ export function ThemeControl(): React.JSX.Element {
             variant={active ? 'selected' : 'ghost'}
             aria-pressed={active}
             aria-label={label}
-            title={label}
-            onClick={() => settingsStore.getState().setTheme(value)}
+            title={overridden ? `${label} (until ${until})` : label}
+            onClick={() => settingsStore.getState().pickTheme(value)}
             // F-010 (spike R1, learner decision): below 800 px every toolbar icon button is 32 px.
             className="max-[800px]:px-2"
           >

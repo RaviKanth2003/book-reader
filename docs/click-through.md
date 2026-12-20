@@ -121,3 +121,9 @@ checks that need a visible or packaged window stay for the learner. Start the ap
 - [ ] F-020 sideways page: `ocr-text.pdf` page 4 (shown turned 90°) → dragging across S4 follows the turned text, the highlight lies on the words, and search for a word of S4 marks it in the right place
 - [ ] v0.5 gate, packaged (visible window: warn the learner first): in `release\win-unpacked\Book Reader.exe`, Restore… → "Restore and restart" → the packaged app closes and comes back on its own with the restored data (F-031 AC-2)
 - [ ] Dialog dim (batch-16): open Settings in each theme (Light, Dark, Sepia) → the window behind is dimmed; Settings → "Restore…", pick a backup → Settings is dimmed behind the confirm.
+
+## v0.9 Find my way
+- [ ] F-040 Page number offset: open a book without page labels (DeepWork), go to a page with a printed number, Ctrl+G → "Set printed page number…" → type the printed number → Set: the indicator, a highlight's row in the panel and the Markdown export heading use the printed number; front pages read i, ii, …; Ctrl+G and a number from the book's index lands on that printed page; "Use PDF page numbers" puts it back; restart keeps it. In Effective Java (real labels) Ctrl+G shows no such button
+
+## v0.10 Reading comfort
+- [ ] F-043 Evening theme: Settings → "Evening theme" → Dark; set "From" to a minute or two from now and wait → within a minute the app fades to Dark with no toast and the page stays where it is; Settings now says "Theme (daytime)" and "Dark is shown until <To>."; click Sepia in the toolbar → Sepia shows, its tooltip adds "(until <To>)", and the Settings line says Sepia; choosing a daytime theme in Settings changes nothing on screen; set "To" to a minute from now → the daytime theme comes back; From equal to To → "Pick two different times."; with the evening on, restart → the window opens Dark at once (no light flash); Off → the two time fields go away. Each in Classic and Japanese look.
