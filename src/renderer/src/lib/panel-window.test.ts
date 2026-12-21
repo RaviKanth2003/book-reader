@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { ROW_HEIGHT_PX, visibleRange } from './panel-window'
+import { NOTEBOOK_HEADER_PX, notebookOffsets, notebookWindow, ROW_HEIGHT_PX, visibleRange } from './panel-window'
 
 describe('visibleRange', () => {
   it('F010_AC6_visibleRangeFirstRowsAndLast', () => {
@@ -32,5 +32,58 @@ describe('visibleRange', () => {
     // Overscan adds rows on both sides, clamped at the list's ends.
     expect(visibleRange(25, 35, 100, 10, 2)).toEqual({ start: 0, end: 8 })
     expect(visibleRange(900, 100, 100, 10, 3)).toEqual({ start: 87, end: 100 })
+  })
+})
+
+describe('notebookWindow (F-050)', () => {
+  const kinds = (groups: number, rows: number): Array<'header' | 'row'> =>
+    Array.from({ length: groups }, () => ['header' as const, ...Array.from({ length: rows }, () => 'row' as const)]).flat()
+
+  it('F050_AC7_heightsAreTheSpecsAndOffsetsAreRunningSums', () => {
+    expect(NOTEBOOK_HEADER_PX).toBe(48)
+    // catches: rows and headers given one height
+    expect(notebookOffsets(['header', 'row', 'row', 'header', 'row'])).toEqual([0, 48, 124, 200, 248])
+  })
+
+  it('F050_AC7_notebookWindowMountsAFewItemsAtAnyScroll', () => {
+    // 3 books of 5,000 rows each: 15,003 items
+    const list = kinds(3, 5_000)
+    const total = 3 * 48 + 15_000 * 76
+    for (const scrollTop of [0, 1, 47, 48, 5_000, 123_456, 760_000, total - 500]) {
+      const { start, end } = notebookWindow(scrollTop, 500, list)
+      // catches: the whole list mounted (F-050 AC-7: at most 40 elements at any scroll position)
+      expect(end - start, `scroll ${scrollTop}`).toBeLessThanOrEqual(40)
+      expect(start).toBeGreaterThanOrEqual(0)
+      expect(end).toBeLessThanOrEqual(list.length)
+      expect(end - start).toBeGreaterThanOrEqual(Math.floor(500 / 76))
+    }
+  })
+
+  it('F050_AC7_firstItemAtTheTopAndTheLastItemIsReachable', () => {
+    const list = kinds(3, 5_000)
+    const total = 3 * 48 + 15_000 * 76
+    expect(notebookWindow(0, 500, list).start).toBe(0)
+    // catches: a last row the window never reaches (offsets built with the wrong height)
+    expect(notebookWindow(total - 500, 500, list).end).toBe(list.length)
+    expect(notebookWindow(total * 2, 500, list).end).toBe(list.length)
+  })
+
+  it('F050_AC7_theItemsInViewAreInsideTheWindow', () => {
+    const list = kinds(2, 10)
+    const offsets = notebookOffsets(list)
+    // scrolled so that item 13 (a row of the second group) is at the top of a 300 px view
+    const top = offsets[13] as number
+    const { start, end } = notebookWindow(top, 300, list)
+    expect(start).toBeLessThanOrEqual(13)
+    expect(end).toBeGreaterThan(13 + Math.floor(300 / 76))
+    // a header scrolled half out of view is still mounted
+    const header = offsets[11] as number
+    const w = notebookWindow(header + 24, 300, list)
+    expect(w.start).toBeLessThanOrEqual(11)
+  })
+
+  it('F050_AC7_emptyListAndVisibleRangeUnchanged', () => {
+    expect(notebookWindow(0, 500, [])).toEqual({ start: 0, end: 0 })
+    expect(visibleRange(25, 35, 100, 10, 0)).toEqual({ start: 2, end: 6 })
   })
 })

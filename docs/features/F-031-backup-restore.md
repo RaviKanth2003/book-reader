@@ -205,6 +205,9 @@ Out (the backlog line is in `docs/backlog.md`; the rest go there when the spec i
   keyboard, focus ring, reduced motion)
 
 ## Edge cases
+- (checked for F-050, 2026-12-21) The Notebook saves nothing, so a backup holds nothing for it and
+  the allowed-names list is unchanged. It uses this spec's exact-name rule to list `highlights\`;
+  after a restore and restart it shows the restored highlights (F-050 AC-5)
 - A saved file at a newer `schemaVersion` on disk (after a downgrade, including a read-only
   `settings.json` or `session.json`): left out of the backup with AC-5's message; it stays on disk
   (D9). A restore sets it aside like any other original. A newer entry inside a backup can only

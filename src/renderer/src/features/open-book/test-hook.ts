@@ -57,6 +57,8 @@ export function installTestHook(
     holdOcr: BookReaderTestHook['holdOcr']
     /** F-036: the meaning popup's state (features/meaning/test-hook.ts). */
     meaning: BookReaderTestHook['meaning']
+    /** F-050: the Notebook's state, rows and test switches (features/notebook/test-hook.ts). */
+    notebook: Pick<BookReaderTestHook, 'notebookState' | 'notebookRows' | 'setNotebookDelay' | 'failNextNotebookLoad'>
     /** F-037: the jump history's stack of origin pages. */
     jumpHistory(): number[]
   }
@@ -145,6 +147,7 @@ export function installTestHook(
     setOcrFailure: (failure) => deps.setOcrFailure(failure),
     holdOcr: (on) => deps.holdOcr(on),
     meaning: deps.meaning,
+    ...deps.notebook,
     getJumpHistory: () => deps.jumpHistory()
   }
 }

@@ -1008,3 +1008,46 @@ describe('highlights module: cross-page pairs (F-029)', () => {
     expect(JSON.stringify((await parsed()).highlights)).toBe(JSON.stringify([badHalf]))
   })
 })
+
+describe('highlights module: snapshot (F-050, the Notebook reads the loaded entry)', () => {
+  it('F050_AC5_snapshotShowsAnItemAddedAMomentAgoAndNotLoadedGivesNull', async () => {
+    await seed([stored(1, 2)])
+    const storage = h.create()
+    const save = vi.spyOn(storage, 'save')
+    const highlights = createHighlights({
+      storage,
+      access: { isAllowed: () => true },
+      log: { info, warn },
+      bookNames,
+      now: () => FIXED_NOW,
+      randomUUID: () => FIXED_ID,
+      realpath: failing
+    })
+    // catches: a snapshot that reads the file for a book nobody loaded (it must answer null)
+    expect(await highlights.snapshot(KEY)).toBeNull()
+
+    await highlights.load(OPENED)
+    // the add is still in the queue when the snapshot is asked for: the snapshot waits for it
+    const pending = highlights.add(KEY, newText(7, 'a second ago'))
+    const snapshot = await highlights.snapshot(KEY)
+    const added = await pending
+    // catches: a stale read of the file or of the entry before the queue's pending add
+    expect(snapshot?.highlights).toEqual([stored(1, 2), added])
+    expect(snapshot?.book).toEqual(OPENED)
+
+    // looking changes nothing: no save after the add's own, the file is as the add left it
+    const savesAfterAdd = save.mock.calls.length
+    const bytes = await raw()
+    await highlights.snapshot(KEY)
+    await highlights.snapshot(KEY)
+    expect(save.mock.calls.length).toBe(savesAfterAdd)
+    expect(await raw()).toBe(bytes)
+    expect(await listing()).toEqual([`${KEY}.json`])
+  })
+
+  it('F050_AC5_snapshotOfAnUnknownKeyIsNullAndWritesNothing', async () => {
+    const highlights = make()
+    expect(await highlights.snapshot(uuid(1).replace(/-/g, '').padEnd(32, '0'))).toBeNull()
+    expect(await listing()).toEqual([])
+  })
+})

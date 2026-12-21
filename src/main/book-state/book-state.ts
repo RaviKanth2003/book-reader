@@ -93,6 +93,11 @@ export interface BookStates {
    * file (or a read-only one) changes nothing. Never rejects: a failure is one log line (no path).
    */
   keepLastBookPage(lastBook: LastBook): Promise<void>
+  /**
+   * F-050: the saved page offset of a book loaded in this session (0 unless its status is 'ok'), after
+   * the key's queue; null when the book isn't loaded. Reads nothing from disk, writes nothing.
+   */
+  offsetOf(key: string): Promise<number | null>
   /** For the library allow-list. */
   recentPaths(): string[]
   /** One entry per loaded file, keyed `books\<key>.json`: settles after its pending work. */
@@ -341,6 +346,14 @@ export function createBookStates(deps: BookStateDeps): BookStates {
     })
   }
 
+  function offsetOf(key: string): Promise<number | null> {
+    return enqueue(key, () => {
+      const entry = entries.get(key)
+      if (entry === undefined || entry.opened === null) return Promise.resolve(null)
+      return Promise.resolve(entry.status === 'ok' ? entry.file.get().data.pageOffset : 0)
+    })
+  }
+
   function recentOne(path: string): Promise<RecentBook> {
     const key = keyOf(path)
     bookNames.set(key, win32.basename(path))
@@ -434,5 +447,5 @@ export function createBookStates(deps: BookStateDeps): BookStates {
     }).catch(() => undefined)
   }
 
-  return { load, setPage, setDirection, setPageOffset, recent, remove, keepLastBookPage, recentPaths, flushAll, forget }
+  return { load, setPage, setDirection, setPageOffset, offsetOf, recent, remove, keepLastBookPage, recentPaths, flushAll, forget }
 }

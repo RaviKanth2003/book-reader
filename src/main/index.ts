@@ -30,6 +30,7 @@ import { createMeaning } from './meaning/meaning'
 import { nodeIndexFs } from './meaning/node-fs'
 import { meaningTestHooks } from './meaning/test-hooks'
 import { createWebSearch } from './web-search/web-search'
+import { registerNotebookIpc } from './ipc/notebook-ipc'
 import { registerOpenWithIpc } from './ipc/open-with-ipc'
 import { createOutbox } from './ipc/outbox'
 import { registerSavedIpc } from './ipc/saved-ipc'
@@ -46,6 +47,7 @@ import { watchRenderer } from './renderer-watch'
 import { createRequestLog } from './request-log'
 import { isAllowedRequest, type RequestPolicy } from './request-policy'
 import { createAppLibrary } from './library'
+import { createAppNotebook } from './notebook'
 import { createOcr, createOcrCache } from './ocr'
 import { createSessionBooks } from './session-books'
 import { createRelocate, createRelocateFailureSwitch } from './relocate/relocate'
@@ -245,17 +247,15 @@ if (!app.requestSingleInstanceLock()) {
     const coversDir = join(appStorageDir(), 'covers')
     // F-027: `<storage dir>/titles` holds titles.json, a fourth F-000 storage. A failed save is only
     // one log line (titles are read again each session), never a toast; no line holds a title.
-    const titlesFile = createTitlesFile({
-      storage: createStorage({
-        dir: join(appStorageDir(), 'titles'),
-        fs: savedDataFs.fs,
-        // a failed save is logged once, by the saved file, so skip it here
-        notify: (notice) => {
-          if (notice.kind !== 'save-failed') log.warn(`[titles] ${notice.kind}`)
-        }
-      }),
-      log
+    const titlesStorage = createStorage({
+      dir: join(appStorageDir(), 'titles'),
+      fs: savedDataFs.fs,
+      // a failed save is logged once, by the saved file, so skip it here
+      notify: (notice) => {
+        if (notice.kind !== 'save-failed') log.warn(`[titles] ${notice.kind}`)
+      }
     })
+    const titlesFile = createTitlesFile({ storage: titlesStorage, log })
     await titlesFile.load()
     titles = titlesFile
 
@@ -515,6 +515,22 @@ if (!app.requestSingleInstanceLock()) {
             }
           }
     cleanups.push(registerOpenWithIpc(win, openWithForPage))
+    // F-050: the Notebook reads every highlights file read-only; it never writes one.
+    cleanups.push(
+      registerNotebookIpc(
+        win,
+        createAppNotebook({
+          highlightsDir,
+          highlightsStorage,
+          booksStorage,
+          titlesStorage,
+          highlights: bookHighlights,
+          bookStates: states,
+          isKnownPath: (path) => library.isKnownPath(path),
+          log
+        })
+      )
+    )
     watchRenderer(win, { log, notices: appNotices, policy: createCrashPolicy() })
 
     // linkHooks exists exactly in test mode.

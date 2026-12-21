@@ -172,6 +172,13 @@ Out (goes to docs/backlog.md):
 - Follows the `ui-design` skill
 
 ## Edge cases
+- (changed by F-050, 2026-12-21) `highlights\` has one more reader: the Notebook
+  (`src/main/notebook/`) lists the folder (exact `<32 hex>.json` names only) and reads each file
+  with `storage.peek`, read-only: it never writes, migrates, makes a `.bak` or keeps a file aside,
+  so a damaged file is handled only when its own book is opened, exactly as before. For the open
+  book it takes the loaded entry (a read-only `snapshot` after the book's save queue), so a
+  highlight added a moment ago is listed. Items are checked with this spec's `splitValid` and
+  pair rule
 - **Learner decisions 2026-11-21 (F-007 plan spec problems 1–4):**
   1. Test mode only: `__bookReaderTest.addHighlightViaStore(input)` adds a highlight through the
      renderer store (as F-008's UI will), so AC-4 and AC-5 can be tested before F-008

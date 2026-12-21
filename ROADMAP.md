@@ -209,7 +209,7 @@ Build order:
 - [ ] F-047 Next and previous highlight keys: `J` / `K` walk the highlights in page order and select each one; a step to another spread is a jump with Back (ready; Team A 1st)
 - [ ] F-048 Highlights panel by chapter and colour: chapter headers from F-038's chapter rule, five colour buttons that filter the list (ready; Team A 2nd)
 - [ ] F-049 Search result list with snippets: every match as a row in the right-hand dock, with its page and the words around it; a click jumps (ready; Team A 3rd)
-- [ ] F-050 Notebook, step 1: a `Books | Notebook` switch on the Library; every book's highlights and notes read read-only and listed by book, Missing books included, network paths never touched (ready; Team B, starts after F-040 merges)
+- [x] F-050 Notebook, step 1: a `Books | Notebook` switch on the Library; every book's highlights and notes read read-only and listed by book, Missing books included, network paths never touched (done (review), merged 2026-12-21 as 2bf39ac; Gate 2 product acceptance: Accept, product-owner 2026-12-21; full e2e skipped by the learner, it and AC-7's `@slow` `notebook-many.spec.ts` run on `main` next session)
 - [ ] F-051 Notebook, step 2: a filter box over text, notes and titles; a row opens its book at that highlight, with Back to the page I was reading (ready; Team B, after F-050, v0.9 and F-041)
 
 Planned next (learner 2026-12-20, no specs yet): **v0.12 Beyond the app**: OCR in more languages,

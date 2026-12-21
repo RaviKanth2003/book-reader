@@ -156,3 +156,50 @@ in the Notebook; "Export highlights of all books at once" as a Notebook button.
 ## Backlog lines added
 - Recent books on a network share: the stat when the Library draws (needs a decision).
 - "All books' notes" link in the highlights panel (fast lane after F-048 and F-050).
+
+## F-050 Gate 2 (product acceptance, 2026-12-21)
+
+**Accept.** Merged as `2bf39ac`. One proof is still owed (AC-7's slow e2e, below).
+
+| Checked | Result |
+|---|---|
+| User story (one place that lists every book's highlights and notes, grouped by book, without opening each book) | Met: AC-1 to AC-6 each have a passing e2e and unit tests (`check-ac F-050` 7/7). The list is read-only, fresh on every visit, lists Missing books, and looking changes no file (AC-4 hashes the data folder) |
+| Code review | `code-review-F-050.md` round 2: APPROVED, 0 blocking, 1 non-blocking (AC-1 wording: decided below). Round 1's three blockers are fixed: two wrong tests, and a real one, a `//nas/…` share path was checked |
+| Tests | Unit 1337/1337; 72/72 e2e over notebook, library, recent, library-open, highlights-data, page-offset and back-after-jump |
+| Not run | **AC-7's `@slow` e2e, `e2e/notebook-many.spec.ts`**, in neither review round: the time, mounted-count, memory and 25,000-row claims rest on the unit caps tests alone. **The full e2e**: skipped by the learner at this merge; a stopped partial run showed 2 failures in its first ~55 tests, names not recorded, so it is not known whether F-050 caused them. Both run on `main` next session, one at a time (backlog) |
+| Click-through | Not walked yet. Two F-050 lines added to `docs/click-through.md` (v0.11); not a condition of this acceptance, as for earlier features |
+| Rules kept | D1 (no share is contacted because the reader looked at the Notebook, in every slash form), D4 (orphaned highlights are listed, never deleted), D5 (files read each time, no index; nothing saved), D10 (the log holds counts only), IPC baseline (`notebook:load` takes no argument and checks `fromPage`) |
+
+Why Accept with a proof owed: what the reader asked for is built and proven for ordinary data
+(real highlight files are kilobytes). AC-7 is about 15,000 rows and more; its caps are unit-proven
+and its measuring test must run alone, which the learner's skipped run did not allow today. If it
+fails, F-050 is reopened as a fix before F-051 starts (F-051 AC-7 uses the same 15,000 rows).
+
+| # | Question | Decision | Reason |
+|---|---|---|---|
+| 1 | Review round 2, finding 1: AC-1 said "no title is cached for either, so the names are the file names"; the tests expect `Outline`, `Highlight text` | **Fix the spec, no code change** (Decision 13): AC-1's group names follow the Book title rule; file names only for a book the Library never showed | The wording was mine at Gate 1 (R3) and wrong about the test world: any book in the grid gets its title cached by F-027. The reader should see the same name in the Notebook as on the card. Not a rule changed by accident: the Book title rule was already in the spec |
+| 2 | Plan Spec problem 1: `NotebookBook.pageCount` | Accepted; in the interface (Decision 10) | F-040's page text cannot be built without it |
+| 3 | Plan Spec problems 2 and 3: unreadable or empty | Accepted as proposed (Decision 11): no valid highlight → skipped silently, whatever its `book`; valid highlights with no valid `book`, or a file that can't be read → unreadable | "Couldn't be read" should mean "notes of yours are not shown". A file with nothing in it loses the reader nothing; counting it would be a false alarm |
+| 4 | Plan Spec problem 4: a book whose rows were all cut by a cap | Left out of `books`; `truncated` reports it (Decision 12) | An empty group would look like a fault |
+| 5 | Plan Spec problem 5: test switches in the renderer only | Accepted (Decision 14) | Main gets no test code; the handler's checks are unit-tested |
+| 6 | Plan Spec problem 6 and the pinned row: the `Library` heading kept, visually hidden; the whole header row pinned | Accepted (Decision 16) | Focus over a book and F-011's tests stay as they were; screen readers still get a heading. The buttons staying in view with the tabs is calmer than a row that splits on scroll |
+| 7 | No `highlights\` folder | The empty list (Decision 15) | A fresh install has no folder; "No highlights yet" is the truth, an error is not |
+| 8 | Review findings 5 (main imports renderer `lib/`) and 6 (a cut-off check keeps running) | Backlog: fast lane after F-048, and unassigned low | Neither changes what the reader sees |
+
+**Older specs brought up to date (job 6).** No rule changed by accident; each note says "changed by F-050, 2026-12-21".
+
+| Spec | What now reads true |
+|---|---|
+| F-011 Library | The heading is the `Books \| Notebook` tab list, pinned with the header buttons; `Rescan` hidden on Notebook; the hidden `Library` heading kept; `Books` after every start |
+| F-007 Highlight data | One more reader of `highlights\`, read-only (`peek`, or the open book's loaded entry); damaged-file handling unchanged |
+| F-012 Reading progress | `books\<key>.json` read read-only for `pageOffset`; the `Missing` badge and path check reused |
+| F-027 Book titles | `titles.json` read read-only by main for the group names; same sensible-title rule |
+| F-023 | The three files are read with `storage.peek`, as `recentOne` does; the log line holds counts |
+| F-031 Backup and restore | Nothing to back up; the exact-name rule is shared |
+| F-001 Open a book | The test hook list names the four Notebook entries |
+| F-051 Notebook, step 2 (ready, not built) | Allow rule 3 uses F-050's share test (any mix of `\` and `/`); AC group titles follow the Book title rule; hook names as built |
+| F-040, F-030, F-048, F-049 | Checked, nothing to change: F-040's offset form is used as written; relocate keeps the old key's file aside and the book is listed once (AC-3); `visibleRange` and F-048's function are untouched |
+
+**For the learner (nothing to decide):** `CLAUDE.md` Architecture can name `src/main/notebook/`
+(the spec's Gate 2 list; only you edit that file). Next session: the full e2e on `main`, then
+`notebook-many.spec.ts` alone.

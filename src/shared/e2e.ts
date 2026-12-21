@@ -69,6 +69,26 @@ export interface BookReaderTestHook {
   getHighlightSelection(): { selection: 'text' | 'area' | null; selectedId: string | null }
   /** F-009: the pending area selection (page and box in CSS px relative to the page box), or null. */
   areaSelection(): { page: number; box: HookBox } | null
+  /** F-050: the Notebook store as counts: books, rows listed, files unreadable, the cap's `truncated`. */
+  notebookState(): {
+    status: 'idle' | 'loading' | 'ok' | 'failed'
+    books: number
+    rows: number
+    unreadable: number
+    truncated: { shown: number; total: number } | null
+  }
+  /** F-050: the listed rows in display order (`bookTitle` is the group's title as shown). */
+  notebookRows(): Array<{
+    bookTitle: string
+    pageText: string
+    text: string | null
+    note: string | null
+    color: string
+  }>
+  /** F-050: delays the NEXT `notebook:load` result by `ms` (like setHighlightsLoadDelay). */
+  setNotebookDelay(ms: number): void
+  /** F-050: the NEXT `notebook:load` rejects with an Error whose message is `reason`. */
+  failNextNotebookLoad(reason?: string): void
   /**
    * F-011: the library store as the page sees it. `folders` are the scan's folder paths in list
    * order; `books` are the cards in order; `cover` is the card's `data-cover` ('loading' while its

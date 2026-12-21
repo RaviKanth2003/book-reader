@@ -95,6 +95,8 @@ shown.
   present in a normal build.
   (changed by F-037, 2026-12-21: later features added their own entries to the hook; F-037 adds
   `getJumpHistory()`, the stack of origin pages, test mode only.)
+  (changed by F-050, 2026-12-21: `notebookState()`, `notebookRows()`, `setNotebookDelay(ms)` and
+  `failNextNotebookLoad(reason?)`, test mode only, renderer only.)
 - Window title: the book's title (F-027's `displayTitle`: the PDF's title when sensible, else the
   file name without `.pdf`, `_` and `+` as spaces) + " — Book Reader"; "Book Reader" when no book
   is open (changed by F-027, 2026-11-27)

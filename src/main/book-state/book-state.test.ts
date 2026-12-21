@@ -888,3 +888,36 @@ describe('book state module: page offset (F-040)', () => {
     expect(await listing()).toEqual([`${KEY}.json`])
   })
 })
+
+describe('book state module: offsetOf (F-050, the Notebook reads the loaded entry)', () => {
+  it('F050_AC5_offsetOfIsNullWhenNotLoadedAndTheOffsetSetAMomentAgo', async () => {
+    await seed(5, { pageOffset: 9 })
+    const states = make()
+    // catches: reading the file for a book nobody loaded (null means "ask the file, read-only")
+    expect(await states.offsetOf(KEY)).toBeNull()
+
+    await states.load(OPENED)
+    expect(await states.offsetOf(KEY)).toBe(9)
+    await states.setPageOffset(KEY, 3)
+    // catches: the loaded value not refreshed by a set that just finished
+    expect(await states.offsetOf(KEY)).toBe(3)
+  })
+
+  it('F050_AC5_offsetOfIsZeroForAChangedBookAndWritesNothing', async () => {
+    await seed(5, { pageOffset: 4 })
+    const before = await raw()
+    const states = make()
+    await states.load(CHANGED)
+    // catches: the old book's offset shown for a book that changed (status is not 'ok')
+    expect(await states.offsetOf(KEY)).toBe(0)
+    expect(await raw()).toBe(before)
+    expect(await listing()).toEqual([`${KEY}.json`])
+  })
+
+  it('F050_AC5_offsetOfADamagedLoadedBookIsZero', async () => {
+    await writeFile(fileOf(), '{ damaged', 'utf8')
+    const states = make()
+    await states.load(OPENED)
+    expect(await states.offsetOf(KEY)).toBe(0)
+  })
+})

@@ -85,6 +85,8 @@ export interface Library {
   saveCover(path: unknown, bytes: unknown): Promise<void>
   /** F-027: caches the PDF title of a listed book (cut to 400 code points); never logs it. */
   saveTitle(path: unknown, title: unknown): Promise<void>
+  /** F-050: whether this exact path is in the scan or in Recent (the reader chose it there). No disk access. */
+  isKnownPath(path: string): boolean
   /** Test hook: library:read calls that reached the file system. */
   readsDone(): number
 }
@@ -320,6 +322,8 @@ export function createLibrary(deps: LibraryDeps): Library {
         log.warn(`[library] couldn't save a title: ${error instanceof Error ? error.name : 'unknown'}`)
       }
     },
+
+    isKnownPath: (path) => allowList.isAllowed(path),
 
     readsDone: () => reads
   }

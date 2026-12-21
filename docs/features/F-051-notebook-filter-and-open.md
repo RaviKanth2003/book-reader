@@ -8,6 +8,8 @@ depends_on: [F-001, F-007, F-010, F-011, F-012, F-014, F-030, F-037, F-050]
 
 Drafted 2026-12-20 by the product-owner agent (ROADMAP v0.11 "Study"; learner 2026-12-20: "yes draft
 v0.11 specs too"). Second half of the Notebook; F-050 reads and lists.
+Checked against F-050 as built (product-owner, 2026-12-21, F-050 Gate 2): the share-path form in
+allow rule 3, the group titles in AC-1 and the test hook names below now match the merged code.
 Gate 1: decided by Fable (product-owner agent) in the learner's place on 2026-12-20, after spec
 review round 1 and the planner's, advisor's and code-reviewer's advice
 (`docs/reviews/po-decisions-v0.11.md`).
@@ -83,8 +85,9 @@ Out (goes to `docs/backlog.md`):
 2. Before a path goes on the list (and into the answer as openable) main checks it:
    `isAbsoluteBookPath` (`src/main/saved/last-book.ts`), the path length cap there, a name ending
    in `.pdf` (any case), no NUL character.
-3. **A network share path (starting with `\\`) never goes on the Notebook's part** (F-050
-   `place: 'network'`). If the Library scan or Recent already holds that exact string, it is
+3. **A network share path never goes on the Notebook's part** (F-050 `place: 'network'`, and the
+   same test: the first two characters are each `\` or `/`, so `//nas/…` and `\/nas\…` count as
+   `\\nas\…`; changed by F-050, 2026-12-21, review finding 3). If the Library scan or Recent already holds that exact string, it is
    allowed by those parts as today, and the row opens.
 4. `library:open` stays allow-only. A missing or changed file goes through the same `readBook`
    checks as a Recent book (stat, size cap, fingerprint) and gives Recent's errors.
@@ -93,7 +96,11 @@ Out (goes to `docs/backlog.md`):
 6. Logs hold counts and reasons only, never a path, title or text (D10).
 
 ## Acceptance criteria
-The tests write the highlights files before launch, as in F-050.
+The tests write the highlights files before launch, as in F-050. Group names follow F-050's Book
+title rule: a book in the library folder shows the Library's cached title (`Outline`, `Highlight
+text`), any other its file name without `.pdf`; where an AC below says the book `outline`, the
+test names the group as F-050's tests do (wait for the titles with `settleTitles`). The filter
+ignores case, so the typed words below match either form.
 
 
 - AC-1 (filter over text, notes and titles): Given `highlight-text.pdf` with a highlight on S1
@@ -184,7 +191,8 @@ The tests write the highlights files before launch, as in F-050.
   the reading area. F-011 AC-3 pins "`Ctrl+F` opens nothing" on the Library; that stays true on the Books tab and
   gains the Notebook exception (AC-2). `lib/input-map.ts` is also changed by F-037, F-038 and
   F-041 (planner): F-051 builds after them.
-- **Test hook:** F-050's `notebookRows()` returns the filtered rows; `notebookState()` gains
+- **Test hook:** F-050's `notebookRows()` (`{ bookTitle, pageText, text, note, color }`) returns
+  the filtered rows; F-050's `setNotebookDelay(ms)` and `failNextNotebookLoad(reason?)` stay; `notebookState()` gains
   `filter` and `tab`; the opener exposes its open count (test mode only).
 
 ## UI

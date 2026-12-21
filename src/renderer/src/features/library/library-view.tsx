@@ -1,8 +1,11 @@
 // The library page (F-011): the header (heading, Add folder, Rescan, Open a file), the folder
 // pills and "All books" as a grid of cards, with its loading, empty and error states.
+// F-050: a `Books | Notebook` switch in the heading's place (the heading stays, hidden but for
+// screen readers); `Notebook` shows every book's highlights instead of the folders, Recent and grid.
 import { BookOpen, FolderPlus, RefreshCw } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Button } from '../../components/ui/button'
+import { notebookStore, NotebookTabs, NotebookView, type LibraryTab } from '../notebook'
 import { FolderPills } from './folder-pills'
 import { addLibraryFolder, refreshLibrary, useLibrary } from './index'
 import { LibraryCard } from './library-card'
@@ -47,6 +50,13 @@ export function LibraryView({
   const recent = useLibrary((state) => state.recent)
   const spinning = useSlowScan()
   const [root, setRoot] = useState<HTMLDivElement | null>(null)
+  // F-050: every visit starts on Books; the Notebook's list is loaded when it is shown and dropped when it is left.
+  const [tab, setTab] = useState<LibraryTab>('books')
+  useEffect(() => {
+    if (tab === 'notebook') void notebookStore.getState().load()
+    return () => notebookStore.getState().clear()
+  }, [tab])
+  const notebook = tab === 'notebook'
 
   let body: React.ReactNode
   if (scan === null) {
@@ -90,27 +100,40 @@ export function LibraryView({
     <div ref={setRoot} className={`h-full overflow-auto${transparent ? '' : ' bg-reading-bg'}`}>
       <NearViewRootContext value={root}>
         <div className="mx-auto flex max-w-6xl flex-col gap-6 p-8">
-          <div className="flex flex-wrap items-center gap-3">
-            <h2 id={LIBRARY_HEADING_ID} ref={headingRef} tabIndex={-1} className="text-xl font-extrabold text-text">
+          <div
+            className={`sticky top-0 z-10 -mx-8 -mt-8 flex flex-wrap items-center gap-3 px-8 pt-8 pb-3${
+              transparent ? ' bg-reading-bg/90 backdrop-blur-sm' : ' bg-reading-bg'
+            }`}
+          >
+            <h2 id={LIBRARY_HEADING_ID} ref={headingRef} tabIndex={-1} className="sr-only">
               Library
             </h2>
+            <NotebookTabs tab={tab} onSelect={setTab} />
             <div className="ml-auto flex flex-wrap items-center gap-2">
               <Button variant="secondary" size="sm" onClick={() => void addLibraryFolder()}>
                 <FolderPlus aria-hidden="true" className="size-4" />
                 Add folder
               </Button>
-              <Button variant="secondary" size="sm" onClick={() => void refreshLibrary()}>
-                <RefreshCw aria-hidden="true" className={spinning ? 'size-4 animate-spin' : 'size-4'} />
-                Rescan
-              </Button>
+              {!notebook && (
+                <Button variant="secondary" size="sm" onClick={() => void refreshLibrary()}>
+                  <RefreshCw aria-hidden="true" className={spinning ? 'size-4 animate-spin' : 'size-4'} />
+                  Rescan
+                </Button>
+              )}
               <Button variant="secondary" size="sm" onClick={onOpen}>
                 Open a file
               </Button>
             </div>
           </div>
-          {scan !== null && <FolderPills folders={scan.folders} />}
-          {scan !== null && <RecentSection recent={recent} scan={scan} covers={covers} focusOnShow={focusRecent} />}
-          {body}
+          {notebook ? (
+            <NotebookView scrollRoot={root} />
+          ) : (
+            <>
+              {scan !== null && <FolderPills folders={scan.folders} />}
+              {scan !== null && <RecentSection recent={recent} scan={scan} covers={covers} focusOnShow={focusRecent} />}
+              {body}
+            </>
+          )}
         </div>
       </NearViewRootContext>
     </div>

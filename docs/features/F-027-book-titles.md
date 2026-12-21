@@ -117,6 +117,10 @@ Out (goes to docs/backlog.md):
 - No new controls. Follows the `ui-design` skill
 
 ## Edge cases
+- (changed by F-050, 2026-12-21) The Notebook's group names use the same title: main reads
+  `titles.json` with `storage.peek` (read-only, never written by the Notebook) and applies this
+  spec's sensible-title rule. A book with no cached title (the Library never showed it) reads as
+  its file name without `.pdf`
 - No metadata, an empty or whitespace title, or an unreadable XMP block: file-name fallback
 - Garbage title (`Microsoft Word - …`, `untitled`, only punctuation): file-name fallback
 - Right-to-left and CJK titles (`rtl.pdf`, `cjk.pdf`): kept as they are, `dir="auto"`; the 120

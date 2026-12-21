@@ -2,7 +2,7 @@
 id: F-050
 title: Notebook, step 1 - every book's highlights and notes in one list
 release: v0.11
-status: ready
+status: done (review)
 depends_on: [F-000, F-007, F-010, F-011, F-012, F-016, F-023, F-027, F-029, F-030, F-031, F-040]
 ---
 
@@ -13,6 +13,10 @@ Gate 1: decided by Fable (product-owner agent) in the learner's place on 2026-12
 review round 1 and the planner's, advisor's and code-reviewer's advice
 (`docs/reviews/po-decisions-v0.11.md`).
 
+Gate 2: product acceptance **Accept**, product-owner 2026-12-21 (merged as `2bf39ac`;
+`docs/reviews/po-decisions-v0.11.md` "F-050 Gate 2"). The spec below reads as built: see
+Decisions 10 to 17. One proof is still owed: AC-7's `@slow` e2e (`e2e/notebook-many.spec.ts`) has
+not run yet; it runs alone with the next full e2e on `main`.
 
 ## User story
 As a reader who highlights in many books, I want one place that lists the highlights and notes of
@@ -74,12 +78,17 @@ Out (goes to `docs/backlog.md`):
 - **Which files:** every `highlights\<key>.json` whose name is exactly 32 hex characters plus
   `.json`. At most 2,000 files are read (F-031's entry cap): with more, the 2,000 with the newest
   modification time; the others are counted in `filesLeftOut` and the last line reads `Some books
-  were left out.` A file over 16 MB is not parsed and counts as unreadable (the caps below cut the
+  were left out.` No `highlights\` folder at all (a fresh data folder) is the empty list, not a
+  failure (Decision 15). A file over 16 MB is not parsed and counts as unreadable (the caps below cut the
   answer, not the parse, so the file size bounds main's memory).
 - **A book is listed** when its file can be read, has a valid `book` identity and at least one
-  valid highlight. A file that can't be parsed, has no valid `book`, is not a saved file, or has a
-  `schemaVersion` **lower** than the app's (opening the book itself migrates it) counts as
-  **unreadable** (one number for the screen; the file is left exactly as it is). A file with a
+  valid highlight. A file that can't be parsed, is not a saved file, has a `schemaVersion`
+  **lower** than the app's (opening the book itself migrates it), or has valid highlights but no
+  valid `book` counts as **unreadable** (one number for the screen; the file is left exactly as it
+  is). A file that parses at the app's version or newer and has **no valid highlight** is skipped
+  silently, with or without a valid `book`: there is nothing to show or lose (Decision 11). A
+  listed name that can no longer be read when its turn comes (it vanished meanwhile) also counts
+  as unreadable. A file with a
   `schemaVersion` above the app's is read if its items pass the checks (reading changes nothing).
   The line is `1 book's highlights couldn't be read.` or `<n> books' highlights couldn't be read.`
 - **A row** is one highlight; a cross-page highlight (F-029) is one row with both pages. Items
@@ -99,10 +108,12 @@ Out (goes to `docs/backlog.md`):
   is kilobytes), applied in main before the answer is sent: text cut to 600
   characters per row with `…`, a note whole (at most 2,000, F-016); at most 20,000 rows and
   5,000,000 characters of text and notes in all. Rows are counted in display order; the first row
-  that would pass a cap and every later row are left out and counted.
+  that would pass a cap and every later row are left out and counted. A book whose rows were all
+  cut is left out of `books`; `truncated` reports the cut (Decision 12).
 - **Where the file is (`place`):** each listed book's path is checked as the Recent row checks
   it, at most 8 checks at a time, each cut off after 1 s: `'ok'`, or `'missing'` (not there, not
-  checkable, or cut off). **A path on a network share (it starts with `\\`) is never touched by
+  checkable, or cut off). **A path on a network share (its first two characters are each `\` or `/`:
+  `\\nas\…`, `//nas/…`, `\/nas\…`; Windows reads them all as a share) is never touched by
   the Notebook** unless the exact same string is already in the Library's scan or in Recent (the
   reader chose it there): otherwise its `place` is `'network'`, no check is made (no network
   contact because the reader looked at the Notebook; D1, code-reviewer) and its badge is `Network
@@ -115,9 +126,11 @@ The tests write `highlights\<key>.json` (and `books\<key>.json` where said) befo
 - AC-1 (the list): Given saved highlights for `highlight-text.pdf` (two text highlights on pages 2
   and 3, the newer made at 10:00) and for `outline.pdf` (one on page 5, made at 11:00), when I
   open the Library and press `Notebook`, then the list shows the group `outline` with `1
-  highlight` first, then `highlight-text` with `2 highlights` (no title is cached for either, so
-  the names are the file names), each row under its book in page order, and the count line reads
-  `3 highlights in 2 books`. When I press `Books`, then
+  highlight` first, then `highlight-text` with `2 highlights`, each row under its book in page order, and the count line reads
+  `3 highlights in 2 books`. (Reworded at Gate 2, Decision 13: the group names follow the Book
+  title rule. In the e2e both books are in the library folder, so the Library has cached their PDF
+  titles and the groups read `Outline` and `Highlight text`; a book the Library never showed
+  reads as its file name without `.pdf`, as `old-book` in AC-3.) When I press `Books`, then
   the Library is as before (folders, Recent, grid). Given a book open and the Library shown over
   it (`Ctrl+L`), the same switch and list are there.
 - AC-2 (what a row shows): Given `highlight-text.pdf` with a Mint highlight on S1 (page 2) with
@@ -195,6 +208,7 @@ The tests write `highlights\<key>.json` (and `books\<key>.json` where said) befo
         place: 'ok' | 'missing' | 'network'
 
     pageOffset: number     // F-040, 0 when none
+    pageCount: number      // the saved identity's page count; the page text rule needs it (Decision 10)
     rows: NotebookRow[]
   }
   interface NotebookRow {
@@ -218,12 +232,17 @@ The tests write `highlights\<key>.json` (and `books\<key>.json` where said) befo
   48 px, row 76 px (F-010's row height), through F-050's own function in `lib/panel-window.ts`.
 - **Test hook:** `notebookState()` → `{ status, books, rows, unreadable, truncated }` (counts) and
   `notebookRows()` → the listed rows' `{ bookTitle, pageText, text, note, color }` in display
-  order; a delay and a fail-next switch for the load (test mode only).
+  order; a delay and a fail-next switch for the load, `setNotebookDelay(ms)` and
+  `failNextNotebookLoad(reason?)` (test mode only). Both switches live in the renderer's hook and
+  wrap the preload call; main has no test hook, and `notebook:load`'s argument and sender checks
+  are unit-tested on the handler (Decision 14).
 
 ## UI
 - **Switch:** two tabs, `Books` and `Notebook`, **in the place of the Library's heading**
   (advisor: the tabs are the heading; the active one is filled), pinned at the top of the
-  Library's scroll area so they stay in view. `Add folder`, `Rescan`
+  Library's scroll area so they stay in view (the whole header row is pinned). The `Library`
+  heading stays in the page for screen readers and as the focus target over a book
+  (`h2#library-heading`, visually hidden; Decision 16). `Add folder`, `Rescan`
   and `Open a file` stay in the header; `Rescan` is hidden on the Notebook tab.
 - **Count line** under the tabs, `--text-muted`: `3 highlights in 2 books`; not shown while
   loading or empty.
@@ -244,6 +263,8 @@ The tests write `highlights\<key>.json` (and `books\<key>.json` where said) befo
 - A book whose file changed since (`changed`, F-007): the Notebook can't know without opening the
   PDF and lists the saved highlights; opening the book warns as today
 - A highlights file with `highlights: []`, or only invalid items: not listed, not "unreadable"
+  (also when its `book` is not valid; Decision 11)
+- No `highlights\` folder yet: the empty state, no error (Decision 15)
 - A `books\<key>.json` that is damaged or missing: offset 0; the file is not touched
 - A stored `pageOffset` on a book that has printed labels inside the PDF (only by a hand edit;
   F-040 doesn't offer the control there): the Notebook shows the offset form; accepted
@@ -274,10 +295,16 @@ The tests write `highlights\<key>.json` (and `books\<key>.json` where said) befo
 screen. Review on the top tier (main + IPC + saved data).
 
 ## Specs and files updated at Gate 2
-- `docs/features/F-011-library.md`: the Library has a `Books | Notebook` switch.
-- `docs/features/F-007-*.md` / `F-023`: one more reader of `highlights\`, read-only.
-- `docs/features/F-031-backup-restore.md`: nothing to back up for the Notebook (it saves nothing).
-- `CLAUDE.md` Architecture (`src/main/notebook/`), by the learner.
+- `docs/features/F-011-library.md`: the Library has a `Books | Notebook` switch (done at Gate 2,
+  2026-12-21).
+- `docs/features/F-007-*.md` / `F-023`: one more reader of `highlights\`, read-only (done at
+  Gate 2, 2026-12-21; also F-012, F-027 and F-040, whose files and rules the Notebook reads, and
+  F-001's test hook list).
+- `docs/features/F-031-backup-restore.md`: nothing to back up for the Notebook (it saves nothing)
+  (done at Gate 2, 2026-12-21).
+- `docs/features/F-051-notebook-filter-and-open.md`: brought in line with F-050 as built (the
+  share-path form, the titles, the hook names; done at Gate 2, 2026-12-21).
+- `CLAUDE.md` Architecture (`src/main/notebook/`), by the learner (still open).
 
 ## Proposals for the learner (not in this spec)
 1. Bookmarks (F-039) as rows in the Notebook: you asked for "all highlights and notes"; a bookmark
@@ -302,6 +329,22 @@ Decided by the product-owner agent in the learner's place (`docs/reviews/po-deci
 8. Seven ACs: the IPC part of the old AC-8 is in AC-4, its look and log part in AC-6.
 9. A network share path is never checked or opened from the Notebook unless the Library scan or
    Recent already holds it (code-reviewer; D1).
+
+## Decisions (Gate 2, 2026-12-21, product-owner; `po-decisions-v0.11.md` "F-050 Gate 2")
+10. `NotebookBook` has `pageCount` (plan Spec problem 1): F-040's page text needs it and the
+    renderer builds the text.
+11. Unreadable or empty (plan Spec problems 2 and 3): a file with no valid highlight is skipped
+    silently, even when its `book` is not valid; unreadable is "can't be parsed, not a saved file,
+    older `schemaVersion`, over 16 MB, vanished, or valid highlights with no valid `book`".
+12. A book whose rows were all cut by a cap is not in `books` (plan Spec problem 4).
+13. AC-1's group names follow the Book title rule (review round 2, finding 1): the Library's
+    cached title wins, as for any book the reader sees in the grid.
+14. The load's test switches are in the renderer only (plan Spec problem 5).
+15. No `highlights\` folder is the empty list.
+16. The header row is pinned as a whole and keeps a visually hidden `Library` heading (plan Spec
+    problem 6): focus over a book and F-011's tests are unchanged.
+17. A share path is recognised in every slash form (review round 1, finding 3): the rule's purpose
+    is "no network contact because I looked at my notes" (D1), so `//nas/…` counts as `\\nas\…`.
 
 ## Open questions
 None.

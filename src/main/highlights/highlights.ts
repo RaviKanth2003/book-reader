@@ -84,6 +84,11 @@ export interface Highlights {
    * loads the file again). Never rejects.
    */
   forget(key: string): Promise<void>
+  /**
+   * F-050: the loaded entry's file as it is now, after the key's queue (so an add a moment ago is in
+   * it); null when the key isn't loaded. Reads nothing from disk and writes nothing.
+   */
+  snapshot(key: string): Promise<HighlightsFile | null>
 }
 
 type Operation = 'load' | 'add' | 'remove' | 'restore' | 'update'
@@ -438,5 +443,14 @@ export function createHighlights(deps: HighlightsDeps): Highlights {
     }).catch(() => undefined)
   }
 
-  return { load, add, remove, restore, update, updateSync, flushAll, forget }
+  function snapshot(key: string): Promise<HighlightsFile | null> {
+    return enqueue(key, () => {
+      const entry = entries.get(key)
+      if (entry === undefined) return Promise.resolve(null)
+      const { book, highlights } = entry.file.get().data
+      return Promise.resolve({ book, highlights: [...highlights] })
+    })
+  }
+
+  return { load, add, remove, restore, update, updateSync, flushAll, forget, snapshot }
 }
