@@ -41,12 +41,19 @@ Out (goes to docs/backlog.md):
 | Click on a link area | Follow the link (F-025); a click outside every link area does nothing | Same |
 | `Ctrl+,` | Open settings (F-022), any state, also in a text input | Same |
 | `Ctrl+G` | Open go-to-page | Open go-to-page |
+| `Alt+Left` | Back to the page you came from (F-037; nothing without a Back target; works in a text input and on a button; nothing while `modalOpen`, the link question or the library is open; not with `Shift`, `Ctrl` or `Meta`; a repeat does nothing; the browser default is always prevented, also for `Alt+Right`, also with no book open) (changed by F-037, 2026-12-21: new row) | Same key, same result (not mirrored) |
 | `Escape` (in go-to-page) | Close go-to-page | Close go-to-page |
 | `Ctrl+O` | Open a book (F-001) | Open a book |
 | `Tab` / `Enter` / `Space` on a button | Focus / press that button only (other keys still work) | Same |
 | "Next spread" button | Right edge, arrow points right | Left edge, arrow points left |
 | "Previous spread" button | Left edge, arrow points left | Right edge, arrow points right |
 
+- **Jumps and Back (changed by F-037, 2026-12-21):** entering a page in go-to-page is a jump: it
+  goes through F-037's `jumpToPage(page, 'goto')`, which remembers the page it left unless the
+  target is in the shown spread. The indicator row holds F-037's "Back to page <label>" button at
+  the reading-start side of the indicator when there is a Back target. Page keys, the wheel,
+  `Home` and `End` are not jumps. `Alt+Right` is reserved (always prevented, does nothing): no
+  later feature may take `Alt+Left` or `Alt+Right`.
 - **Highlight inputs (v0.2, same in both directions):** drag on a text or scanned page, `H`,
   click on a highlight, `Delete`/`Backspace`, the `Escape` order, `Ctrl+A`, `Ctrl+C` and
   `Ctrl+Shift+H` (highlights panel) are in `docs/releases/v0.2.md` "Input map additions" (F-008,

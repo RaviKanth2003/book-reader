@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { decideKey, decideWheel, isContentsKey, isPanelKey, isSearchKey, isSettingsKey, keyToZoom, searchStepKey, type InputContext, type InputDecision } from './input-map'
+import { decideBackKey, decideKey, decideWheel, isContentsKey, isPanelKey, isSearchKey, isSettingsKey, keyToZoom, searchStepKey, type BackKeyContext, type InputContext, type InputDecision } from './input-map'
 import type { FocusKind, NavKey } from './navigation'
 
 const AREA = { width: 1000, height: 600 }
@@ -342,5 +342,54 @@ describe('search keys (F-014)', () => {
     expect(searchStepKey(f3({ metaKey: true }))).toBeNull()
     expect(searchStepKey(e({ key: 'F4', ctrlKey: false }))).toBeNull()
     expect(searchStepKey(e())).toBeNull()
+  })
+})
+
+// ---- F-037: Alt+Left is "Back to the page you came from" ----------------------------------------
+
+describe('Alt+Left back key', () => {
+  const backCtx = (over: Partial<BackKeyContext> = {}): BackKeyContext => ({
+    enabled: true,
+    modalOpen: false,
+    hasTarget: true,
+    ...over
+  })
+  const alt = (k: string, over: Partial<NavKey> = {}): NavKey => key(k, { altKey: true, ...over })
+  const BACK = { kind: 'back' }
+  const PREVENT = { kind: 'none', prevent: true }
+
+  // wrong implementation caught: a key that fires with Shift/Ctrl/Meta, on a repeat, with no target,
+  // in a modal or with no book / one that leaves Alt+Left unprevented when it does nothing / one
+  // that mirrors the key in rtl (the context has no direction: the decision cannot depend on it)
+  it('F037_AC4_backKeyDecision', () => {
+    expect(decideBackKey(alt('ArrowLeft'), backCtx())).toEqual(BACK)
+
+    // nothing to do, but the browser's own history key never acts: always prevented
+    expect(decideBackKey(alt('ArrowLeft'), backCtx({ hasTarget: false }))).toEqual(PREVENT)
+    expect(decideBackKey(alt('ArrowLeft'), backCtx({ modalOpen: true }))).toEqual(PREVENT)
+    expect(decideBackKey(alt('ArrowLeft'), backCtx({ enabled: false, hasTarget: false }))).toEqual(PREVENT)
+    expect(decideBackKey(alt('ArrowLeft'), backCtx({ enabled: false }))).toEqual(PREVENT) // library over a book
+    expect(decideBackKey(alt('ArrowLeft', { repeat: true }), backCtx())).toEqual(PREVENT)
+    expect(decideBackKey(alt('ArrowLeft', { shiftKey: true }), backCtx())).toEqual(PREVENT)
+    expect(decideBackKey(alt('ArrowLeft', { ctrlKey: true }), backCtx())).toEqual(PREVENT)
+    expect(decideBackKey(alt('ArrowLeft', { metaKey: true }), backCtx())).toEqual(PREVENT)
+
+    // Alt+Right: no Forward, but also prevented, in every state
+    expect(decideBackKey(alt('ArrowRight'), backCtx())).toEqual(PREVENT)
+    expect(decideBackKey(alt('ArrowRight'), backCtx({ hasTarget: false, enabled: false }))).toEqual(PREVENT)
+    expect(decideBackKey(alt('ArrowRight', { shiftKey: true }), backCtx())).toEqual(PREVENT)
+
+    // not our key: no Alt, or another key (null: the rest of the Input map decides)
+    expect(decideBackKey(key('ArrowLeft'), backCtx())).toBeNull()
+    expect(decideBackKey(key('ArrowRight'), backCtx())).toBeNull()
+    expect(decideBackKey(key('ArrowLeft', { shiftKey: true }), backCtx())).toBeNull()
+    expect(decideBackKey(ctrl('ArrowLeft'), backCtx())).toBeNull()
+    expect(decideBackKey(alt('ArrowUp'), backCtx())).toBeNull()
+    expect(decideBackKey(alt('Backspace'), backCtx())).toBeNull()
+    expect(decideBackKey(alt('g'), backCtx())).toBeNull()
+
+    // the existing rows are untouched: plain arrows still page, and Alt+arrow is still no navigation
+    expect(decideKey(key('ArrowLeft'), 'other', ctx())).toEqual({ kind: 'move', action: 'previous', repeat: false })
+    expect(decideKey(alt('ArrowLeft'), 'other', ctx())).toEqual({ kind: 'none', prevent: false })
   })
 })

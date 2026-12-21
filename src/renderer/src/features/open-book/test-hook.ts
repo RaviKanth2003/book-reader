@@ -57,6 +57,8 @@ export function installTestHook(
     holdOcr: BookReaderTestHook['holdOcr']
     /** F-036: the meaning popup's state (features/meaning/test-hook.ts). */
     meaning: BookReaderTestHook['meaning']
+    /** F-037: the jump history's stack of origin pages. */
+    jumpHistory(): number[]
   }
 ): void {
   const { books, opener, e2e, highlights, renderedPages } = deps
@@ -142,6 +144,7 @@ export function installTestHook(
     getOcrPage: (page) => deps.getOcrPage(page),
     setOcrFailure: (failure) => deps.setOcrFailure(failure),
     holdOcr: (on) => deps.holdOcr(on),
-    meaning: deps.meaning
+    meaning: deps.meaning,
+    getJumpHistory: () => deps.jumpHistory()
   }
 }

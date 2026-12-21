@@ -48,17 +48,21 @@ async function setup(readOnly = false) {
     void h
   })
   const hideLibrary = vi.fn()
-  const jumper = createHighlightJumper({ books, highlights, reveal, hideLibrary })
-  return { books, highlights, reveal, hideLibrary, jumper, seenAtReveal }
+  // F-037: the jump goes through the one shared jump function (here a fake that moves the page)
+  const jump = vi.fn((page: number): void => books.getState().setCurrentPage(page))
+  const jumper = createHighlightJumper({ books, highlights, reveal, hideLibrary, jump })
+  return { books, highlights, reveal, hideLibrary, jump, jumper, seenAtReveal }
 }
 
 describe('jumping to a highlight', () => {
   it('F010_AC2_jumpSetsPageThenSelects', async () => {
-    const { books, highlights, reveal, hideLibrary, jumper, seenAtReveal } = await setup()
+    const { books, highlights, reveal, hideLibrary, jump, jumper, seenAtReveal } = await setup()
 
     // A highlight on another page: the page changes first, then the selection survives (F-008's
     // watch cleared the old selection on the page change; the jump selects after it).
     jumper.jump(H30.id)
+    expect(jump).toHaveBeenCalledTimes(1) // F-037 AC-1: one call to the shared jump per click
+    expect(jump).toHaveBeenCalledWith(30)
     expect(books.getState().book?.currentPage).toBe(30)
     expect(highlights.getState().selectedId).toBe(H30.id)
     expect(highlights.getState().selection).toBeNull()

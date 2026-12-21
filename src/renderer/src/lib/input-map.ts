@@ -161,3 +161,35 @@ export function decideWheel(e: WheelInput, ctx: InputContext): InputDecision {
   if (horizontal !== 0 && ctx.overflow.x) return { kind: 'scroll', dx: horizontal, dy: 0 }
   return NONE
 }
+
+/** F-037: what the Alt+Left / Alt+Right key decision needs. */
+export interface BackKeyContext {
+  /** A book is open and not loading, and the library is not shown. */
+  enabled: boolean
+  modalOpen: boolean
+  hasTarget: boolean
+}
+
+/**
+ * F-037: Alt+Left goes Back (both reading directions). Any Alt+ArrowLeft/ArrowRight is
+ * default-prevented, so Chromium's own history keys never act; null = not this key.
+ */
+export function decideBackKey(
+  e: NavKey,
+  ctx: BackKeyContext
+): { kind: 'back' } | { kind: 'none'; prevent: true } | null {
+  if (!e.altKey || (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight')) return null
+  if (
+    e.key === 'ArrowLeft' &&
+    !e.shiftKey &&
+    !e.ctrlKey &&
+    e.metaKey !== true &&
+    !e.repeat &&
+    ctx.enabled &&
+    !ctx.modalOpen &&
+    ctx.hasTarget
+  ) {
+    return { kind: 'back' }
+  }
+  return { kind: 'none', prevent: true }
+}

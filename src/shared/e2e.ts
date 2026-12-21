@@ -137,6 +137,8 @@ export interface BookReaderTestHook {
   meaning: {
     state(): { open: boolean; rect: { x: number; y: number; width: number; height: number } | null; shownMs: number | null }
   }
+  /** F-037: the jump history: the origin pages Back walks through, newest last. */
+  getJumpHistory(): number[]
   /** F-013: delays the NEXT outline load by `ms` (like setHighlightsLoadDelay). */
   setOutlineDelay(ms: number): void
   /** F-013: the NEXT outline load rejects with an error named FormatError. */

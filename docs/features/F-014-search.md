@@ -89,7 +89,9 @@ Out (goes to docs/backlog.md):
   relative to the page box (F-008's `textRangeBoxes` approach). They are drawn in a search layer
   between F-008's highlight layer and its text layer, `pointer-events: none`, not filtered by
   `--page-filter`. Zoom, resize or a page change redraws them
-- **Jump:** going to a match sets `currentPage` to its page like F-004's go-to (F-003 decides the
+- **Jump:** (changed by F-037, 2026-12-21: the page change goes through F-037's
+  `jumpToPage(page, 'search')`; a match on another spread leaves one Back entry, so stepping with
+  `F3` leaves one entry per change of spread and none inside a spread.) Going to a match sets `currentPage` to its page like F-004's go-to (F-003 decides the
   spread); with an overflowing spread (F-006) the reading area scrolls so the current match's box
   is inside it (like F-010's jump)
 - **Search store** (renderer): `{ open, query, matches: { page, start, end }[], current, running,

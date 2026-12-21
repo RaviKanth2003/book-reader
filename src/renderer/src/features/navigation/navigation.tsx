@@ -2,7 +2,7 @@
 // keyboard and wheel input. The only state it changes is the open-book store's `currentPage`
 // (F-001); the spread shown is derived from it (F-003, D16). BookView keys it on the document,
 // so every book gets fresh labels and a closed go-to-page.
-import { useRef, useState } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import { warn } from '../../app-log'
 import { nextPage, pageFor, previousPage, type MoveAction } from '../../lib/navigation'
 import { formatIndicator } from '../../lib/page-labels'
@@ -11,6 +11,9 @@ import type { Overflow } from '../../lib/zoom'
 import type { PdfDocument } from '../../pdf'
 import { openBookStore, useOpenBook } from '../../stores/open-book-store'
 import { useReadingDirection } from '../../stores/reading-direction-store'
+import { useLibrary } from '../library'
+import { BackButton } from './back-button'
+import { goBack, jumpToPage, setShownSpreads, useBackTarget } from './jump-app'
 import { GoToPage } from './go-to-page'
 import { PageArrows } from './page-arrows'
 import { PageIndicator } from './page-indicator'
@@ -59,6 +62,10 @@ export function Navigation({
   const indicatorRef = useRef<HTMLButtonElement>(null)
 
   const index = spreadIndexForPage(spreads, currentPage)
+  // F-037: the jump function needs the spreads (the shown spread decides what is a jump).
+  useLayoutEffect(() => setShownSpreads(spreads), [spreads])
+  const libraryShown = useLibrary((state) => state.shown)
+  const backTarget = useBackTarget(index === -1 ? [currentPage] : spreads[index].pages)
   // Hidden with no current spread and while another book loads (F-001's loading state).
   const shown = !loading && index !== -1
   if (!shown && goToOpen) setGoToOpen(false)
@@ -112,6 +119,13 @@ export function Navigation({
           ref={indicatorRef}
           text={formatIndicator(spreads[index], doc.pageCount, labels)}
           onOpenGoTo={openGoTo}
+          direction={direction}
+          back={
+            backTarget !== null &&
+            !libraryShown && (
+              <BackButton label={labels?.[backTarget - 1] ?? String(backTarget)} onBack={() => goBack()} />
+            )
+          }
         />
       )}
       {goToOpen && labels !== 'pending' && (
@@ -124,7 +138,7 @@ export function Navigation({
           onSetOffset={setOffset}
           focusRequest={focusRequest}
           onGo={(page) => {
-            openBookStore.getState().setCurrentPage(page)
+            jumpToPage(page, 'goto')
             closeGoTo()
           }}
           onClose={closeGoTo}

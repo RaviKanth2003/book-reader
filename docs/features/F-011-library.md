@@ -169,6 +169,10 @@ Out (goes to docs/backlog.md):
   `Tab`, visible focus, `Escape` closes the library over a book, reduced motion)
 
 ## Edge cases
+- (changed by F-037, 2026-12-21) The library shown over an open book: F-037's Back button is hidden
+  with the other reading tools and `Alt+Left` does nothing; the jump history is kept, so returning
+  to the same book (`Ctrl+L`, `Escape`, the button, or its own card) shows the Back button again.
+  Opening another book clears it
 - Start with F-026's `lastBook`: the Library opens with that book first in Recent; the book opens from its card (D20 (changed 2026-11-22, learner; built in batch-5))
 - A book open from outside every library folder: works as before; it isn't listed in "All books"
 - A file that changes between the scan and the click: F-001's open flow reports it (missing,

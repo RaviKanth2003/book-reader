@@ -7,15 +7,16 @@ import { linkBox } from '../../lib/link-geometry'
 import type { LinkTarget, PdfDocument, Size } from '../../pdf'
 import { noticesStore } from '../../stores/notices-store'
 import { openBookStore } from '../../stores/open-book-store'
+import { jumpToPage } from '../navigation/jump-app'
 import { followLink, linkTitle } from './follow-link'
 import { usePageLinks } from './use-page-links'
 
 const OTHER_LINK_TITLE = "Link that can't be opened"
 
 function follow(target: LinkTarget): void {
-  followLink(target, {
+  followLink(target, 'link', {
     currentPage: () => openBookStore.getState().book?.currentPage ?? null,
-    setCurrentPage: (page) => openBookStore.getState().setCurrentPage(page),
+    jumpToPage,
     openExternal: (url) => window.bookReader.openExternal(url),
     toast: (message) => {
       noticesStore.getState().push('error', message)

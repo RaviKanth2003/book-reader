@@ -86,7 +86,9 @@ Out (goes to docs/backlog.md):
   (changed by F-040, 2026-12-20: `labels` come from `usePageLabels(doc)`, so in a book with a saved
   page offset a row reads e.g. `1 · page 3`, and `Page 3` again after the offset is cleared;
   `rowLabel` itself is unchanged
-- **Jump:** sets `currentPage` through F-004's go-to rule (F-003 decides the spread), then
+- **Jump:** (changed by F-037, 2026-12-21: the page change goes through F-037's
+  `jumpToPage(page, 'highlight')`, so a row on another spread leaves one Back entry; a row in the
+  shown spread leaves none.) Sets `currentPage` through F-004's go-to rule (F-003 decides the spread), then
   `selectedId`; F-008 clears the selection on page change, so the panel sets `selectedId` after
   the page change; with an overflowing spread (F-006), scrolls the reading area so the
   highlight's first rect is inside it

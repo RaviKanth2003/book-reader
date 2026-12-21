@@ -11,6 +11,7 @@ import { noticesStore } from '../../stores/notices-store'
 import { openBookStore } from '../../stores/open-book-store'
 import { libraryStore } from '../library'
 import { followLink } from '../links/follow-link'
+import { jumpToPage } from '../navigation/jump-app'
 
 export interface ContentsState {
   /** The document the outline was asked for (null: nothing asked). */
@@ -99,9 +100,9 @@ export function toggleCollapsed(id: string): void {
 export function jumpTo(target: OutlineTarget): void {
   if (target.kind === 'none') return
   if (target.kind === 'page' && libraryStore.getState().shown) libraryStore.getState().hide()
-  followLink(target, {
+  followLink(target, 'contents', {
     currentPage: () => openBookStore.getState().book?.currentPage ?? null,
-    setCurrentPage: (page) => openBookStore.getState().setCurrentPage(page),
+    jumpToPage,
     openExternal: (url) => window.bookReader.openExternal(url),
     toast: (message) => {
       noticesStore.getState().push('error', message)
