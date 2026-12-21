@@ -122,7 +122,9 @@ export const IpcChannel = {
   /** renderer → main (invoke), no args → void: writes restore-pending.json and restarts; rejects with nothing checked (F-031). */
   dataRestoreConfirm: 'data:restore-confirm',
   /** renderer → main (invoke), no args → void: forgets the checked backup (Cancel, Escape; F-031 review). */
-  dataRestoreCancel: 'data:restore-cancel'
+  dataRestoreCancel: 'data:restore-cancel',
+  /** renderer → main (invoke), no arguments → NotebookLoadResult: every saved highlight, read-only (F-050). */
+  notebookLoad: 'notebook:load'
 } as const
 
 /** What the storage layer had to do to keep the user's data safe (F-000). */
@@ -572,4 +574,47 @@ export interface BookReaderApi {
   dataRestoreConfirm(): Promise<void>
   /** F-031: the confirm was dismissed: main forgets the checked backup. */
   dataRestoreCancel(): Promise<void>
+  /** F-050: every saved highlight of every book, grouped by book (read-only; capped in main). */
+  loadNotebook(): Promise<NotebookLoadResult>
+}
+
+// F-050: the Notebook. One read-only call returns every saved highlight, grouped by book.
+export interface NotebookRow {
+  id: string
+  /** 1-based PDF page (D16). */
+  page: number
+  /** = `page`, or the second page of a cross-page highlight. */
+  lastPage: number
+  kind: 'text' | 'area'
+  /** Null for an area; cut to 600 characters. */
+  text: string | null
+  color: HighlightColor
+  note: string | null
+  createdAt: string
+}
+
+export interface NotebookBook {
+  /** 32 hex characters: the highlights file's name. */
+  key: string
+  /** The saved `book.path`. */
+  path: string
+  fileName: string
+  /** F-027's cached sensible title, or null. */
+  title: string | null
+  place: 'ok' | 'missing' | 'network'
+  /** F-040's saved offset, 0 when none. */
+  pageOffset: number
+  /** The saved identity's page count (the page text rule needs it). */
+  pageCount: number
+  rows: NotebookRow[]
+}
+
+export interface NotebookLoadResult {
+  books: NotebookBook[]
+  /** Files left out because they couldn't be read. */
+  unreadable: number
+  /** Files beyond the 2,000-file cap. */
+  filesLeftOut: number
+  /** Set when a cap cut the list: rows sent and rows that exist. */
+  truncated: { shown: number; total: number } | null
 }

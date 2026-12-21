@@ -171,7 +171,8 @@ const api: BookReaderApi = {
   dataBackup: () => invokeBackup(),
   dataRestorePick: () => ipcRenderer.invoke(IpcChannel.dataRestorePick),
   dataRestoreConfirm: () => ipcRenderer.invoke(IpcChannel.dataRestoreConfirm),
-  dataRestoreCancel: () => ipcRenderer.invoke(IpcChannel.dataRestoreCancel)
+  dataRestoreCancel: () => ipcRenderer.invoke(IpcChannel.dataRestoreCancel),
+  loadNotebook: () => ipcRenderer.invoke(IpcChannel.notebookLoad)
 }
 
 contextBridge.exposeInMainWorld('bookReader', api)

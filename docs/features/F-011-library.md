@@ -169,6 +169,14 @@ Out (goes to docs/backlog.md):
   `Tab`, visible focus, `Escape` closes the library over a book, reduced motion)
 
 ## Edge cases
+- (changed by F-050, 2026-12-21) The Library's visible heading is now a `Books | Notebook` tab
+  list (`role="tablist"`), pinned with the header buttons at the top of the Library's scroll area.
+  `Books` shows everything this spec describes (folder chips, Recent, the grid), unchanged, and is
+  the tab after every app start. `Notebook` shows F-050's list in their place and hides `Rescan`;
+  `Add folder` and `Open a book` stay. The `Library` heading (`h2#library-heading`) is kept,
+  visually hidden: it is still the screen-reader heading and the focus target when the Library is
+  shown over a book. The UI sketch below shows the Books tab with the old heading text. With no
+  folder and no Recent book (F-001's empty state) there is no switch
 - (changed by F-037, 2026-12-21) The library shown over an open book: F-037's Back button is hidden
   with the other reading tools and `Alt+Left` does nothing; the jump history is kept, so returning
   to the same book (`Ctrl+L`, `Escape`, the button, or its own card) shows the Back button again.

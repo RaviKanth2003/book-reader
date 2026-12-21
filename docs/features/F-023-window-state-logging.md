@@ -109,6 +109,11 @@ Out (goes to docs/backlog.md):
   `dialog.showMessageBox` (works while the page is dead). Follows the `ui-design` skill
 
 ## Edge cases
+- (changed by F-050, 2026-12-21) The Notebook reads `highlights\*.json`, `books\<key>.json` and
+  `titles.json` with `storage.peek`, the read-only way the Recent row already reads a book's saved
+  page (`recentOne`): no `createSavedFile` entry is made, so nothing is written, migrated or kept
+  aside by looking. Its log line holds counts only (`[notebook] 3 books, 5 highlights, 0
+  unreadable`; D10)
 - First launch: no `session.json` → 1280 × 800 centered, no message (F-000 AC-6); on a smaller
   screen the default goes through AC-2's fit rule (shrunk to the primary work area, never below
   640 × 480). Learner decision 2026-11-21 (plan spec problem 2)

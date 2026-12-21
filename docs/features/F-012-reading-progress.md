@@ -126,6 +126,11 @@ Out (goes to docs/backlog.md):
 - Follows the `ui-design` skill
 
 ## Edge cases
+- (changed by F-050, 2026-12-21) `books\<key>.json` has one more reader: the Notebook reads
+  `pageOffset` from it with `storage.peek` (read-only; a damaged or missing file means offset 0
+  and is not touched). The Notebook's group header reuses this spec's `Missing` badge, and its
+  path check is the Recent row's (at most 8 at a time, 1 s each); a share path that is in neither
+  the scan nor Recent is never checked there (`Network drive` badge)
 - The same book opened by two spellings (`D:\Books\x.pdf`, `d:/books/X.PDF`): one state file, one
   Recent entry (F-007's key)
 - A saved page above the new page count (file replaced): `changed` by identity, page 1
