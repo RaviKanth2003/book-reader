@@ -16,6 +16,7 @@ import { normalizeQuery, normalizeText } from '../../lib/search-text'
 import { openBookStore } from '../../stores/open-book-store'
 import { createSearchStore, type SearchActions, type SearchState } from '../../stores/search-store'
 import { ocrSettingOf } from '../../stores/settings-store'
+import { jumpToPage } from '../navigation/jump-app'
 import { readOcrPage } from '../ocr'
 import { settingsStore } from '../themes'
 
@@ -130,7 +131,7 @@ export function startSearch(): void {
     if (match === undefined) return
     if (shownPages().includes(match.page)) return
     const { book } = openBookStore.getState()
-    if (book !== null && match.page !== book.currentPage) openBookStore.getState().setCurrentPage(match.page)
+    if (book !== null && match.page !== book.currentPage) jumpToPage(match.page, 'search')
   })
 }
 

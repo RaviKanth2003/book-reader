@@ -54,7 +54,8 @@ still pass.
 - AC-6: Given a book is open, when I open another book by any route (button, `Ctrl+O`, drop,
   second launch), then the title shows the new book's name, the new book is on page 1 (for a book never read; F-012 opens it at the saved page), and the
   previous document is destroyed. Choosing the book that is already open changes nothing (it
-  stays on its current page). If a second open starts while one is still loading, the latest one
+  stays on its current page). (changed by F-037, 2026-12-21: its jump history
+  is kept too; the history is cleared only when the open document changes.) If a second open starts while one is still loading, the latest one
   wins and the earlier one is cancelled. (`destroy` is called once on the previous document,
   observed with a spy.)
 - AC-7: Given the window is open, when the main process sends a storage notice, then a message
@@ -92,6 +93,8 @@ shown.
   `BOOK_READER_E2E=1`), the renderer exposes
   `window.__bookReaderTest = { getOpenBook(), setCurrentPage(n), openPath(path) }`. It is never
   present in a normal build.
+  (changed by F-037, 2026-12-21: later features added their own entries to the hook; F-037 adds
+  `getJumpHistory()`, the stack of origin pages, test mode only.)
 - Window title: the book's title (F-027's `displayTitle`: the PDF's title when sensible, else the
   file name without `.pdf`, `_` and `+` as spaces) + " — Book Reader"; "Book Reader" when no book
   is open (changed by F-027, 2026-11-27)

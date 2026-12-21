@@ -1,7 +1,7 @@
 export const meta = {
   name: 'feature-pipeline',
   description: 'Book Reader team pipeline: planner, tester, builder and code-reviewer for one ready feature in a team worktree; stops before Gate 2',
-  whenToUse: 'A spec is `ready` and a team worktree exists. args: { feature: "F-005", worktree: "<absolute path>", team: "A", tier?: "hard"|"ordinary"|"simple", skipPlan?: true, runSpikes?: true, skipFullE2E?: true, decisions?: "text", notes?: "text" }',
+  whenToUse: 'A spec is `ready` and a team worktree exists. args: { feature: "F-005", worktree: "<absolute path>", team: "A", tier?: "hard"|"ordinary"|"simple", skipPlan?: true, runSpikes?: true, fullE2E?: true, decisions?: "text", notes?: "text" }',
   phases: [
     { title: 'Plan', detail: 'planner writes docs/plans/F-XXX-plan.md' },
     { title: 'Spike', detail: 'builder measures risky numbers before tests (only when the plan lists spike checks)' },
@@ -29,7 +29,8 @@ const TIERS = {
   hard: { planner: 'opus', builder: 'opus', reviewer: 'opus', mutationCheck: true },
   // Lesson 2026-11-22: the simple tier (Sonnet builder) was the cheapest and cleanest run (F-021),
   // so ordinary features build on Sonnet too; a plan that shows a risk moves the feature to hard.
-  ordinary: { planner: 'sonnet', builder: 'sonnet', reviewer: 'sonnet', mutationCheck: false },
+  // Learner 2026-12-21: ordinary features get the broken-code spot-check too (check-ac only proves a test name exists).
+  ordinary: { planner: 'sonnet', builder: 'sonnet', reviewer: 'sonnet', mutationCheck: true },
   simple: { planner: 'sonnet', builder: 'sonnet', reviewer: 'sonnet', mutationCheck: false },
 }
 if (!TIERS[TIER]) throw new Error(`unknown tier ${TIER}`)
@@ -386,10 +387,12 @@ if (built && built.testFilesChanged.length) {
 // merge brief whether the branch had a full run.
 phase('Full e2e')
 let lastChecks = build.checks || 'not reported'
-// args.skipFullE2E: the learner paused full-suite runs (2026-11-27 sprint); the merge brief must say so.
-const full = A.skipFullE2E ? null : await verify(`${F} full e2e`, 'Full e2e', '', true)
-if (A.skipFullE2E) {
-  results.fullE2E = 'skipped (learner paused full-suite runs)'
+// Learner 2026-12-21 (option 1): the full suite runs once per merge wave on the wave's last branch, not in each
+// pipeline (30 min a run). Pipelines run the plan's e2eSpecs (own + specs covering changed code). args.fullE2E: true
+// brings the branch run back for one feature.
+const full = !A.fullE2E ? null : await verify(`${F} full e2e`, 'Full e2e', '', true)
+if (!A.fullE2E) {
+  results.fullE2E = 'not run on the branch (runs once per merge wave, learner 2026-12-21)'
 } else if (!full) {
   results.fullE2E = 'not run (verifier failed)'
 } else if (full.allPass) {
@@ -435,7 +438,8 @@ for (let round = 1; round <= MAX_FIX_ROUNDS + 1; round++) {
       `\`docs/features/${F}-*.md\`, plan \`${plan.planPath}\`, changes \`git diff main..HEAD\` in the worktree. ` +
       `${round > 1 ? 'Verify the previous round\'s blockers are fixed and add a "Round ' + round + '" section. ' : 'Write docs/reviews/code-review-' + F + '.md. '}` +
       `Check the builder's commits changed no test file, ` +
-      `${M.mutationCheck ? 'spot-check that key tests fail for the right reason against broken code in a temp copy outside the repo, ' : 'skip the broken-code spot-check (not a hard feature), '}` +
+      `${M.mutationCheck ? 'spot-check that key tests fail for the right reason against broken code in a temp copy outside the repo, ' : 'skip the broken-code spot-check (simple tier), '}` +
+      `read each AC test's assertions and say for any that would still pass with the behaviour wrong (a blocker), ` +
       `The checks already ran after the last change: ${lastChecks}. Don't re-run the full suite; run one test or check only ` +
       `to confirm a doubt from the diff (a failing reported check is a blocker). ` +
       `Blocking = spec not met, bug, rule broken, failing check; keep non-blocking few. For each blocker say whether a failing ` +

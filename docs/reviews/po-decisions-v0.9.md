@@ -163,6 +163,40 @@ v0.9 that stays away from `features/navigation/`, `book-state.ts`, `src/shared/i
 | F-012 Reading progress | `books\<key>.json` has `pageOffset` (default 0; a fresh file holds `pageOffset: 0`, the one older test the tester updated, `e2e/recent.spec.ts`) |
 | F-021, F-030, F-031 | Nothing to change: direction rules are untouched; relocate and backup copy the whole file, and F-031's allowed-names list is the same |
 
+## F-037 Gate 2 (product acceptance, 2026-12-21)
+
+**Accept.** Merged as `e177042`.
+
+| Checked | Result |
+|---|---|
+| User story (one Back returns me to the page I came from, for a link, a Contents row, a search hit, go-to and a highlight row) | Met: AC-1 to AC-7 each have a passing test (`check-ac F-037`); AC-1 proves one entry per click for all five sources, AC-2 the walk back over three jumps |
+| Code review | `code-review-F-037.md` round 1: APPROVED, 0 blocking, 2 non-blocking (two comments; both tidied on the branch in `fdfd165` before the merge) |
+| Tests | Unit 1272/1272; 8 e2e specs, 82 tests, passed in the workflow. No full e2e on the branch: since the learner's rule of 2026-12-21 it runs once at the end of the merge wave, on F-050. `F037_AC4_backKeyRules` failed once under load at the merge (passed alone 3/3): backlog fast lane, a test wait, not a product fault |
+| Click-through | Not walked yet. Two F-037 lines added to `docs/click-through.md` (v0.9) for the advisor's pass; not a condition of this acceptance, as for earlier features |
+| Rules kept | D16 (the history holds page numbers), D10 (the log line `[jump] origin clamped` holds no label or title), Chromium's own `Alt+Left` / `Alt+Right` history keys never act, no IPC, no saved data, no network |
+
+| # | Question | Decision | Reason |
+|---|---|---|---|
+| 1 | AC-5 said "I return to the library and open the same book again, then the history is empty". The tester found that choosing the open book returns `'unchanged'` (F-001 AC-6: it opens nothing), so the history stays; the test asserts the `Ctrl+L` way back keeps `[2]` | **Fix the spec, no code change** (F-037 Decision 12): the library over the same open book keeps the history; closing the book or opening another clears it | The wording was mine at Gate 1 and described something that cannot happen. From the reader's side the built behaviour is the better one: a look at the library is not a new book, and the story is "never costs me my place". Not a rule changed by accident: F-001 AC-6 is older and unchanged. One missing test step (the card click) goes to the fast lane |
+| 2 | Plan Spec problems 1 to 3 (always-on key listener; key inert under the library; `modalOpen` followed literally) | Accepted as built; written into the spec (Decisions 13, 14) | Each follows an AC literally (AC-4 "with no book open", AC-5 "library"); none changes what the reader sees |
+| 3 | The spec expected F-004's AC wording and `F004_AC1_keysLtr` to need an `Alt+Left` exception | Not needed: `keyToAction` is unchanged and Back has its own `decideBackKey`. Only the Input map row is added | No older test or AC changed; smaller |
+| 4 | Review findings 1 and 2 (comments) | Closed: fixed before the merge | - |
+| 5 | Flaky `F037_AC4_backKeyRules` under load (git-keeper's backlog line) | Stays fast lane; does not hold acceptance | It failed only while another full e2e ran beside it (the "one full e2e at a time" rule explains it); alone it passes |
+
+**Older specs brought up to date (job 6).** No rule changed by accident; each note says "changed by F-037, 2026-12-21".
+
+| Spec | What now reads true |
+|---|---|
+| F-004 Navigation | Input map: the `Alt+Left` row and the "reserved" note for `Alt+Right`; go-to-page is a jump (`jumpToPage(page, 'goto')`); the indicator row holds the Back button |
+| `docs/releases/v0.2.md` | "Input map additions": the `Alt+Left` row |
+| F-001 Open a book | The test hook list names `getJumpHistory()`; AC-6 "choosing the open book changes nothing" also keeps the jump history |
+| F-010 Highlights panel | A row click is a jump through `jumpToPage(page, 'highlight')` |
+| F-013 Contents | A page row goes through `followLink(target, 'contents')`: one entry per click |
+| F-014 Search | Going to a match on another spread is a jump (`'search'`), one entry per change of spread |
+| F-025 Links | An internal link goes through `followLink(target, 'link')` → `jumpToPage`; web links record nothing |
+| F-011 Library | The library over an open book hides the Back button and stops `Alt+Left`; the history is kept |
+| F-038, F-039, F-041, F-042, F-045, F-047, F-049, F-051 (not built yet) | Checked, nothing to change: they name `jumpToPage(page, source)` in `features/navigation/jump.ts`, the seven sources, `getJumpHistory()` and `Alt+Left` as built. F-040: its Back-label promise holds (AC-7 with `pageOffset: 2`) |
+
 ## Questions left for the learner
 
 None.

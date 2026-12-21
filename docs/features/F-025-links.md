@@ -64,6 +64,10 @@ Out (goes to docs/backlog.md):
   (the existing guard in `window.ts`, moved so every webContents gets it);
   `session.defaultSession.setPermissionRequestHandler((…, callback) => callback(false))` and
   `setPermissionCheckHandler(() => false)`
+- **Following a page link (changed by F-037, 2026-12-21):** `followLink(target, source)` in
+  `features/links/follow-link.ts` takes the source (`'link'` from the link layer, `'contents'`
+  from F-013) and is the one caller of F-037's `jumpToPage` for both; a link to another spread
+  leaves one Back entry. A web link or a link with no page target is not a jump and leaves none.
 - **`pdf/` additions:** `PdfDocument.getLinks(pageNumber): Promise<PageLink[]>` with
   `PageLink = { rect: [x1, y1, x2, y2] /* PDF units, unrotated page space */, target:
   { kind: 'page', page: number } | { kind: 'web', url: string } | { kind: 'other' } }`.

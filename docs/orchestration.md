@@ -59,7 +59,7 @@ steps in at the two gates, or when they ask for a run.
     | Tier | Planner | Builder | Reviewer | Broken-code spot-check |
     |---|---|---|---|---|
     | hard: F-008, F-019, F-020, F-025, F-018, F-028, F-029 | Opus | Opus | Opus | yes |
-    | ordinary: F-006, F-009, F-010, F-011, F-014, F-016, F-027 | Sonnet | Sonnet | Sonnet (Opus when the plan changes src/main or src/preload; 2026-11-28) | no |
+    | ordinary: F-006, F-009, F-010, F-011, F-014, F-016, F-027 | Sonnet | Sonnet | Sonnet (Opus when the plan changes src/main or src/preload; 2026-11-28) | yes (learner, 2026-12-21) |
     | simple: F-012, F-013, F-017, F-021, F-022 | Sonnet | Sonnet | Sonnet (same rule) | no |
 
     Tester, spec-reviewer and drafting of simple specs run on Sonnet. Move a feature up a tier
@@ -121,11 +121,14 @@ steps in at the two gates, or when they ask for a run.
   code-reviewer, a commit after each stage, stopping at learner decisions, a builder that changed
   tests, or Gate 2. The main session merges `main` into a team branch before Gate 2 and merges
   the branch `--no-ff` after it. **Full e2e (learner, 2026-11-27, after F-027 silently broke 22
-  older tests; refined by process report R3):** each feature pipeline runs the full e2e suite once
-  on its branch after the build, and the tester updates older tests the feature changed; the merge
-  runs the full suite again only if main brought new app code into the branch, or the branch
-  changed `src/` without a full run of its own (fast-lane batches: say which in git-keeper's
-  brief). **One full e2e run at a time on the laptop (R7):** the main session starts a full run
+  older tests; changed by the learner 2026-12-21, option 1: a full run takes ~30 min):** pipelines
+  and fast-lane batches run only the plan's e2e specs (the feature's own plus specs covering the code
+  it changes), not the full suite. The full suite runs **once per merge wave**: approved branches
+  merge one after another (own and related specs each); the wave's last branch first merges `main`
+  (with the others) in, runs the full suite `--workers=1`, and merges only when green. A red run:
+  the failing specs name the feature; its tester updates or its builder fixes, then re-run those
+  specs. A single approved branch with no partner is a wave of one. `fullE2E: true` in the pipeline
+  args brings back a branch run for one risky feature. **One full e2e run at a time on the laptop (R7):** the main session starts a full run
   (merge, pipeline or daily) only when no other is going; the second waits; own-spec runs may
   overlap. Features that change the same files never run at the same time;
   slow timing and memory e2e runs happen only at the release gate, one team at a time.

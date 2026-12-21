@@ -11,6 +11,7 @@ import { openBookStore } from '../../stores/open-book-store'
 import { highlightsStore } from '../highlights'
 import { libraryStore } from '../library'
 import { closeSearch, searchStore } from '../search'
+import { jumpToPage } from '../navigation/jump-app'
 import { createHighlightJumper } from './jump-to-highlight'
 import { revealHighlight } from './reveal-highlight'
 
@@ -44,6 +45,9 @@ export const highlightJumper = createHighlightJumper({
   reveal: (highlight) => {
     const doc = openBookStore.getState().document
     if (doc !== null) revealHighlight(doc, highlight)
+  },
+  jump: (page) => {
+    jumpToPage(page, 'highlight')
   },
   // Over the library (F-011) the jump would be out of sight: the library closes first.
   hideLibrary: () => {

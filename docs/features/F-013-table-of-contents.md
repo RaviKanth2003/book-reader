@@ -78,7 +78,9 @@ Out (goes to docs/backlog.md):
   keys, the wheel, zoom and `Ctrl+G` keep working beside it (as F-010)
 - **Loading:** the outline is requested the first time the panel opens for a book; another book
   opening drops a pending result (newest wins)
-- **Jump:** a `page` entry sets `currentPage` like F-004's go-to (F-003 decides the spread); a
+- **Jump:** (changed by F-037, 2026-12-21: a `page` entry goes through F-025's
+  `followLink(target, 'contents')`, which calls F-037's `jumpToPage`; one click leaves one Back
+  entry, none when the page is in the shown spread.) A `page` entry sets `currentPage` like F-004's go-to (F-003 decides the spread); a
   `web` entry calls F-025's `openExternal(url)` (main's confirmation and checks); a `none` entry
   is disabled
 - **Long lists:** rows outside the panel's scroll view aren't mounted (F-010's windowing over a

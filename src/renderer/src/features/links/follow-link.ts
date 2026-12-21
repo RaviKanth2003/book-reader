@@ -1,16 +1,17 @@
 // F-025: what a click on a link area does. Its effects are injected, so it runs in Node tests.
-//   page  → the current page becomes the target (F-003's current-page rule decides the spread)
+//   page  → the shared jump (F-037) makes the target the current page and records the origin
 //   web   → main asks the reader, then opens the system browser (link:open-external)
 //   other → a toast; nothing opens
 import type { OpenExternalResult } from '../../../../shared/ipc'
 import type { LinkTarget } from '../../pdf/types'
+import type { JumpSource } from '../navigation/jump'
 
 export const OTHER_LINK_MESSAGE =
   "This link can't be opened: Book Reader opens only web links (http and https)."
 
 export interface FollowLinkDeps {
   currentPage(): number | null
-  setCurrentPage(page: number): void
+  jumpToPage(page: number, source: JumpSource): boolean
   openExternal(url: string): Promise<OpenExternalResult>
   toast(message: string): void
   warn(message: string): void
@@ -19,14 +20,14 @@ export interface FollowLinkDeps {
 const errorName = (error: unknown): string =>
   error instanceof Error && error.name !== '' ? error.name : 'unknown'
 
-export function followLink(target: LinkTarget, deps: FollowLinkDeps): void {
+export function followLink(target: LinkTarget, source: 'link' | 'contents', deps: FollowLinkDeps): void {
   switch (target.kind) {
     case 'page': {
       const current = deps.currentPage()
       // A link to the page already shown changes nothing.
       if (current === null || current === target.page) return
       try {
-        deps.setCurrentPage(target.page)
+        deps.jumpToPage(target.page, source)
       } catch (error) {
         deps.warn(`[link] couldn't go to the link's page: ${errorName(error)}`)
       }

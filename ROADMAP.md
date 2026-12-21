@@ -153,7 +153,7 @@ read, F-037 the jump function, F-039 adds its marks to F-038's bar). None of the
 second team.
 
 - [x] F-040 Page number offset: "this page is printed 196" for books without page labels; go-to, indicator and export follow it (done (review), merged 2026-12-20; Gate 2 product acceptance: Accept, product-owner 2026-12-20)
-- [ ] F-037 Back after a jump: one jump history for links, Contents, search and go-to; "Back to page xii" (ready; build 2nd)
+- [x] F-037 Back after a jump: one jump history for links, Contents, search, go-to and highlights-panel rows; "Back to page xii", `Alt+Left` (done (review), merged 2026-12-21 as e177042; Gate 2 product acceptance: Accept, product-owner 2026-12-21; full e2e at the end of the merge wave, on F-050)
 - [ ] F-038 Page scrubber: a bar along the bottom with chapter and highlight marks, plus chapter progress ("Chapter 4 · 9 pages left") in the indicator (ready; build 3rd)
 - [ ] F-039 Bookmarks: mark pages without highlighting, list and jump to them; marks on the scrubber (ready; build 4th)
 

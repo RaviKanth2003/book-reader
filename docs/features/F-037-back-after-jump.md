@@ -2,12 +2,16 @@
 id: F-037
 title: Back after a jump
 release: v0.9
-status: ready
+status: done (review)
 depends_on: [F-004, F-010, F-013, F-014, F-025, F-040]
 ---
 
 Gate 1: decided by Fable (product-owner agent) in the learner's place on 2026-12-20; the learner
 answered the Questions with "accept all" (`docs/reviews/po-decisions-v0.9.md`).
+
+Gate 2: product acceptance **Accept**, product-owner 2026-12-21 (merged as `e177042`;
+`docs/reviews/po-decisions-v0.9.md` "F-037 Gate 2"). The spec below reads as built: see
+Decisions 12 to 14.
 
 ## User story
 As a reader who follows a cross-reference, a Contents entry, a search hit or a highlight to another
@@ -107,10 +111,13 @@ Out:
   every one of these cases, and with no book open, the `Alt+Left` and `Alt+Right` keydown has
   `defaultPrevented === true` and the page URL is the same afterwards (Chromium's own history keys
   never act).
-- AC-5 (history belongs to one book): Given a history, when the book is closed, another book is
-  opened, or I return to the library and open the same book again, then the history is empty and no
-  button shows. With no book open (library, or the empty window) there is no button and `Alt+Left`
-  does nothing. Closing the book never leaves a stale entry for the next one.
+- AC-5 (history belongs to one book): Given a history, when the book is closed or another book is
+  opened (also when the first book is opened again after that), then the history is empty and no
+  button shows. With no book open (the empty window) there is no button and `Alt+Left` does
+  nothing. While the library is shown over the open book there is no button and `Alt+Left` does
+  nothing, and the history is **kept**: coming back to the same open book (`Ctrl+L`, "Back to
+  <book>", or its own card, which opens nothing: F-001 AC-6) shows the button again (Decision 12,
+  Gate 2). Closing the book never leaves a stale entry for the next one.
 - AC-6 (cap and bad pages): Given 60 jumps, then 50 entries are kept (the 50 most recent) and 50
   Backs empty the history. Given an origin page that no longer exists (never for an unchanged
   book, but guarded: page above `pageCount`), then Back clamps to the last page and logs
@@ -134,8 +141,15 @@ Out:
   (the index of the newest entry not on screen, or none), `popTo(history, index)`,
   `isSamePlace(spreads, a, b)` (same spread counts as the same place), `backLabel(label)` (AC-7's
   cut). Unit tests with a table (cap, empty, same spread, entries on screen).
-- Store: `{ stack: number[] }`; `reset()` is called where the open book changes (the same place
-  F-013 and F-014 reset their state on document change).
+- Store: `{ stack: number[] }`; `resetJumps()` runs whenever the open document changes
+  (`startJump` subscribes to `openBookStore`), like F-013 and F-014 reset their state.
+- **As built (Decisions 13 and 14):** `createJump` in `features/navigation/jump.ts` returns
+  `jumpToPage`, `goBack`, `setShownSpreads`, `resetJumps`, `startJump`, `startJumpKeys`. The key
+  decision is the pure `decideBackKey` in `lib/input-map.ts` (`keyToAction` is unchanged: it still
+  returns no action for `Alt+ArrowLeft`). `startJumpKeys` is one always-on window `keydown`
+  listener started from `main.tsx`, because the navigation listener exists only with a book and
+  AC-4 needs the keys prevented with no book too. `Navigation` hands the shown spreads to the jump
+  function with `setShownSpreads`; before that (book still loading) nothing is recorded.
 - **Test hook (test mode only):** `window.__bookReaderTest.getJumpHistory()` returns the stack of
   page numbers.
 - **Input map row (added at Gate 2 to `docs/releases/v0.2.md` and F-004's table):**
@@ -160,6 +174,7 @@ Out:
 
 ## Edge cases
 - Book closed or library shown: no button, key inert (AC-5)
+- Library shown over the open book, then back to the same book: the history is kept (AC-5)
 - History across books: cleared on every change of book (AC-5)
 - RTL: the key and the page results are the same; only the button's side mirrors (AC-7)
 - Book still loading (no document in `openBookStore`): `jumpToPage` does nothing and records nothing
@@ -186,9 +201,12 @@ Out:
 **Tier guess:** ordinary; renderer only (no `src/main`), so the review may run on Sonnet.
 
 ## Specs and files updated at Gate 2
-- `docs/features/F-004-navigation.md` "Input map" and `docs/releases/v0.2.md`: the `Alt+Left` row.
-- F-004's AC wording "modifiers do nothing" and `F004_AC1_keysLtr`: the `Alt+Left` exception (the
-  key is no longer a null action); no other assertion changes.
+- `docs/features/F-004-navigation.md` "Input map" and `docs/releases/v0.2.md`: the `Alt+Left` row
+  (done at Gate 2, 2026-12-21).
+- F-004 needed no AC change: `keyToAction` still returns no action for `Alt+ArrowLeft`
+  (`F004_AC1_keysLtr` is untouched); Back is decided by the separate `decideBackKey` (Decision 14).
+- The jump lines of F-010, F-013, F-014 and F-025 and F-001's test hook list name `jumpToPage`
+  (done at Gate 2, 2026-12-21).
 - A later feature (v0.10 fullscreen and others) must not take `Alt+Left` or `Alt+Right`.
 
 ## Decisions (Gate 1, 2026-12-20)
@@ -205,6 +223,17 @@ product-owner agent (`docs/reviews/po-decisions-v0.9.md`).
 9. `followLink` takes the source; one click records one entry.
 10. `Alt+Left` and `Alt+Right` are always default-prevented.
 11. Build order: second in v0.9, after F-040.
+
+## Decisions (Gate 2, 2026-12-21, product-owner; `po-decisions-v0.9.md` "F-037 Gate 2")
+12. Going to the library and coming back to the **same open book** keeps the history (AC-5
+    reworded). The Gate 1 wording "open the same book again → empty" could not happen: choosing the
+    open book opens nothing (F-001 AC-6), so the book never changed. Keeping Back there serves the
+    user story ("never costs me my place"). Closing the book or opening another one still clears it.
+13. One always-on key listener for `Alt+Left` / `Alt+Right` (plan Spec problem 1), inert while the
+    library is shown (plan Spec problem 2). "Nothing while `modalOpen`" is followed literally: the
+    highlights panel's note editor and the meaning popup also hold it; the go-to panel does not.
+14. `keyToAction` is not changed; `decideBackKey` is a separate pure function. F-004's ACs and
+    tests stay as they were.
 
 ## Open questions
 None.

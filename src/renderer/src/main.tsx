@@ -34,6 +34,7 @@ import { startThemeSync } from './features/themes/apply-theme'
 import { modalStore, zoomStore } from './features/zoom'
 import { meaningStore, meaningTestState } from './features/meaning'
 import { startZoomReset } from './features/zoom/reset-on-open'
+import { jumpHistory, startJump, startJumpKeys } from './features/navigation/jump-app'
 import { Root } from './root'
 import { noticesStore } from './stores/notices-store'
 import { openBookStore } from './stores/open-book-store'
@@ -106,6 +107,7 @@ async function start(): Promise<void> {
       getOcrPage,
       setOcrFailure,
       holdOcr,
+      jumpHistory,
       meaning: { state: () => meaningTestState(meaningStore) }
     })
   }
@@ -122,6 +124,10 @@ async function start(): Promise<void> {
 
   // F-014: another book resets the search; a move the reader asked for shows the match's page.
   startSearch()
+
+  // F-037: the jump history clears with the book; Alt+Left goes Back (and Alt+Arrow never acts as browser history).
+  startJump()
+  startJumpKeys()
 
   // F-006: every book opens at settings.json's defaultZoom; before startLastBook, so the reopen
   // does too. The setting is read when the book opens.
