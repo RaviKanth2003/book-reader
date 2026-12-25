@@ -19,6 +19,19 @@ export async function expectIndicator(window: Page, text: string) {
     .toBe(text)
 }
 
+/** F-038: waits until the indicator's page part (`formatIndicator`'s text, after any chapter part) is exactly `text`. */
+export async function expectPageText(window: Page, text: string) {
+  await expect
+    .poll(
+      async () => {
+        const part = window.getByTestId('indicator-page')
+        return (await part.count()) === 1 ? ((await part.textContent()) ?? '') : null
+      },
+      { timeout: 15_000, message: 'the page part of the indicator' }
+    )
+    .toBe(text)
+}
+
 /** The go-to-page input. */
 export const goToInput = (window: Page): Locator =>
   window.getByRole('textbox', { name: 'Go to page' })

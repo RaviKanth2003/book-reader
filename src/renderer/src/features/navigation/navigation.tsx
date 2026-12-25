@@ -2,21 +2,23 @@
 // keyboard and wheel input. The only state it changes is the open-book store's `currentPage`
 // (F-001); the spread shown is derived from it (F-003, D16). BookView keys it on the document,
 // so every book gets fresh labels and a closed go-to-page.
-import { useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { warn } from '../../app-log'
 import { nextPage, pageFor, previousPage, type MoveAction } from '../../lib/navigation'
-import { formatIndicator } from '../../lib/page-labels'
+import { chapterList, chapterProgressParts, chapterProgressText } from '../../lib/scrubber'
 import { spreadIndexForPage, type Spread } from '../../lib/spreads'
 import type { Overflow } from '../../lib/zoom'
-import type { PdfDocument } from '../../pdf'
+import type { OutlineEntry, PdfDocument } from '../../pdf'
 import { openBookStore, useOpenBook } from '../../stores/open-book-store'
 import { useReadingDirection } from '../../stores/reading-direction-store'
+import { contentsStore, requestOutline, useContents } from '../contents-panel'
 import { useLibrary } from '../library'
 import { BackButton } from './back-button'
 import { goBack, jumpToPage, setShownSpreads, useBackTarget } from './jump-app'
 import { GoToPage } from './go-to-page'
 import { PageArrows } from './page-arrows'
 import { PageIndicator } from './page-indicator'
+import { Scrubber } from './scrubber'
 import { setPageOffsetFlow } from './set-page-offset'
 import { useOffsetLabels, usePdfLabels } from './use-page-labels'
 import { useNavigationInput } from './use-navigation-input'
@@ -28,6 +30,9 @@ function go(action: MoveAction, spreads: readonly Spread[]): void {
   const page = pageFor(action, spreads, book.currentPage)
   if (page !== book.currentPage) setCurrentPage(page)
 }
+
+/** F-038: no outline (yet, or unreadable): no chapters. */
+const NO_ENTRIES: OutlineEntry[] = []
 
 export interface NavigationProps {
   doc: PdfDocument
@@ -70,6 +75,18 @@ export function Navigation({
   const shown = !loading && index !== -1
   if (!shown && goToOpen) setGoToOpen(false)
 
+  // F-038: the chapters come from F-013's outline, asked for once when the book opens (a failed
+  // read is retried by Contents only).
+  useEffect(() => {
+    if (contentsStore.getState().document !== doc) requestOutline(doc)
+  }, [doc])
+  const entries = useContents((state) =>
+    state.document === doc && state.status === 'ok' ? state.entries : NO_ENTRIES
+  )
+  const chapters = useMemo(() => chapterList(entries, doc.pageCount), [entries, doc])
+  const [rowHovered, setRowHovered] = useState(false)
+  if (!shown && rowHovered) setRowHovered(false)
+
   // Until the labels arrive the indicator is hidden and Ctrl+G does nothing, so "1" can't go to
   // page 1 in a book whose page labelled 1 is later.
   const openGoTo = (): void => {
@@ -105,6 +122,7 @@ export function Navigation({
   }
 
   if (!shown) return null
+  const parts = chapterProgressParts(chapters, spreads[index], doc.pageCount, labels === 'pending' ? null : labels)
   return (
     <>
       <PageArrows
@@ -117,7 +135,25 @@ export function Navigation({
       {labels !== 'pending' && (
         <PageIndicator
           ref={indicatorRef}
-          text={formatIndicator(spreads[index], doc.pageCount, labels)}
+          chapter={parts.title}
+          progress={parts.progress}
+          pages={parts.pages}
+          onRowHover={setRowHovered}
+          scrubber={
+            spreads.length > 1 &&
+            !libraryShown && (
+              <Scrubber
+                chapters={chapters}
+                pageCount={doc.pageCount}
+                currentPage={currentPage}
+                shownPages={spreads[index].pages}
+                labels={labels}
+                direction={direction}
+                valueText={chapterProgressText(chapters, spreads[index], doc.pageCount, labels)}
+                rowHovered={rowHovered}
+              />
+            )
+          }
           onOpenGoTo={openGoTo}
           direction={direction}
           back={

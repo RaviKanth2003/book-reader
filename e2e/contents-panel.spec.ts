@@ -334,7 +334,8 @@ test.describe('contents panel', () => {
 
   test('F013_AC3_shimmerAfter300msAndNoBook', SERIAL, async () => {
     test.setTimeout(120_000)
-    const { window } = await start(null)
+    const launched = await start(null)
+    const { window } = launched
 
     // No book: the Library is the start screen, so the button is hidden and the shortcut opens nothing.
     await expect(contentsButton(window), 'the toolbar has no "Contents" button on the start screen').toHaveCount(0)
@@ -342,8 +343,12 @@ test.describe('contents panel', () => {
     await window.waitForTimeout(300)
     await expect(contentsPanel(window)).toHaveCount(0)
 
+    // F-038 reads the outline when the book opens: make that first read fail, so the panel's retry is
+    // the request measured below.
+    await failNextOutline(window)
     expect(await openPath(window, outlinePdf())).toBe('opened')
     await expect(contentsButton(window), 'the button appears with the book').toBeEnabled()
+    await expect.poll(async () => (await logLines(launched, 'FormatError')).length, { timeout: 15_000 }).toBe(1)
     await setOutlineDelay(window, 1500)
     // Timed with the page's own clock (a clock read from the test process shifted under load):
     // from the app's request for the outline to the first frame with a shimmer row.
@@ -396,8 +401,12 @@ test.describe('contents panel', () => {
 
   test('F013_AC4_unreadableOutlineShowsErrorAndLogsName', async () => {
     test.setTimeout(120_000)
-    const launched = await start(outlinePdf())
+    const launched = await start(null)
     const { window } = launched
+    // F-038: the outline is read when the book opens, and again when Contents opens.
+    await failNextOutline(window)
+    expect(await openPath(window, outlinePdf())).toBe('opened')
+    await expect.poll(async () => (await logLines(launched, 'FormatError')).length, { timeout: 15_000 }).toBe(1)
     await failNextOutline(window)
     await openContents(window)
 
@@ -410,8 +419,8 @@ test.describe('contents panel', () => {
     const danger = await tokenValue(window, 'color', '--danger')
     expect(await computed(window, '[data-testid="contents-error"] svg', 'color')).toBe(danger)
 
-    // One log line with the error name; no title (D10).
-    await expect.poll(async () => (await logLines(launched, 'FormatError')).length, { timeout: 15_000 }).toBe(1)
+    // One log line with the error name per failed read; no title (D10).
+    await expect.poll(async () => (await logLines(launched, 'FormatError')).length, { timeout: 15_000 }).toBe(2)
     const log = await logText(launched)
     expect(log).not.toContain('Lantern')
     expect(log).not.toContain('Orchid')

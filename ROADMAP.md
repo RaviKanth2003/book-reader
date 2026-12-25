@@ -154,7 +154,7 @@ second team.
 
 - [x] F-040 Page number offset: "this page is printed 196" for books without page labels; go-to, indicator and export follow it (done (review), merged 2026-12-20; Gate 2 product acceptance: Accept, product-owner 2026-12-20)
 - [x] F-037 Back after a jump: one jump history for links, Contents, search, go-to and highlights-panel rows; "Back to page xii", `Alt+Left` (done (review), merged 2026-12-21 as e177042; Gate 2 product acceptance: Accept, product-owner 2026-12-21; full e2e at the end of the merge wave, on F-050)
-- [ ] F-038 Page scrubber: a bar along the bottom with chapter and highlight marks, plus chapter progress ("Chapter 4 · 9 pages left") in the indicator (ready; build 3rd)
+- [x] F-038 Page scrubber: a bar along the bottom with chapter and highlight marks, plus chapter progress ("Chapter 4 · 9 pages left") in the indicator (done (review), merged 2026-12-25 as `8f8ca0d`; Gate 2 product acceptance: Accept, product-owner 2026-12-25; full e2e of the merge wave run on this code)
 - [ ] F-039 Bookmarks: mark pages without highlighting, list and jump to them; marks on the scrubber (ready; build 4th)
 
 ### v0.10 Reading comfort
@@ -179,7 +179,8 @@ Build order:
 - [ ] F-041 Fullscreen reading: `F11` and a toolbar button; in fullscreen the toolbar, indicator row and arrows step back and return at the screen edges (ready; Team A 1st)
 - [ ] F-042 Facing-pages shift: a per-book switch that pairs pages 1-2, 3-4 instead of cover alone; D17 has the line since 2026-12-20 (ready; Team A 2nd)
 - [x] F-043 Evening theme by the clock: Sepia or Dark between two times of this PC's clock; a manual pick wins until the evening ends (done (review), merged 2026-12-20; Gate 2 product acceptance: Accept, product-owner 2026-12-20)
-- [x] F-045 Link peek: rest on a link inside the book, or `Alt` + click, for a small preview of the target page; a click still jumps (done (review), merged 2026-12-23 as `6ec7f56`; Gate 2 product acceptance: Accept, product-owner 2026-12-23; the full e2e runs at the end of this merge wave)
+- [x] F-045 Link peek: rest on a link inside the book, or `Alt` + click, for a small preview of the target page; a click still jumps (done (review), merged 2026-12-23 as `6ec7f56`; Gate 2 product acceptance: Accept, product-owner 2026-12-23; the merge wave's full e2e ran with F-038 on 2026-12-25 and no failure names the peek)
+- [ ] F-044 Turn a page, step 1: the app can hold and draw a quarter turn for one page, saved per book; highlights, links, search marks and OCR words follow it; no button yet (ready; Team A 3rd, alone, after F-042 and F-045)
 - [ ] F-046 Turn a page, step 2: the `Turn page` button on each page, and a turned scanned page is read again by OCR, and every OCR result records its turn (ready; last, alone)
 
 ### v0.11 Study

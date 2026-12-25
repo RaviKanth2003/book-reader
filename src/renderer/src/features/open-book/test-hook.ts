@@ -64,6 +64,8 @@ export function installTestHook(
     /** F-045: the link preview's numbers, and its test-only drawing delay. */
     peek: BookReaderTestHook['peek']
     setPeekDelay(ms: number): void
+    /** F-038: the page scrubber as it is drawn (features/navigation/scrubber-hook.ts). */
+    scrubber: BookReaderTestHook['scrubber']
   }
 ): void {
   const { books, opener, e2e, highlights, renderedPages } = deps
@@ -153,6 +155,7 @@ export function installTestHook(
     ...deps.notebook,
     getJumpHistory: () => deps.jumpHistory(),
     peek: () => deps.peek(),
-    setPeekDelay: (ms) => deps.setPeekDelay(ms)
+    setPeekDelay: (ms) => deps.setPeekDelay(ms),
+    scrubber: () => deps.scrubber()
   }
 }
