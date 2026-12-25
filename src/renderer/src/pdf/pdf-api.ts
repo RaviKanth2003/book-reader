@@ -159,6 +159,12 @@ interface DocumentState {
   outline?: Promise<OutlineEntry[]>
 }
 
+/** F-014 / F-049: the search text and the page's own letters, from the cached cased string. */
+function pageText(cased: string): { text: string; display: string[] } {
+  const { text, display } = normalizeText([{ str: cased, hasEOL: false }])
+  return { text, display }
+}
+
 const isPositiveNumber = (value: number): boolean => Number.isFinite(value) && value > 0
 
 /** F-032: a render region with a finite position, a size above 0, inside the box (float slack). */
@@ -438,7 +444,7 @@ export function createPdfApi(deps: PdfApiDeps): PdfApi {
       getPageText(pageNumber) {
         if (!inRange(pageNumber)) return outOfRange('getPageText', pageNumber)
         const cached = state.texts.get(pageNumber)
-        if (cached !== undefined) return cached
+        if (cached !== undefined) return cached.then(pageText)
         if (state.destroyed) return Promise.reject(new Error('getPageText: the document is destroyed'))
         // F-019: a running OCR render goes first (search and OCR never use PDF.js at the same moment).
         const afterOcr = async (): Promise<void> => {
@@ -457,9 +463,10 @@ export function createPdfApi(deps: PdfApiDeps): PdfApi {
                 ]
               : []
           )
-          const normalized = normalizeText(items).text
+          // F-049: cached with its capitals; normalizing it again gives the search text back.
+          const cased = normalizeText(items).display.join('')
           // A page of only whitespace has no text: it is a scan, like an empty one.
-          return normalized.trim() === '' ? '' : normalized
+          return cased.trim() === '' ? '' : cased
         }))
         const stored = text.then((value) => {
           if (!state.destroyed) {
@@ -475,7 +482,7 @@ export function createPdfApi(deps: PdfApiDeps): PdfApi {
           // Not cached, so the next request tries again. The error's name only (D10).
           deps.warn(`[pdf] page ${pageNumber}: its text couldn't be read: ${errorName(error)}`)
         })
-        return stored
+        return stored.then(pageText)
       },
       getOutline() {
         if (state.outline !== undefined) return state.outline

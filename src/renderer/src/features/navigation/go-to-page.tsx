@@ -22,6 +22,8 @@ export interface GoToPageProps {
   onSetOffset(input: string | null): Promise<SetOffsetOutcome>
   onGo(page: number): void
   onClose(): void
+  /** Where the panel stands; by default centred above the indicator. */
+  className?: string
 }
 
 export function GoToPage({
@@ -33,7 +35,8 @@ export function GoToPage({
   pageOffset,
   onSetOffset,
   onGo,
-  onClose
+  onClose,
+  className = 'bottom-12 left-1/2 -translate-x-1/2'
 }: GoToPageProps): React.JSX.Element {
   const [text, setText] = useState('')
   const [message, setMessage] = useState<string | null>(null)
@@ -93,7 +96,8 @@ export function GoToPage({
       data-testid="go-to-page"
       onSubmit={submit}
       onKeyDown={onKeyDown}
-      className="absolute bottom-12 left-1/2 flex w-72 -translate-x-1/2 flex-col gap-2 rounded-lg bg-surface-raised p-4 shadow-page"
+      data-ui="float"
+      className={`absolute flex w-72 flex-col gap-2 rounded-lg bg-surface-raised p-4 shadow-page ${className}`}
     >
       <label htmlFor={`${id}-input`} className="text-sm font-semibold text-text">
         Go to page

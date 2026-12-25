@@ -3,13 +3,16 @@
 // F-050: a `Books | Notebook` switch in the heading's place (the heading stays, hidden but for
 // screen readers); `Notebook` shows every book's highlights instead of the folders, Recent and grid.
 import { BookOpen, FolderPlus, RefreshCw } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { useEffect, useState, useSyncExternalStore } from 'react'
 import { Button } from '../../components/ui/button'
-import { notebookStore, NotebookTabs, NotebookView, type LibraryTab } from '../notebook'
+import { notebookStore, NotebookTabs, NotebookView } from '../notebook'
+import { useSettings } from '../themes'
+import { BookRecordPanel, narrowWindow } from './book-record'
 import { FolderPills } from './folder-pills'
-import { addLibraryFolder, refreshLibrary, useLibrary } from './index'
+import { addLibraryFolder, libraryStore, refreshLibrary, useLibrary } from './index'
 import { LibraryCard } from './library-card'
 import { LIBRARY_HEADING_ID, RecentSection } from './recent-section'
+import { Shelves } from './shelves'
 import { NearViewRootContext } from './use-near-view'
 
 /** Rescan's icon spins only for a scan that takes longer than this (no flicker on a fast one). */
@@ -49,14 +52,21 @@ export function LibraryView({
   const covers = useLibrary((state) => state.covers)
   const recent = useLibrary((state) => state.recent)
   const spinning = useSlowScan()
+  // F-060: the Margin look shows shelf rows of spines in place of the pills, Recent and grid.
+  const margin = useSettings((state) => state.settings.look) === 'margin'
   const [root, setRoot] = useState<HTMLDivElement | null>(null)
   // F-050: every visit starts on Books; the Notebook's list is loaded when it is shown and dropped when it is left.
-  const [tab, setTab] = useState<LibraryTab>('books')
+  const tab = useLibrary((state) => state.tab)
+  const { setTab } = libraryStore.getState()
   useEffect(() => {
     if (tab === 'notebook') void notebookStore.getState().load()
     return () => notebookStore.getState().clear()
   }, [tab])
   const notebook = tab === 'notebook'
+  // F-062: the Margin record beside the rows; in a narrow window it covers them.
+  const [header, setHeader] = useState<HTMLDivElement | null>(null)
+  const selected = useLibrary((state) => state.selected !== null)
+  const narrow = useSyncExternalStore(narrowWindow.subscribe, narrowWindow.matches)
 
   let body: React.ReactNode
   if (scan === null) {
@@ -97,10 +107,12 @@ export function LibraryView({
   }
 
   return (
+    <div className="relative h-full">
     <div ref={setRoot} className={`h-full overflow-auto${transparent ? '' : ' bg-reading-bg'}`}>
       <NearViewRootContext value={root}>
         <div className="mx-auto flex max-w-6xl flex-col gap-6 p-8">
           <div
+            ref={setHeader}
             className={`sticky top-0 z-10 -mx-8 -mt-8 flex flex-wrap items-center gap-3 px-8 pt-8 pb-3${
               transparent ? ' bg-reading-bg/90 backdrop-blur-sm' : ' bg-reading-bg'
             }`}
@@ -127,6 +139,10 @@ export function LibraryView({
           </div>
           {notebook ? (
             <NotebookView scrollRoot={root} />
+          ) : margin ? (
+            <div data-shelf-rows="" inert={selected && narrow} className={selected && !narrow ? 'pr-90' : undefined}>
+              <Shelves scan={scan} recent={recent} focusRecent={focusRecent} />
+            </div>
           ) : (
             <>
               {scan !== null && <FolderPills folders={scan.folders} />}
@@ -136,6 +152,8 @@ export function LibraryView({
           )}
         </div>
       </NearViewRootContext>
+    </div>
+    {margin && !notebook && <BookRecordPanel root={root} header={header} narrow={narrow} />}
     </div>
   )
 }

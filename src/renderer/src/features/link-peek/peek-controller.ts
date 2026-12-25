@@ -143,7 +143,7 @@ export function createPeekController(deps: PeekDeps) {
     const { doc, target } = entry
     const place = (page: { width: number; height: number }) => {
       const view = deps.view()
-      const size = peekSize(page, view.width, view.dpr)
+      const size = peekSize(page, view.width)
       return peekPlacement(linkRect(), { width: size.cssWidth, height: size.cssHeight }, view, view.direction)
     }
     try {

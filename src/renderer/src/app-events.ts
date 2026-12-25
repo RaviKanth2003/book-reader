@@ -5,10 +5,11 @@
 // the page keeps listening for as long as it lives (a reload starts a new page).
 import type { StoreApi } from 'zustand/vanilla'
 import type { BookReaderApi } from '../../shared/ipc'
+import { focusKindOf } from './features/navigation/use-navigation-input'
 import type { BookOpener } from './features/open-book/book-opener'
 import { windowTitle } from './lib/book-file'
 import { displayTitle } from './lib/book-title'
-import { isContentsKey, isPanelKey, isSearchKey, isSettingsKey, searchStepKey } from './lib/input-map'
+import { decideBookmarkKey, isContentsKey, isFullscreenKey, isPanelKey, isSearchKey, isSettingsKey, searchStepKey } from './lib/input-map'
 import { keyToAction } from './lib/navigation'
 import { isLibraryKey } from './lib/library-keys'
 import type { LibraryState } from './stores/library-store'
@@ -33,8 +34,12 @@ export interface AppEventsDeps {
   togglePanel?(): void
   /** F-013: toggles the contents panel (Ctrl+Shift+C); same guards as the highlights key. */
   toggleContents?(): void
+  /** F-039: B and Ctrl+Shift+B (lib/input-map decideBookmarkKey). */
+  bookmarks?: { loading(): boolean; toggle(): void; togglePanel(): void }
   /** F-014: Ctrl+F opens the search box (same guards as the panel keys); F3 / Shift+F3 step while it is open. */
   search?: { open(): void; isOpen(): boolean; step(dir: 1 | -1): void }
+  /** F-041: F11 toggles; Escape, as its last step, leaves. */
+  fullscreen?: { toggle(): void; leave(): void; isOn(): boolean; linkQuestionOpen(): boolean }
 }
 
 /** The api objects already started: a second call with the same one does nothing. */
@@ -50,7 +55,7 @@ const started = new WeakSet<object>()
  * the navigation listener (F-004) ignores 'open', so one press opens one dialog.
  */
 export function startAppEvents(deps: AppEventsDeps): void {
-  const { api, opener, books, notices, target, doc, openSettings, modal, library, togglePanel, toggleContents, search } = deps
+  const { api, opener, books, notices, target, doc, openSettings, modal, library, togglePanel, toggleContents, bookmarks, search, fullscreen } = deps
   if (started.has(api)) return
   started.add(api)
 
@@ -98,6 +103,22 @@ export function startAppEvents(deps: AppEventsDeps): void {
       toggleContents?.()
       return
     }
+    // F-039: B and Ctrl+Shift+B. A key that does nothing is left alone, so inputs still get "b".
+    if (bookmarks !== undefined && (event.key === 'b' || event.key === 'B')) {
+      const decision = decideBookmarkKey(event, {
+        hasBook: books.getState().book !== null,
+        loading: bookmarks.loading(),
+        modalOpen: modal.getState().isModalOpenExcept('library'),
+        libraryShown: library.getState().shown,
+        focus: focusKindOf(event.target)
+      })
+      if (decision !== null && decision.kind !== 'none') {
+        event.preventDefault()
+        if (decision.kind === 'toggle') bookmarks.toggle()
+        else bookmarks.togglePanel()
+        return
+      }
+    }
     // F-014: Ctrl+F from any focus (also inside a text input) opens the search box; nothing with
     // no book, a dialog other than the library, or the library shown over the book.
     if (isSearchKey(event)) {
@@ -136,6 +157,28 @@ export function startAppEvents(deps: AppEventsDeps): void {
     event.preventDefault()
     void opener.openWithDialog()
   })
+
+  if (fullscreen !== undefined) {
+    // F-041: F11 from any focus, with or without a book. Capture: panels and the note editor stop
+    // their keys from reaching the window.
+    target.addEventListener(
+      'keydown',
+      (event: KeyboardEvent) => {
+        if (!isFullscreenKey(event)) return
+        event.preventDefault()
+        if (!event.repeat && !fullscreen.linkQuestionOpen()) fullscreen.toggle()
+      },
+      true
+    )
+    // F-041: Escape's last step. A dialog is read now (it closes right after this event); whether
+    // anything else used the press is known only once every other listener has run.
+    target.addEventListener('keydown', (event: KeyboardEvent) => {
+      if (event.key !== 'Escape' || !fullscreen.isOn() || modal.getState().isModalOpenExcept('library')) return
+      setTimeout(() => {
+        if (!event.defaultPrevented) fullscreen.leave()
+      }, 0)
+    })
+  }
 
   // F-006: Ctrl + wheel (and touchpad pinch, which Chromium sends as Ctrl + wheel) never reaches
   // Chromium's own zoom, in every state: no book, loading, or a dialog open. The navigation

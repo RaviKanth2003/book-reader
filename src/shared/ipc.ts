@@ -9,6 +9,12 @@ import type { DefaultZoom } from './zoom'
 
 /** IPC channel names. */
 export const IpcChannel = {
+  /** F-041: renderer → main, payload: boolean; answers OcrReply<boolean>, the window's state after. */
+  windowSetFullscreen: 'window:set-fullscreen',
+  /** F-041: main → renderer, payload: boolean. */
+  windowFullscreenChanged: 'window:fullscreen-changed',
+  /** F-041: renderer → main, no payload: main answers with `window:fullscreen-changed(current)`. */
+  windowFullscreenSubscribe: 'window:fullscreen-subscribe',
   /** main → renderer, payload: StorageNotice (F-000). */
   storageNotice: 'storage:notice',
   /** renderer → main, no payload: the page is ready to receive storage notices. */
@@ -91,6 +97,8 @@ export const IpcChannel = {
   bookStateSetDirection: 'book-state:set-direction',
   /** renderer → main (invoke), (bookKey: unknown, offset: unknown) → BookPageOffsetResult: saves the page number offset of a loaded book (F-040). */
   bookStateSetPageOffset: 'book-state:set-page-offset',
+  /** renderer → main (invoke), (bookKey: unknown, pages: unknown, on: unknown) → BookmarksResult: adds or removes bookmarks of a loaded book (F-039). */
+  bookStateSetBookmarks: 'book-state:set-bookmarks',
   /** renderer → main (invoke), (oldPath: unknown) → string | null: main's dialog to find a moved book (F-030). */
   bookRelocateDialog: 'book:relocate-dialog',
   /** renderer → main (invoke), (oldPath: unknown, identity: unknown) → RelocateResult: moves the saved data (F-030). */
@@ -124,7 +132,9 @@ export const IpcChannel = {
   /** renderer → main (invoke), no args → void: forgets the checked backup (Cancel, Escape; F-031 review). */
   dataRestoreCancel: 'data:restore-cancel',
   /** renderer → main (invoke), no arguments → NotebookLoadResult: every saved highlight, read-only (F-050). */
-  notebookLoad: 'notebook:load'
+  notebookLoad: 'notebook:load',
+  /** renderer → main (invoke), a listed book's path → BookNotesResult: that book's latest highlights, read-only (F-062). */
+  notebookBook: 'notebook:book'
 } as const
 
 /** What the storage layer had to do to keep the user's data safe (F-000). */
@@ -342,6 +352,20 @@ export interface BookState {
   direction: BookDirection | null
   /** F-040: the book's page number offset, 0..999. */
   pageOffset: number
+  /** F-039: by page, at most one valid item per page. */
+  bookmarks: Bookmark[]
+}
+/** F-039: one bookmarked page. */
+export interface Bookmark {
+  /** PDF page number, 1 to the book's page count (D16). */
+  page: number
+  /** ISO 8601, set by main. */
+  createdAt: string
+}
+/** `book-state:set-bookmarks`'s result; `readOnly`: nothing was written. */
+export interface BookmarksResult {
+  bookmarks: Bookmark[]
+  readOnly: boolean
 }
 export type BookDirection = 'ltr' | 'rtl'
 /** `book-state:set-direction`'s result; `readOnly`: the file is newer than this app, so nothing was written. */
@@ -363,6 +387,11 @@ export interface BookStateLoadResult {
   direction: BookDirection | null
   /** The saved page number offset (F-040); 0 when never set or the book is `changed`. */
   pageOffset: number
+  /**
+   * The saved bookmarks (F-039); [] when the book is `changed`. Main always sends it; optional only
+   * so book-opener.test.ts and start-reopen.test.ts (not changed by F-039's tester) still build.
+   */
+  bookmarks?: Bookmark[]
   readOnly: boolean
 }
 /** F-027: a book's PDF title as main has it cached; `read` with `null` means the PDF has none. */
@@ -415,6 +444,9 @@ export interface LibraryBook {
   cover: 'cached' | 'missing'
   /** F-027 */
   title: BookTitle
+  /** F-060: the saved position; both set, or both absent. */
+  page?: number
+  pageCount?: number
 }
 /** `library:scan`'s result (F-011). F-012 adds `recent?: RecentBook[]` (release doc). */
 export interface LibraryScan {
@@ -469,6 +501,10 @@ export type OcrReply<T> = { ok: true; value: T } | { ok: false; name: string; me
 
 /** The API the preload exposes as `window.bookReader`: named functions only, never ipcRenderer. */
 export interface BookReaderApi {
+  /** F-041: asks main to enter or leave fullscreen; answers the window's state. Rejects on a refusal. */
+  setFullscreen(flag: boolean): Promise<boolean>
+  /** F-041: calls back with the current state, then with every change. */
+  onFullscreenChanged(callback: (flag: boolean) => void): () => void
   /** Subscribe ONCE, at app start (app-events.ts). The returned function only removes the page
    *  listener; main stays attached, so a later message would be lost, not queued. */
   onStorageNotice(callback: (notice: StorageNotice) => void): () => void
@@ -517,14 +553,17 @@ export interface BookReaderApi {
   setBookDirection(bookKey: string, direction: BookDirection): Promise<BookDirectionResult>
   /** F-040: saves the page number offset (0..999) of a loaded book; rejects when refused. */
   setBookPageOffset(bookKey: string, offset: number): Promise<BookPageOffsetResult>
+  /** F-039: adds (`on`) or removes 1 or 2 pages' bookmarks of a loaded book; rejects when refused. */
+  setBookmarks(bookKey: string, pages: readonly number[], on: boolean): Promise<BookmarksResult>
   /** F-012: drops a book from Recent (files untouched); resolves with the new list. */
   removeRecent(path: string): Promise<RecentBook[]>
   /** F-030: main's dialog to find a Missing Recent book; the chosen path (allowed for reading), or null. */
   relocateDialog(oldPath: string): Promise<string | null>
   /** F-030: moves the Missing book's saved data to the chosen file; rejects when refused or not saved. */
   relocateBook(oldPath: string, identity: BookIdentity): Promise<RelocateResult>
-  /** F-025, F-028: main checks the URL and shows the link question; only its "Open" opens the browser. */
-  openExternal(url: string): Promise<OpenExternalResult>
+  /** F-025, F-028: main checks the URL and shows the link question; only its "Open" opens the browser.
+   *  `shownTheme` is the theme on the page now (F-043), so the question matches it. */
+  openExternal(url: string, shownTheme: Theme): Promise<OpenExternalResult>
   /** F-028: main's `link-dialog:state` (the question opened or closed). Plain listener, no outbox:
    *  a question only follows a click. Returns the function that removes the listener. */
   onLinkQuestion(callback: (open: boolean) => void): () => void
@@ -576,7 +615,23 @@ export interface BookReaderApi {
   dataRestoreCancel(): Promise<void>
   /** F-050: every saved highlight of every book, grouped by book (read-only; capped in main). */
   loadNotebook(): Promise<NotebookLoadResult>
+  /** F-062: one book's highlight count and latest three, for the book record; rejects when refused. */
+  loadBookNotes(path: string): Promise<BookNotesResult>
 }
+
+// F-062: the book record.
+export interface BookNote {
+  color: HighlightColor
+  /** Null for an area; cut to 600 characters. */
+  text: string | null
+  /** 1-based PDF page (D16). */
+  page: number
+  kind: 'text' | 'area'
+}
+
+export type BookNotesResult =
+  | { status: 'ok'; count: number; latest: BookNote[]; pageOffset: number }
+  | { status: 'unavailable' }
 
 // F-050: the Notebook. One read-only call returns every saved highlight, grouped by book.
 export interface NotebookRow {

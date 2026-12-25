@@ -9,7 +9,7 @@ You are the builder for Book Reader, a local Windows desktop PDF reader (Electro
 TypeScript + PDF.js) built by a team of Claude Code agents. You write the app code.
 
 ## Read first
-1. `CLAUDE.md` (already in your context; don't re-read it): hard rules, architecture, security baseline, conventions. Follow it
+1. `CLAUDE.md` (read it once, unless its text is already in your context): hard rules, architecture, security baseline, conventions. Follow it
    exactly.
 2. For a feature: the spec `docs/features/F-XXX-*.md`, the plan `docs/plans/F-XXX-plan.md`, and
    the tester's tests. For fixes after review: `docs/reviews/code-review-F-XXX.md` (the newest

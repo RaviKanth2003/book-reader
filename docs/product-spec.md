@@ -41,8 +41,11 @@ These decide trade-offs when a feature could go either way.
 3. **My data is safe.** A highlight, once made, is never lost, not even when the app crashes.
 4. **Offline and private.** The app never makes a network call. My books and highlights never
    leave my PC. A web link inside a book opens in my normal browser, and only after I confirm.
-5. **Friendly and colorful.** Warm, playful styling around the pages; the pages themselves stay
-   easy to read.
+5. **Calm and friendly.** A book on a desk: quiet ink-on-paper styling around the pages, colour only
+   on the book spines and my highlights; the pages themselves stay easy to read. (Learner,
+   2026-12-25: "Yes I'm good with the UI design", "one look is fine for me". It describes the Margin
+   look: a preview from F-058, the only look from F-067. Was: "Friendly and colorful. Warm, playful
+   styling around the pages".)
 6. **Every book works.** Text-based, scanned, mixed, portrait, landscape, left-to-right and
    right-to-left books all open, and every page is shown whole: not cropped, stretched or
    rotated the wrong way.
@@ -127,7 +130,9 @@ Deliberately not built. Ideas outside this list go to `docs/backlog.md`.
 
 - Formats other than PDF (EPUB, MOBI, CBZ, ...)
 - Editing PDFs: changing text, merging, splitting, filling forms, signing
-- Writing highlights into the PDF file itself (highlights live in the app's own files)
+- Writing highlights into the PDF file itself (highlights live in the app's own files). The one
+  exception: highlights and notes can be written into an exported **copy** of the book (F-055); the
+  book file itself is never written (learner 2026-12-25)
 - More than one book open at a time (no tabs, no split view)
 - Accounts, cloud sync, sharing, multiple users
 - Mobile, macOS and Linux versions

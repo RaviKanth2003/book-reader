@@ -13,6 +13,7 @@ import { EmptyState } from '../open-book/empty-state'
 import { addLibraryFolder, libraryButtonRef, useLibrary } from './index'
 import { LibraryView } from './library-view'
 import { focusFirstRecentCard } from './recent-section'
+import { ShelfEmpty } from './shelf-empty'
 
 /** The reading area with no book open. */
 export function LibraryScreen({
@@ -25,11 +26,14 @@ export function LibraryScreen({
 }): React.JSX.Element | null {
   const scan = useLibrary((state) => state.scan)
   const recent = useLibrary((state) => state.recent)
-  const japanese = useSettings((state) => state.settings.look) === 'japanese'
+  const look = useSettings((state) => state.settings.look)
+  const japanese = look === 'japanese'
   if (scan === null) return null
   // No folders and no recent book (even a Missing one counts): F-001's empty state. Otherwise the library shows the Recent row.
   const empty = scan.folders.length === 0 && recent.length === 0
-  const content = empty ? (
+  const content = empty && look === 'margin' ? (
+    <ShelfEmpty onOpen={onOpen} focusOnMount={focusOpenButton} onAddFolder={() => void addLibraryFolder()} />
+  ) : empty ? (
     <EmptyState onOpen={onOpen} focusOnMount={focusOpenButton} onAddFolder={() => void addLibraryFolder()} />
   ) : (
     <LibraryView onOpen={onOpen} focusRecent transparent={japanese} />

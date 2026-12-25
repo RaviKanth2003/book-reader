@@ -1,5 +1,6 @@
 // F-038: the page scrubber's rules: chapters, indicator texts, px/page maths, marks, the keyboard
 // step, the jump target and the keys the focused bar keeps. Pure: no DOM.
+import type { HighlightColor } from '../../../shared/ipc'
 import type { OutlineEntry } from '../pdf/types'
 import type { NavKey } from './navigation'
 import { formatIndicator } from './page-labels'
@@ -14,12 +15,15 @@ export interface Chapter {
 export interface MarkSource {
   kind: 'chapter' | 'highlight' | string
   page: number
+  /** F-059: a highlight's colour. */
+  color?: HighlightColor
 }
 export interface Mark {
   kind: string
   page: number
   /** CSS px from the track's left edge. */
   x: number
+  color?: HighlightColor
 }
 export type PreviewKey = 'ArrowLeft' | 'ArrowRight' | 'Home' | 'End'
 
@@ -125,7 +129,14 @@ export function offsetOfPage(
   return direction === 'rtl' ? trackWidth - fromStart : fromStart
 }
 
-/** At most one mark of each kind per CSS pixel column: the lowest page's. */
+/** One source per part of each row, in the rows' order, with the row's colour. */
+export function highlightSources(
+  rows: readonly { color: HighlightColor; parts: readonly { page: number }[] }[]
+): MarkSource[] {
+  return rows.flatMap(({ color, parts }) => parts.map(({ page }) => ({ kind: 'highlight', page, color })))
+}
+
+/** At most one mark of each kind per CSS pixel column: the lowest page's, then the first given. */
 export function scrubberMarks(
   sources: readonly MarkSource[],
   trackWidth: number,
@@ -134,11 +145,11 @@ export function scrubberMarks(
 ): Mark[] {
   if (trackWidth <= 0) return []
   const columns = new Map<string, Mark>()
-  for (const { kind, page } of sources) {
+  for (const { kind, page, color } of sources) {
     const x = offsetOfPage(page, trackWidth, pageCount, direction)
     const column = `${kind}:${Math.floor(x)}`
     const kept = columns.get(column)
-    if (kept === undefined || page < kept.page) columns.set(column, { kind, page, x })
+    if (kept === undefined || page < kept.page) columns.set(column, color === undefined ? { kind, page, x } : { kind, page, x, color })
   }
   return [...columns.values()]
 }

@@ -1,95 +1,39 @@
-// F-010: the panel's rows. The open book's highlights (F-007's store), sorted (lib/highlight-order)
-// and turned into rows with the page labels (F-004's lookup). F-029: a cross-page highlight (a linked
-// pair) is one row, placed by its first part.
-//
-// The order needs each page's geometry (rotation, box origin), which pdf/ reads per page and
-// asynchronously. The rows are shown at once with the geometries already known (others count as
-// unrotated), and re-sorted as the rest arrive: at most 4 requests at a time, applied in one state
-// update per 50 ms. Only a rotated page can reorder, and only within itself. A geometry that
-// can't be read leaves its page unrotated (pdf/ logs why).
-import { useEffect, useMemo, useState } from 'react'
+// F-010: the panel's rows. The open book's highlights (F-007's store), in the order of the shared
+// row source (row-order.ts, F-047: also what J and K walk) and turned into rows with the page
+// labels (F-004's lookup). F-029: a cross-page highlight (a linked pair) is one row, placed by its
+// first part.
+import { useMemo } from 'react'
+import { useStore } from 'zustand'
 import type { Highlight } from '../../../../shared/ipc'
-import { panelRowOf, sortRows, type PanelRowData } from '../../lib/highlight-order'
-import type { PageGeometry, PdfDocument } from '../../pdf'
-import { rowsOf } from '../highlights/highlight-rows'
-import { knownGeometry } from '../highlights/use-page-geometry'
+import { panelRowOf, type PanelRowData } from '../../lib/highlight-order'
+import { chapterList, type Chapter } from '../../lib/scrubber'
+import type { OutlineEntry, PageGeometry, PdfDocument } from '../../pdf'
+import { useContents } from '../contents-panel'
 import { usePageLabels } from '../navigation/use-page-labels'
-
-const MAX_REQUESTS = 4
-const APPLY_EVERY_MS = 50
-
-interface GeometriesState {
-  doc: PdfDocument
-  pages: ReadonlyMap<number, PageGeometry>
-}
+import { rowOrder } from '.'
+import { orderedRows } from './row-order'
 
 const NO_GEOMETRIES: ReadonlyMap<number, PageGeometry> = new Map()
 
-/** The geometries of the highlights' pages, read a few at a time. */
-function useGeometries(doc: PdfDocument | null, highlights: readonly Highlight[]): ReadonlyMap<number, PageGeometry> {
-  const [state, setState] = useState<GeometriesState | null>(null)
-  // The distinct pages, as one string so a highlight added on a page already read changes nothing.
-  const pageList = useMemo(
-    () => [...new Set(highlights.map((h) => h.page))].sort((a, b) => a - b).join(','),
-    [highlights]
+const NO_ENTRIES: OutlineEntry[] = []
+
+/**
+ * F-048: F-038's chapters of the open book, [] until the outline is there (or when it failed). The
+ * outline is asked for by the navigation, once per book; this only reads it.
+ */
+export function usePanelChapters(doc: PdfDocument | null): Chapter[] {
+  const entries = useContents((state) =>
+    state.document === doc && state.status === 'ok' ? state.entries : NO_ENTRIES
   )
-
-  useEffect(() => {
-    if (doc === null || pageList === '') return
-    let active = true
-    const found = new Map<number, PageGeometry>()
-    const waiting: number[] = []
-    for (const page of pageList.split(',').map(Number)) {
-      const known = knownGeometry(doc, page)
-      if (known === undefined) waiting.push(page)
-      else found.set(page, known)
-    }
-    let timer: number | null = null
-    const apply = (): void => {
-      timer = null
-      if (active) setState({ doc, pages: new Map(found) })
-    }
-    const scheduleApply = (): void => {
-      if (timer === null) timer = window.setTimeout(apply, APPLY_EVERY_MS)
-    }
-    const next = (): void => {
-      const page = waiting.shift()
-      if (page === undefined || !active) return
-      doc.getPageGeometry(page).then(
-        (geometry) => {
-          found.set(page, geometry)
-          scheduleApply()
-          next()
-        },
-        () => next()
-      )
-    }
-    if (found.size > 0) scheduleApply()
-    for (let i = 0; i < MAX_REQUESTS; i++) next()
-    return () => {
-      active = false
-      if (timer !== null) window.clearTimeout(timer)
-    }
-  }, [doc, pageList])
-
-  return state !== null && state.doc === doc ? state.pages : NO_GEOMETRIES
+  return useMemo(() => (doc === null ? [] : chapterList(entries, doc.pageCount)), [entries, doc])
 }
 
 /** The rows in panel order for the open book's highlights. */
 export function usePanelRows(doc: PdfDocument | null, highlights: readonly Highlight[]): PanelRowData[] {
   const labels = usePageLabels(doc) ?? null
-  const geometries = useGeometries(doc, highlights)
-  return useMemo(() => {
-    // Pages with no geometry read yet count as unrotated; the known ones are used at once.
-    const pages = new Map(geometries)
-    if (doc !== null) {
-      for (const h of highlights) {
-        if (!pages.has(h.page)) {
-          const known = knownGeometry(doc, h.page)
-          if (known !== undefined) pages.set(h.page, known)
-        }
-      }
-    }
-    return sortRows(rowsOf(highlights).rows, pages).map((row) => panelRowOf(row, labels))
-  }, [doc, highlights, geometries, labels])
+  const geometries = useStore(rowOrder.store, (state) => (state.doc === doc ? state.geometries : NO_GEOMETRIES))
+  return useMemo(
+    () => orderedRows(doc, highlights, geometries).map((row) => panelRowOf(row, labels)),
+    [doc, highlights, geometries, labels]
+  )
 }

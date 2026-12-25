@@ -38,9 +38,9 @@ const BUDDHA = 'Dr_Walpola_Rahula_What_the_Buddha_Taught.pdf'
 const SPRING = 'Build+Your+API+with+Spring.pdf'
 
 const CORRUPT_TOAST = (name: string) =>
-  `Couldn't read the reading position for "${name}". It was kept aside and the book opens at the first page.`
+  `Couldn't read the reading position and bookmarks for "${name}". They were kept aside and the book opens at the first page.`
 const SAVE_FAILED_TOAST = (name: string) =>
-  `Couldn't save the reading position for "${name}". Book Reader will keep trying.`
+  `Couldn't save the reading position and bookmarks for "${name}". Book Reader will keep trying.`
 
 const scope = libraryScope()
 const tempDirs: string[] = []
@@ -142,7 +142,8 @@ test.describe('reading progress: every route opens at the saved page', () => {
         book: identity,
         page: 120,
         direction: null,
-        pageOffset: 0
+        pageOffset: 0,
+        bookmarks: []
       })
     }
     // java kept its own page all along
@@ -225,7 +226,7 @@ test.describe('reading progress: every route opens at the saved page', () => {
     // the book's file from `lastBook` at start (no page turned) and lists the book first in Recent.
     await expect
       .poll(() => readBookState(userDataDir, deepWork), { timeout: 10_000 })
-      .toEqual({ schemaVersion: 1, book: identity, page: 120, direction: null, pageOffset: 0 })
+      .toEqual({ schemaVersion: 1, book: identity, page: 120, direction: null, pageOffset: 0, bookmarks: [] })
     await expect(libraryHeading(launched.window)).toBeVisible()
     expect(await getOpenBook(launched.window)).toBeNull()
     await expect(recentCards(launched.window).first()).toHaveAttribute('data-file-stem', DEEPWORK.replace(/\.pdf$/i, ''))
@@ -239,7 +240,8 @@ test.describe('reading progress: every route opens at the saved page', () => {
       book: identity,
       page: 120,
       direction: null,
-      pageOffset: 0
+      pageOffset: 0,
+      bookmarks: []
     })
     await expectBlocked(launched.app, 0)
   })

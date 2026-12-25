@@ -170,3 +170,78 @@ export async function stepAround(
   }
   return pages
 }
+
+// ---- F-049: the result list ----------------------------------------------------------------
+//
+// The panel's test contract (the builder must give the elements these ids and names):
+//   button "Show results list" / "Show results list (1 match)" / "Hide results list"  in the search box
+//   [data-testid="search-results"]        the docked panel (absent from the page while closed)
+//   heading "Search results (<n>)"        "Search results" with no query
+//   button "Close search results"         the panel's close button
+//   [data-row-index="<i>"]                one mounted row (role listitem, 76 px), holding a button with
+//                                         aria-current, the page text, and the snippet (dir="auto", one <mark>)
+//   the list's scroll view                the rows' nearest ancestor with overflow-y auto or scroll
+// The hook: searchRows() (one entry per match while the panel is open, [] while it is closed).
+
+export interface SearchRow {
+  page: number
+  pageText: string
+  before: string
+  match: string
+  after: string
+  current: boolean
+}
+export function searchRows(window: Page): Promise<SearchRow[]> {
+  return window.evaluate(() =>
+    (globalThis as unknown as { __bookReaderTest: { searchRows(): SearchRow[] } }).__bookReaderTest.searchRows()
+  )
+}
+
+export const listButton = (window: Page): Locator => window.getByRole('button', { name: /^(Show|Hide) results list/ })
+export const resultsPanel = (window: Page): Locator => window.getByTestId('search-results')
+export const resultsTitle = (window: Page): Locator =>
+  resultsPanel(window).getByRole('heading', { name: /^Search results( \([\d,]+\))?$/ })
+export const closeResultsButton = (window: Page): Locator =>
+  resultsPanel(window).getByRole('button', { name: 'Close search results', exact: true })
+export const mountedRows = (window: Page): Locator => resultsPanel(window).locator('[data-row-index]')
+export const resultRow = (window: Page, index: number): Locator =>
+  resultsPanel(window).locator(`[data-row-index="${index}"]`)
+export const resultButton = (window: Page, index: number): Locator => resultRow(window, index).locator('button')
+
+/** Presses the box's list button (it must be there) and waits for the panel. */
+export async function openResults(window: Page): Promise<void> {
+  await expect(listButton(window), 'the search box has a results list button').toBeVisible()
+  await listButton(window).click()
+  await expect(resultsPanel(window), 'the list button opens the panel').toBeVisible()
+}
+
+const SCROLLER = `(() => {
+  let el = document.querySelector('[data-testid="search-results"] [data-row-index]')
+  while (el && !/(auto|scroll)/.test(getComputedStyle(el).overflowY)) el = el.parentElement
+  return el
+})()`
+
+/** Scrolls the result list to `top` px (a large number: the end). */
+export async function scrollResults(window: Page, top: number): Promise<void> {
+  await window.evaluate(`(() => { const el = ${SCROLLER}; el.scrollTop = ${top} })()`)
+}
+
+/** Whether row `index` is mounted and wholly inside the list's scroll view. */
+export function rowInView(window: Page, index: number): Promise<boolean> {
+  return window.evaluate(`(() => {
+    const view = ${SCROLLER}
+    const row = document.querySelector('[data-testid="search-results"] [data-row-index="${index}"]')
+    if (!view || !row) return false
+    const v = view.getBoundingClientRect()
+    const r = row.getBoundingClientRect()
+    return r.top >= v.top - 1 && r.bottom <= v.bottom + 1
+  })()`) as Promise<boolean>
+}
+
+/** The row index that holds the focus, or null. */
+export function focusedRow(window: Page): Promise<number | null> {
+  return window.evaluate(`(() => {
+    const row = document.activeElement && document.activeElement.closest('[data-testid="search-results"] [data-row-index]')
+    return row ? Number(row.getAttribute('data-row-index')) : null
+  })()`) as Promise<number | null>
+}

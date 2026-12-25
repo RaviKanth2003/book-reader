@@ -329,7 +329,7 @@ test.describe('Recent books', () => {
     expect(await readFile(join(booksFolder(userDataDir), aside), 'utf8')).toBe(oldBytes)
     await expect
       .poll(() => readBookState(userDataDir, java), { timeout: 10_000 })
-      .toEqual({ schemaVersion: 1, book: await bookIdentity(java), page: 1, direction: null, pageOffset: 0 })
+      .toEqual({ schemaVersion: 1, book: await bookIdentity(java), page: 1, direction: null, pageOffset: 0, bookmarks: [] })
     await expectBlocked(app, 0)
   })
 

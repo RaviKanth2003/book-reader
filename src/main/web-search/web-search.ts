@@ -48,12 +48,14 @@ export function createWebSearch(deps: WebSearchDeps): WebSearch {
       const built = buildSearchUrl(site, normalized)
       if (built === null) return refuse('url', 'not an https search address')
       opening = true
+      // The window counts from here, not from when a slow open resolves; a failed open starts none.
+      const reachedAt = deps.now()
       try {
         await deps.openExternal(built.href)
       } finally {
         opening = false
       }
-      limiter.markOpened(deps.now())
+      limiter.markOpened(reachedAt)
       deps.log(`[search] ${site}: opened (${Array.from(normalized).slice(0, 300).length} chars)`)
       return built.truncated ? 'truncated' : 'opened'
     }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { decideHighlightKey } from './highlight-keys'
+import { decideHighlightKey, type HighlightKeyContext } from './highlight-keys'
 import type { FocusKind, NavKey } from './navigation'
 
 const key = (k: string, over: Partial<NavKey> = {}): NavKey => ({
@@ -10,7 +10,14 @@ const key = (k: string, over: Partial<NavKey> = {}): NavKey => ({
   repeat: false,
   ...over
 })
-const READY = { enabled: true, modalOpen: false, canChange: true, hasSelection: true, selectedId: null as string | null }
+const READY = {
+  enabled: true,
+  modalOpen: false,
+  canChange: true,
+  hasSelection: true,
+  selectedId: null as string | null,
+  highlightStatus: 'ok' as HighlightKeyContext['highlightStatus']
+}
 const ctx = (over: Partial<typeof READY> = {}) => ({ ...READY, ...over })
 const SELECTED = { hasSelection: false, selectedId: 'id-1' }
 
@@ -225,5 +232,50 @@ describe('decideHighlightKey (F-036)', () => {
     expect(decideHighlightKey(key('h'), 'other', withWord())).toBe('highlight')
     expect(decideHighlightKey(key('s'), 'other', withWord({ searchText: 'three words' }))).toBe('search')
     expect(decideHighlightKey(key('Escape'), 'other', withWord())).toBe('clear-selection')
+  })
+})
+
+describe('decideHighlightKey (F-047)', () => {
+  // Catches: J/K behind the `enabled` check (no toast on a book with none); J/K needing a selection
+  // or canChange; acting while loading, on a repeat, in a text input, under a modal or with
+  // Ctrl/Alt/Meta; Shift+J not acting; J and K swapped.
+  it('F047_AC5_keyRules', () => {
+    const keys = [
+      [key('j'), 'next'],
+      [key('J', { shiftKey: true }), 'next'],
+      [key('J'), 'next'],
+      [key('k'), 'previous'],
+      [key('K', { shiftKey: true }), 'previous'],
+      [key('K'), 'previous']
+    ] as const
+    const nothingSelected = ctx({ hasSelection: false, selectedId: null })
+    for (const [k, wanted] of keys) {
+      const name = `${k.key}${k.shiftKey ? ' with Shift' : ''}`
+      expect(decideHighlightKey(k, 'other', nothingSelected), name).toBe(wanted)
+      expect(decideHighlightKey(k, 'button', nothingSelected), `${name} on a button`).toBe(wanted)
+      expect(decideHighlightKey(k, 'other', ctx(SELECTED)), `${name} with a selected highlight`).toBe(wanted)
+      expect(decideHighlightKey(k, 'other', ctx({ canChange: false })), `${name} read-only`).toBe(wanted)
+      expect(
+        decideHighlightKey(k, 'other', ctx({ enabled: false, highlightStatus: 'none', hasSelection: false })),
+        `${name} status none`
+      ).toBe(wanted)
+      expect(decideHighlightKey(k, 'other', ctx({ highlightStatus: 'changed', hasSelection: false })), `${name} changed`).toBe(
+        wanted
+      )
+
+      expect(
+        decideHighlightKey(k, 'other', ctx({ enabled: false, highlightStatus: 'loading' })),
+        `${name} loading`
+      ).toBeNull()
+      expect(decideHighlightKey(k, 'text', nothingSelected), `${name} in a text input`).toBeNull()
+      expect(decideHighlightKey(k, 'other', ctx({ modalOpen: true })), `${name} modal`).toBeNull()
+      expect(
+        decideHighlightKey(k, 'other', ctx({ enabled: false, highlightStatus: 'none', modalOpen: true })),
+        `${name} modal, no highlights`
+      ).toBeNull()
+      for (const over of [{ ctrlKey: true }, { altKey: true }, { metaKey: true }, { repeat: true }]) {
+        expect(decideHighlightKey({ ...k, ...over }, 'other', nothingSelected), `${name} ${Object.keys(over)[0]}`).toBeNull()
+      }
+    }
   })
 })

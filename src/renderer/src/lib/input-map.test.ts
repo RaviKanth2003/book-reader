@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { decideBackKey, decideKey, decideWheel, isContentsKey, isPanelKey, isSearchKey, isSettingsKey, keyToZoom, searchStepKey, type BackKeyContext, type InputContext, type InputDecision } from './input-map'
+import { decideBackKey, decideBookmarkKey, decideKey, decideWheel, isContentsKey, isPanelKey, isSearchKey, isSettingsKey, keyToZoom, searchStepKey, type BackKeyContext, type InputContext, type InputDecision } from './input-map'
 import type { FocusKind, NavKey } from './navigation'
 
 const AREA = { width: 1000, height: 600 }
@@ -391,5 +391,73 @@ describe('Alt+Left back key', () => {
     // the existing rows are untouched: plain arrows still page, and Alt+arrow is still no navigation
     expect(decideKey(key('ArrowLeft'), 'other', ctx())).toEqual({ kind: 'move', action: 'previous', repeat: false })
     expect(decideKey(alt('ArrowLeft'), 'other', ctx())).toEqual({ kind: 'none', prevent: false })
+  })
+})
+
+describe('F-039 bookmark keys', () => {
+  type BookmarkContext = Parameters<typeof decideBookmarkKey>[1]
+  const at = (over: Partial<BookmarkContext> = {}): BookmarkContext => ({
+    hasBook: true,
+    loading: false,
+    modalOpen: false,
+    libraryShown: false,
+    focus: 'other',
+    ...over
+  })
+  const NOTHING = { kind: 'none' }
+
+  // Catches: B acting with a modifier or while typing; Ctrl+Shift+B toggling instead of opening the
+  // panel; Shift+B or a focused button ignored; a held key toggling again; a press while loading.
+  it('F039_AC4_bookmarkKeys', () => {
+    for (const k of ['b', 'B']) {
+      for (const shiftKey of [false, true]) {
+        for (const focus of ['other', 'button'] as const) {
+          expect(decideBookmarkKey(key(k, { shiftKey }), at({ focus })), `${k} ${shiftKey} ${focus}`).toEqual({ kind: 'toggle' })
+        }
+      }
+    }
+
+    // Ctrl, Alt or Meta: never a toggle (and only Ctrl+Shift is the panel)
+    const modified: Array<Partial<NavKey>> = [
+      { ctrlKey: true },
+      { altKey: true },
+      { metaKey: true },
+      { ctrlKey: true, altKey: true },
+      { altKey: true, shiftKey: true },
+      { ctrlKey: true, shiftKey: true, altKey: true },
+      { ctrlKey: true, shiftKey: true, metaKey: true }
+    ]
+    for (const over of modified) {
+      const decision = decideBookmarkKey(key('b', over), at())
+      expect(decision === null || decision.kind === 'none', JSON.stringify(over)).toBe(true)
+    }
+
+    // a text input keeps B
+    for (const k of ['b', 'B']) {
+      const decision = decideBookmarkKey(key(k, { shiftKey: k === 'B' }), at({ focus: 'text' }))
+      expect(decision === null || decision.kind === 'none', `text input ${k}`).toBe(true)
+    }
+
+    // nothing happens: repeat, loading, a dialog, no book, the library
+    expect(decideBookmarkKey(key('b', { repeat: true }), at())).toEqual(NOTHING)
+    expect(decideBookmarkKey(key('b'), at({ loading: true }))).toEqual(NOTHING)
+    expect(decideBookmarkKey(key('b'), at({ modalOpen: true }))).toEqual(NOTHING)
+    expect(decideBookmarkKey(key('b'), at({ hasBook: false }))).toEqual(NOTHING)
+    expect(decideBookmarkKey(key('b'), at({ libraryShown: true }))).toEqual(NOTHING)
+
+    // the panel: also from a text input and while loading; not with a dialog, no book or a repeat
+    const panel = ctrl('B', { shiftKey: true })
+    expect(decideBookmarkKey(panel, at())).toEqual({ kind: 'panel' })
+    expect(decideBookmarkKey(ctrl('b', { shiftKey: true }), at())).toEqual({ kind: 'panel' })
+    expect(decideBookmarkKey(panel, at({ focus: 'text' }))).toEqual({ kind: 'panel' })
+    expect(decideBookmarkKey(panel, at({ loading: true }))).toEqual({ kind: 'panel' })
+    expect(decideBookmarkKey(panel, at({ modalOpen: true }))).toEqual(NOTHING)
+    expect(decideBookmarkKey(panel, at({ hasBook: false }))).toEqual(NOTHING)
+    expect(decideBookmarkKey(panel, at({ libraryShown: true }))).toEqual(NOTHING)
+    expect(decideBookmarkKey(ctrl('B', { shiftKey: true, repeat: true }), at())).toEqual(NOTHING)
+
+    // other keys are not this function's business
+    for (const k of ['v', 'n', 'h', 'ArrowRight', 'Enter', ' ']) expect(decideBookmarkKey(key(k), at()), k).toBeNull()
+    expect(decideBookmarkKey(ctrl('H', { shiftKey: true }), at())).toBeNull()
   })
 })

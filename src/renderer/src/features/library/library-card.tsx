@@ -236,7 +236,7 @@ export function LibraryCard({
       )}
       {recent !== undefined && pageLabel !== null && (
         <span className="mt-auto flex flex-col gap-2">
-          <span className="text-xs text-muted tabular-nums">{pageLabel}</span>
+          <span data-numbers="" className="text-xs text-muted tabular-nums">{pageLabel}</span>
           <span
             role="progressbar"
             aria-label="Reading progress"

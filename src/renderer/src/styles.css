@@ -80,10 +80,10 @@ html[data-theme='sepia'] {
 }
 
 html[data-theme='dark'] {
-  --bg: #17141f;
-  --surface: #211d2c;
-  --surface-raised: #2b2639;
-  --reading-bg: #120f18;
+  --bg: #000000;
+  --surface: #000000;
+  --surface-raised: #131019;
+  --reading-bg: #000000;
   --text: #ede9f7;
   --text-muted: #a9a1c2;
   --border: #3a3450;
@@ -97,11 +97,12 @@ html[data-theme='dark'] {
   --warning-text: #f2b84b;
   --danger: #ff7a88;
   --focus-ring: #b1a1ff;
-  --page-shadow: 0 2px 8px #00000066, 0 12px 32px #00000080;
-  /* Text pages are inverted; scanned pages are only dimmed, so scans keep natural colors instead
-     of looking like negatives (F-005, learner decision 2026-11-21, option a). */
-  --page-filter: invert(0.88) hue-rotate(180deg);
-  --page-filter-scanned: brightness(0.7) contrast(0.95);
+  /* F-052: a black shadow cannot be seen on black, so pages and cards get a 1px ring. */
+  --page-shadow: 0 0 0 1px var(--border);
+  /* F-052 (learner, 2026-12-25): text and scanned pages are both inverted, so white paper is black;
+     brightness caps the glare of the page's text. */
+  --page-filter: invert(1) hue-rotate(180deg) brightness(0.85);
+  --page-filter-scanned: invert(1) hue-rotate(180deg) brightness(0.85);
   --highlight-sunny: #ffd84d;
   --highlight-mint: #7ee0b5;
   --highlight-sky: #7cc7ff;
@@ -111,8 +112,8 @@ html[data-theme='dark'] {
   --highlight-opacity: 0.35;
   --highlight-selected: 2px solid var(--accent);
   /* F-014: search marks: every match, and the current one (with a 2px coral outline). */
-  --search-hit: #ff947840;
-  --search-hit-current: #ff947866;
+  --search-hit: #ff947863;
+  --search-hit-current: #ff94786f;
   /* F-028: the dimmed backdrop behind the link question. */
   --scrim: #00000099;
 }
@@ -172,10 +173,10 @@ html[data-look='japanese'][data-theme='sepia'] {
 
 /* Aizome Night */
 html[data-look='japanese'][data-theme='dark'] {
-  --bg: #121826;
-  --surface: #1a2233;
-  --surface-raised: #232d42;
-  --reading-bg: #0c111b;
+  --bg: #000000;
+  --surface: #000000;
+  --surface-raised: #0e1420;
+  --reading-bg: #000000;
   --text: #e9e6dc;
   --text-muted: #9fa9bc;
   --border: #33405a;
@@ -190,7 +191,7 @@ html[data-look='japanese'][data-theme='dark'] {
   --danger: #ff8a93;
   --focus-ring: #a8cdeb;
   --scrim: #00000099;
-  --page-shadow: 0 2px 8px #00000066, 0 12px 32px #00000080;
+  --page-shadow: 0 0 0 1px var(--border);
   --art-opacity: 0.15;
 }
 
@@ -397,7 +398,7 @@ html[data-look='japanese'][data-theme='dark'] {
  * F-008: the text layer. These rules are copied from pdfjs-dist 6.5.438's web/pdf_viewer.css
  * (`.textLayer`, `.endOfContent`, `[data-main-rotation]`), unnested and scoped to `.textLayer`;
  * left out: the find highlights, images and forced-colours parts the app doesn't use. The spans
- * stay transparent; a selection shows in --accent at 35 %.
+ * stay transparent; a selection shows in --accent at 35 % (42 % in Dark, F-052).
  */
 .textLayer {
   color-scheme: only light;
@@ -477,7 +478,13 @@ html[data-look='japanese'][data-theme='dark'] {
   color: transparent;
 }
 
-.textLayer br::selection {
+/* F-052: on black paper the selection needs more strength to stand out; Light and Sepia keep 35 %. */
+html[data-theme='dark'] .textLayer ::selection {
+  background: color-mix(in srgb, var(--accent) 42%, transparent);
+}
+
+.textLayer br::selection,
+html[data-theme='dark'] .textLayer br::selection {
   background: transparent;
 }
 
@@ -567,4 +574,505 @@ html[data-theme-fading] [data-art-layer] * {
   [data-art-layer] {
     display: none;
   }
+}
+
+/*
+ * F-041: fullscreen reading (<div data-reading> on the app's root). The toolbar, the indicator row
+ * and the arrow strips are overlays; a hidden one keeps its place in the page and its focusability
+ * (never display or visibility) and takes no pointer. The strips themselves never take one.
+ */
+[data-reading] [data-overlay][data-shown='false'] {
+  opacity: 0;
+}
+
+[data-reading] [data-overlay^='arrow'],
+[data-reading] [data-overlay][data-shown='false'],
+[data-reading] [data-overlay][data-shown='false'] * {
+  pointer-events: none !important;
+}
+
+[data-reading] [data-overlay^='arrow'][data-shown='true'] button {
+  pointer-events: auto;
+}
+
+/* The toolbar lies over the top: the side panels and the search box start under it. */
+[data-reading] aside {
+  padding-top: var(--spacing-toolbar);
+}
+
+[data-reading] [data-testid='search-box'] {
+  top: calc(var(--spacing-toolbar) + 8px);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* No specificity, so F-005's theme fade still wins while it runs. */
+  :where([data-reading] [data-overlay]) {
+    transition: opacity var(--duration-fast, 150ms) var(--ease-soft);
+  }
+}
+
+/*
+ * F-058: the Margin look (preview). Unlayered and last in the file, so a rule here beats a utility:
+ * set only the properties a rule needs. Components carry `data-ui` / `data-numbers` hooks and never
+ * read the look. Values: docs/features/F-058-margin-look-preview.md (colour table) and
+ * .claude/skills/ui-design/margin.md.
+ */
+html[data-look='margin'][data-theme='light'] {
+  --bg: #d5d7d3;
+  --reading-bg: #d5d7d3;
+  --desk: #d5d7d3;
+  --surface: #ffffff;
+  --surface-raised: #ffffff;
+  --accent-contrast: #ffffff;
+  --text: #14171a;
+  --accent: #14171a;
+  --focus-ring: #14171a;
+  --text-muted: #4a4f4b;
+  --border: #b9bcb6;
+  --hairline: #b9bcb6;
+  --control-border: #6f736d;
+  --accent-hover: #33383c;
+  --accent-soft: #ecedea;
+  --disabled-fill: #ecedea;
+  --disabled-text: #5e625d;
+  --danger: #7a2e3a;
+  --warning: #8a5a00;
+  --warning-text: #8a5a00;
+  --scrim: #14171a66;
+  --success: #1f9d6b;
+  --coral: #ff7a59;
+  --page-shadow: none;
+}
+
+html[data-look='margin'][data-theme='sepia'] {
+  --bg: #d8cdb4;
+  --reading-bg: #d8cdb4;
+  --desk: #d8cdb4;
+  --surface: #f3ead3;
+  --surface-raised: #f3ead3;
+  --accent-contrast: #f3ead3;
+  --text: #2b2416;
+  --accent: #2b2416;
+  --focus-ring: #2b2416;
+  --text-muted: #5c5240;
+  --border: #c4b797;
+  --hairline: #c4b797;
+  --control-border: #7d7052;
+  --accent-hover: #463c28;
+  --accent-soft: #e8ddc1;
+  --disabled-fill: #e8ddc1;
+  --disabled-text: #665b46;
+  --danger: #7a2e3a;
+  --warning: #8a5a00;
+  --warning-text: #8a5a00;
+  --scrim: #2b241666;
+  --success: #3c8a55;
+  --coral: #e8684a;
+  --page-shadow: none;
+}
+
+html[data-look='margin'][data-theme='dark'] {
+  --bg: #000000;
+  --reading-bg: #000000;
+  --desk: #000000;
+  --surface: #000000;
+  --surface-raised: #000000;
+  --accent-contrast: #000000;
+  --text: #d9d9d9;
+  --accent: #d9d9d9;
+  --focus-ring: #ffffff;
+  --text-muted: #9a9a9a;
+  --border: #262626;
+  --hairline: #262626;
+  --control-border: #5e5e5e;
+  --accent-hover: #ffffff;
+  --accent-soft: #262626;
+  --disabled-fill: #000000;
+  --disabled-text: #808080;
+  --danger: #ff9aa2;
+  --warning: #f2b84b;
+  --warning-text: #f2b84b;
+  --scrim: #00000099;
+  --success: #5fd3a0;
+  --coral: #ff9478;
+  --page-shadow: 0 0 0 1px #5e5e5e;
+}
+
+html[data-look='margin'] {
+  --font-sans: 'Atkinson Hyperlegible Next Variable', system-ui, sans-serif;
+  --font-mono: 'Atkinson Hyperlegible Mono Variable', ui-monospace, monospace;
+  --radius-sm: 4px;
+  --radius-md: 4px;
+  --radius-lg: 4px;
+  --radius-pill: 4px;
+  --text-base: 15px;
+  --font-weight-extrabold: 600;
+}
+
+html[data-look='margin'] [data-numbers] {
+  font-family: var(--font-mono);
+}
+
+/* The stitched ring: only the style changes, so each element keeps its width, colour and offset. */
+html[data-look='margin'] :focus-visible {
+  outline-style: dashed;
+}
+
+/* Buttons: 36 px (lg 44), 15 px. */
+html[data-look='margin'] [data-ui='button'] {
+  font-size: 15px;
+  font-weight: 400;
+}
+html[data-look='margin'] [data-ui='button']:is([data-size='sm'], [data-size='md']) {
+  height: 36px;
+}
+html[data-look='margin'] [data-ui='button'][data-size='lg'] {
+  height: 44px;
+}
+html[data-look='margin'] [data-ui='button']:is([data-variant='primary'], [data-variant='selected'], [aria-pressed='true']) {
+  font-weight: 600;
+}
+html[data-look='margin'] [data-ui='button']:is([data-variant='secondary'], [data-variant='raised']) {
+  border: 1px solid var(--control-border);
+  background-color: var(--surface);
+}
+/* The thin inner line: always on the main button, on hover on the second. An outline, so it moves
+   nothing; the focus ring replaces it while focused. */
+html[data-look='margin'] [data-ui='button'][data-variant='primary']:not(:focus-visible, :disabled) {
+  outline: 1px solid var(--surface);
+  outline-offset: -4px;
+}
+html[data-look='margin'] [data-ui='button']:is([data-variant='secondary'], [data-variant='raised']):hover:not(:focus-visible, :disabled) {
+  outline: 1px solid var(--control-border);
+  outline-offset: -4px;
+}
+
+/* Chosen: a 2px ink frame on paper. Inset, so the box keeps its size and the focus ring stays free. */
+html[data-look='margin'] :is([data-ui='button'], [data-ui='icon-button']):is([data-variant='selected'], [aria-pressed='true']) {
+  background-color: var(--surface);
+  color: var(--text);
+  box-shadow: inset 0 0 0 2px var(--focus-ring);
+}
+
+html[data-look='margin'] [data-ui='button']:disabled {
+  background-color: var(--disabled-fill);
+  color: var(--disabled-text);
+  opacity: 1;
+}
+/* No opacity here: rows hide a disabled icon button with it. */
+html[data-look='margin'] [data-ui='icon-button']:disabled {
+  background-color: var(--disabled-fill);
+  color: var(--disabled-text);
+}
+
+html[data-look='margin'] [data-ui='icon-button'][data-size='md'] {
+  width: 36px;
+  height: 36px;
+}
+
+/* F-010: below 800 px the toolbar keeps its 32px controls, so they fit a 640px window. */
+@media (width < 800px) {
+  html[data-look='margin'] [data-overlay='toolbar'] [data-ui='button'][data-size='sm'] {
+    height: 32px;
+  }
+  html[data-look='margin'] [data-overlay='toolbar'] [data-ui='icon-button'][data-size='md'] {
+    width: 32px;
+    height: 32px;
+  }
+}
+
+/*
+ * F-058 AC-7: Margin's 15px text does not fit one row below about 1150 px. Tighter gaps and padding,
+ * and arrows for the direction words (as below 800 px in every look; the names stay).
+ */
+@media (width < 1180px) {
+  html[data-look='margin'] [data-overlay='toolbar'],
+  html[data-look='margin'] [data-overlay='toolbar'] > div {
+    gap: 6px;
+  }
+  html[data-look='margin'] [data-overlay='toolbar'] {
+    padding-inline: 8px;
+  }
+  html[data-look='margin'] [data-overlay='toolbar'] [data-ui='button'][data-size='sm'] {
+    padding-inline: 8px;
+  }
+  html[data-look='margin'] [data-overlay='toolbar'] [data-toolbar-icon] {
+    display: block;
+  }
+  html[data-look='margin'] [data-overlay='toolbar'] [data-toolbar-word] {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
+/* Fields. */
+html[data-look='margin'] [data-ui~='field'] {
+  border: 1px solid var(--control-border);
+  background-color: var(--surface);
+}
+html[data-look='margin'] :is(input, select)[data-ui='field'] {
+  height: 36px;
+  padding-block: 0;
+}
+
+/* Choices: one row of equal shares, framed when chosen. The native radio covers its label,
+   invisible, so clicks and arrow keys work as before. */
+html[data-look='margin'] [data-ui='choices'] {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  gap: 8px;
+  width: max-content;
+  min-width: min(300px, 100%);
+  max-width: 100%;
+}
+html[data-look='margin'] [data-ui='choice'] {
+  position: relative;
+  justify-content: center;
+  height: 36px;
+  padding-inline: 8px;
+  border: 1px solid var(--control-border);
+  border-radius: var(--radius-md);
+  background-color: var(--surface);
+  white-space: nowrap;
+}
+html[data-look='margin'] [data-ui='choice']:has(input:checked) {
+  border: 2px solid var(--focus-ring);
+  font-weight: 600;
+}
+html[data-look='margin'] [data-ui='choice']:has(input:focus-visible) {
+  outline: 2px dashed var(--focus-ring);
+  outline-offset: 2px;
+}
+html[data-look='margin'] [data-ui='choice'] input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+}
+
+/* Slips: messages and questions. */
+html[data-look='margin'] [data-ui~='slip'] {
+  border: 1px solid var(--focus-ring);
+  background-color: var(--surface);
+  box-shadow: none;
+}
+html[data-look='margin'] [data-ui~='slip'][data-tone] {
+  width: 320px;
+}
+html[data-look='margin'] [data-ui~='question'] {
+  width: min(440px, calc(100vw - 2rem));
+}
+html[data-look='margin'] [data-dismiss] {
+  width: 36px;
+  padding: 0;
+}
+html[data-look='margin'] [data-dismiss-word] {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+html[data-look='margin'] [data-dismiss-icon] {
+  display: block;
+}
+
+/* Floating things had a shadow and no edge; now a hairline. */
+html[data-look='margin'] [data-ui='float'] {
+  border: 1px solid var(--hairline);
+}
+
+/* A chip is a tag with a punched hole. */
+html[data-look='margin'] [data-ui='chip'] {
+  padding-left: 10px;
+  border: 1px solid var(--control-border);
+}
+html[data-look='margin'] [data-ui='chip']::before {
+  content: '';
+  flex-shrink: 0;
+  width: 6px;
+  height: 6px;
+  border: 1px solid var(--control-border);
+  border-radius: 50%;
+  background-color: var(--desk);
+}
+
+/*
+ * F-059: the Margin bottom bar. Highlight mark colours (keys as HighlightColor) and ink, drawn on
+ * the bar's paper; messages and the OCR chip sit above the bar while it exists.
+ */
+html[data-look='margin'][data-theme='light'] [data-margin-bar] {
+  --mark-sunny: #a37a00;
+  --mark-pink: #d93f7c;
+  --mark-sky: #2a7fd0;
+  --mark-mint: #178a63;
+  --mark-lavender: #8a5cf0;
+  --mark-ink: #14171a;
+}
+
+html[data-look='margin'][data-theme='sepia'] [data-margin-bar] {
+  --mark-sunny: #a37a00;
+  --mark-pink: #d93f7c;
+  --mark-sky: #2a7fd0;
+  --mark-mint: #178a63;
+  --mark-lavender: #8a5cf0;
+  --mark-ink: #2b2416;
+}
+
+html[data-look='margin'][data-theme='dark'] [data-margin-bar] {
+  --mark-sunny: #f2c200;
+  --mark-pink: #ff6fa8;
+  --mark-sky: #5aaeff;
+  --mark-mint: #3fd0a0;
+  --mark-lavender: #a98bff;
+  --mark-ink: #ffffff;
+}
+
+/* 48 px bar + 16 px. */
+body:has([data-margin-bar]) [aria-label='Notifications'] {
+  bottom: 64px;
+}
+
+body:has([data-margin-bar]) [data-ocr-chip] {
+  bottom: 48px;
+}
+
+/*
+ * F-060: the spines of the Margin look's shelf (features/library/spine.tsx; only drawn in that look).
+ * The cloth texture (textures.md A) is black only, so it only raises the white title's contrast. The
+ * white states (missing, unreadable) keep Margin Light's ink, warning and danger in every theme.
+ */
+[data-spine] {
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 16px;
+}
+
+[data-spine]:not([data-white])::before,
+[data-spine]:not([data-white])::after {
+  content: '';
+  position: absolute;
+  inset-inline: 0;
+  pointer-events: none;
+}
+
+/* The over-under weave and two uneven threads, over the colour and the band. */
+[data-spine]:not([data-white])::after {
+  inset-block: 0;
+  background-image:
+    repeating-linear-gradient(90deg, transparent 0 19px, rgb(0 0 0 / 5%) 19px 20px),
+    repeating-linear-gradient(0deg, transparent 0 27px, rgb(0 0 0 / 3.5%) 27px 28px),
+    repeating-linear-gradient(0deg, rgb(0 0 0 / 24%) 0 1px, transparent 1px 2px, rgb(0 0 0 / 17%) 2px 3px, transparent 3px 4px),
+    repeating-linear-gradient(90deg, rgb(0 0 0 / 13%) 0 1px, transparent 1px 2px, rgb(0 0 0 / 8%) 2px 3px, transparent 3px 4px);
+}
+
+/* The stamped double line at the head. */
+[data-spine]:not([data-white])::before {
+  top: 8px;
+  height: 4px;
+  z-index: 1;
+  border-block: 1px solid rgb(0 0 0 / 45%);
+}
+
+[data-spine-title],
+[data-spine-reason] {
+  writing-mode: vertical-rl;
+  overflow: hidden;
+  text-align: start;
+}
+
+[data-spine-title][data-lines='1'],
+[data-spine-reason] {
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+[data-spine-title][data-lines='2'] {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow-wrap: anywhere;
+}
+
+[data-spine-reason] {
+  font-size: 12px;
+  font-weight: 400;
+}
+
+[data-theme='dark'] [data-spine] {
+  border: 1px solid #5e5e5e;
+}
+
+[data-spine][data-white] {
+  border: 1px dashed #14171a;
+  background-color: #ffffff;
+  color: #14171a;
+}
+
+[data-spine] [data-spine-icon='warning'] {
+  color: #8a5a00;
+}
+
+[data-spine] [data-spine-icon='danger'] {
+  color: #7a2e3a;
+}
+
+[data-spine-tip] {
+  display: none;
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  z-index: 20;
+  width: max-content;
+  max-width: 16rem;
+  padding: 4px 8px;
+  border: 1px solid var(--focus-ring);
+  border-radius: 4px;
+  background-color: var(--surface);
+  color: var(--text);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+  pointer-events: none;
+}
+
+[data-spine]:is(:hover, :focus-visible) ~ [data-spine-tip] {
+  display: block;
+}
+
+/*
+ * F-062: the Margin look's book record (features/library/book-record.tsx) and the chosen spine.
+ * The ink ring sits outside the spine's wrapper, so the stitched focus ring shows inside it.
+ */
+[data-spine-box]:has(> [data-spine][aria-pressed='true']) {
+  border-radius: 4px;
+  outline: 2px solid var(--text);
+  outline-offset: 5px;
+}
+
+[data-book-record] {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  z-index: 30;
+  overflow: auto;
+  padding: 24px;
+  border-left: 1px solid var(--hairline);
+  background-color: var(--surface);
+  color: var(--text);
+}
+
+[data-record-swatch] {
+  flex: none;
+  width: 12px;
+  height: 12px;
+  margin-top: 4px;
 }

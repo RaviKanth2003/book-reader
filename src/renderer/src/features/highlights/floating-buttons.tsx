@@ -143,7 +143,7 @@ export function FloatingButtons({ doc, pages, content }: FloatingButtonsProps): 
     }
     return (
       <>
-      <div className={PILL_CLASS} style={abovePillPosition(anchors, content, HIGHLIGHT_PILL_ROOM_PX)}>
+      <div data-ui="float" className={PILL_CLASS} style={abovePillPosition(anchors, content, HIGHLIGHT_PILL_ROOM_PX)}>
         <Button
           variant="ghost"
           size="sm"
@@ -206,7 +206,7 @@ export function FloatingButtons({ doc, pages, content }: FloatingButtonsProps): 
     if (anchor === null) return null
     const hasNote = selected.note !== null
     return (
-      <div className={PILL_CLASS} style={pillPosition(anchor, content, SELECTED_PILL_ROOM_PX)}>
+      <div data-ui="float" className={PILL_CLASS} style={pillPosition(anchor, content, SELECTED_PILL_ROOM_PX)}>
         <ColorSwatches
           mode="recolor"
           current={selected.color}

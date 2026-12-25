@@ -8,12 +8,14 @@ export interface BackButtonProps {
   /** The page label as the indicator shows it (or the number). */
   label: string
   onBack(): void
+  /** F-059: `secondary` on the Margin bar. */
+  variant?: 'ghost' | 'secondary'
 }
 
-export function BackButton({ label, onBack }: BackButtonProps): React.JSX.Element {
+export function BackButton({ label, onBack, variant = 'ghost' }: BackButtonProps): React.JSX.Element {
   return (
     <Button
-      variant="ghost"
+      variant={variant}
       size="sm"
       title={`Back to page ${label} (Alt+Left)`}
       aria-keyshortcuts="Alt+ArrowLeft"

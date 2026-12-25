@@ -5,7 +5,8 @@
 //                                                 → highlightAt → select (a miss deselects)
 //                                              otherwise → readSelection → setSelection (text)
 //   selectionchange to nothing (a click, a zoom rebuilding the layer) → the text selection goes
-//   keydown → decideHighlightKey → highlight / delete / clear-selection / deselect / color / note
+//   keydown → decideHighlightKey → highlight / delete / clear-selection / deselect / color / note /
+//             next / previous highlight (F-047)
 import { useEffect } from 'react'
 import { CLICK_SLOP_PX } from '../../lib/area-drag'
 import { highlightAt } from '../../lib/highlight-geometry'
@@ -15,7 +16,7 @@ import type { FocusKind } from '../../lib/navigation'
 import type { PdfDocument } from '../../pdf'
 import { modalStore } from '../zoom'
 import { needsRecolor } from '../../lib/highlight-groups'
-import { clearDomSelection, highlightAction, highlightDeleter, highlightsStore } from './app-highlights'
+import { clearDomSelection, highlightAction, highlightDeleter, highlightsStore, stepHighlight } from './app-highlights'
 import { closeMeaning, meaning, meaningStore, meaningTextOf, selectionRects } from '../meaning'
 import { searchTextOf, webSearch } from '../web-search'
 import { rowsOf } from './highlight-rows'
@@ -110,6 +111,9 @@ export function useHighlightInput(doc: PdfDocument): void {
     }
 
     const onKeyDown = (event: KeyboardEvent): void => {
+      // F-041 AC-4: an Escape something else already used (go-to-page, from one of its buttons) does
+      // nothing more here: the selection stays until the next one.
+      if (event.key === 'Escape' && event.defaultPrevented) return
       const state = highlightsStore.getState()
       // F-036: Escape closes only the meaning popup; the selection stays until the next Escape. With the focus
       // inside the popup it goes back to the "Meaning" button. The go-to field and notes own their Escape.
@@ -140,6 +144,7 @@ export function useHighlightInput(doc: PdfDocument): void {
         canChange: !state.readOnly,
         hasSelection: state.selection !== null,
         selectedId: state.selectedId,
+        highlightStatus: state.status,
         searchText: searchTextOf(state.selection, state.selectedId === null ? undefined : rowsOf(state.highlights).byId.get(state.selectedId)),
         meaningText: liveText ?? meaningTextOf(state.selection)
       })
@@ -184,6 +189,12 @@ export function useHighlightInput(doc: PdfDocument): void {
           if (text !== null) meaning.request(normalizeLookupText(text), selectionRects(window.getSelection())).catch(() => undefined)
           return
         }
+        case 'next':
+          stepHighlight(1)
+          return
+        case 'previous':
+          stepHighlight(-1)
+          return
         case 'note':
           if (state.selectedId !== null) state.openNoteEditor(state.selectedId)
           return

@@ -69,5 +69,14 @@ export function Button({
     PADDING[shape][size],
     className
   ]
-  return <button type={type} className={classes.filter(Boolean).join(' ')} {...props} />
+  return (
+    <button
+      type={type}
+      data-ui="button"
+      data-variant={variant}
+      data-size={size}
+      className={classes.filter(Boolean).join(' ')}
+      {...props}
+    />
+  )
 }

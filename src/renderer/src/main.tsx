@@ -1,8 +1,12 @@
+import '@fontsource-variable/atkinson-hyperlegible-mono'
+import '@fontsource-variable/atkinson-hyperlegible-next'
 import '@fontsource-variable/nunito'
 import './styles.css'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { startAppEvents } from './app-events'
+import { bookmarksSnapshot, publishedBookmarkRows, setBookStateLoadDelay } from './features/bookmarks'
+import { bookmarkActions } from './features/bookmarks/actions'
 import {
   areaSelection,
   highlightBoxes,
@@ -15,6 +19,8 @@ import {
 } from './features/highlights'
 import { watchOpenBook } from './features/highlights/load-on-open'
 import { bookOpener } from './features/open-book'
+import { fullscreenActions, startFullscreen } from './features/fullscreen/actions'
+import { controlsStore } from './stores/fullscreen-store'
 import { pageDrawingIn } from './features/book-spread/page-drawing'
 import { renderedPagesIn } from './features/book-spread/rendered-pages'
 import { peekTestState, setPeekDelay } from './features/link-peek'
@@ -23,8 +29,8 @@ import { installTestHook } from './features/open-book/test-hook'
 import { toggleContents } from './features/contents-panel/contents-button'
 import { contentsStore, failNextOutline, publishedContentsRows, setOutlineDelay, startContentsPanel } from './features/contents-panel'
 import { startLinkQuestionState } from './features/links/link-question-state'
-import { highlightsLoadingSince, publishedRows, startHighlightsPanel, toggleHighlights } from './features/highlights-panel'
-import { openSearch, pageTextRequests, searchSnapshot, searchStore, startSearch, stepSearch } from './features/search'
+import { highlightsLoadingSince, publishedHeaders, publishedRows, panelStore, startHighlightsPanel, toggleHighlights } from './features/highlights-panel'
+import { openSearch, pageTextRequests, searchRowsSnapshot, searchSnapshot, searchStore, startSearch, stepSearch } from './features/search'
 import { searchMarkBoxes } from './features/search/search-marks'
 import { settingsPanelStore } from './features/settings'
 import { forceOcr, getOcrPage, holdOcr, ocrTestState, setOcrFailure, startOcr } from './features/ocr'
@@ -65,8 +71,12 @@ async function start(): Promise<void> {
     library: libraryStore,
     togglePanel: toggleHighlights,
     toggleContents,
-    search: { open: openSearch, isOpen: () => searchStore.getState().open, step: stepSearch }
+    bookmarks: bookmarkActions,
+    search: { open: openSearch, isOpen: () => searchStore.getState().open, step: stepSearch },
+    fullscreen: fullscreenActions
   })
+  // F-041: the window's state now (a reloaded page may already be fullscreen) and every change.
+  startFullscreen()
 
   // F-028: while main's link question is open, the page holds `modalOpen` and drops every key;
   // focus comes back after.
@@ -98,11 +108,13 @@ async function start(): Promise<void> {
       coverAttribute,
       coverStats,
       panelRows: publishedRows,
+      panelHeaders: publishedHeaders,
       contentsRows: publishedContentsRows,
       setOutlineDelay,
       failNextOutline,
       loadingSince: () => ({ highlights: highlightsLoadingSince(), contents: contentsStore.getState().since }),
       searchState: searchSnapshot,
+      searchRows: searchRowsSnapshot,
       searchMarkBoxes,
       pageTextRequests,
       ocrState: ocrTestState,
@@ -114,8 +126,11 @@ async function start(): Promise<void> {
       peek: peekTestState,
       setPeekDelay,
       scrubber: scrubberSnapshot,
+      bookmarks: { getBookmarks: bookmarksSnapshot, setBookStateLoadDelay, bookmarksRows: publishedBookmarkRows },
       meaning: { state: () => meaningTestState(meaningStore) },
-      notebook: notebookHook
+      notebook: notebookHook,
+      fullscreen: fullscreenActions.isOn,
+      controls: () => ({ ...controlsStore.getState().shown })
     })
   }
 
@@ -130,7 +145,7 @@ async function start(): Promise<void> {
   startContentsPanel()
 
   // F-014: another book resets the search; a move the reader asked for shows the match's page.
-  startSearch()
+  startSearch(panelStore)
 
   // F-037: the jump history clears with the book; Alt+Left goes Back (and Alt+Arrow never acts as browser history).
   startJump()

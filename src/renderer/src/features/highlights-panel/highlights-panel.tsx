@@ -1,6 +1,7 @@
 // The highlights panel (F-010): docked on the right of the reading area, 320 px, not modal (it
 // never sets modalOpen, so page keys, the wheel, zoom and Ctrl+G keep working). It lists the open
-// book's highlights in page order and follows the highlights store live.
+// book's highlights in page order and follows the highlights store live. F-048: a header above each
+// chapter's rows, and five colour buttons that limit the list (not the page or the export).
 //
 //   ┌ Highlights (3) ─────────── X ┐   header: the count once loaded; the close button
 //   │ xii · page 13                 │   rows: page text over the snippet (2 lines) or the area line
@@ -13,21 +14,35 @@
 // (its window listener); with nothing selected the panel closes and the toolbar button gets the
 // focus (AC-2, AC-6).
 import { Download, Highlighter, TriangleAlert, X } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useStore } from 'zustand'
+import { HIGHLIGHT_COLORS } from '../../../../shared/ipc'
+import { Button } from '../../components/ui/button'
 import { IconButton } from '../../components/ui/icon-button'
 import { EXPORT_DISABLED_TOOLTIP, EXPORT_LABEL } from '../../lib/export-messages'
-import { focusAfterDelete } from '../../lib/highlight-order'
+import { COLOR_LABELS } from '../../lib/highlight-color'
+import { filterRows, focusAfterDelete, groupRows } from '../../lib/highlight-order'
 import { panelChangedMessage, panelLoadFailedMessage } from '../../lib/highlight-messages'
-import { ROW_HEIGHT_PX, visibleRange } from '../../lib/panel-window'
+import { highlightsOffsets, highlightsWindow, ROW_HEIGHT_PX } from '../../lib/panel-window'
 import { useOpenBook } from '../../stores/open-book-store'
+import { contentsStore } from '../contents-panel'
 import { useElementSize } from '../book-spread/use-element-size'
 import { highlightDeleter, highlightsStore, useHighlights } from '../highlights'
 import { exportHighlightsFlow, useExporting } from '../highlights/export'
 import { PANEL_ID } from './highlights-button'
-import { highlightJumper, highlightsButtonRef, highlightsLoadingSince, panelStore, publishRows, usePanel } from './index'
+import { ColourFilterRow } from './colour-filter-row'
+import {
+  colourFilterStore,
+  highlightJumper,
+  highlightsButtonRef,
+  highlightsLoadingSince,
+  panelStore,
+  publishRows,
+  usePanel
+} from './index'
 import { PanelRows } from './panel-rows'
 import { useRowFocus } from './use-row-focus'
-import { usePanelRows } from './use-panel-rows'
+import { usePanelChapters, usePanelRows } from './use-panel-rows'
 
 export const EMPTY_SENTENCE = 'No highlights yet. Select text or drag a box on a page, then press Highlight.'
 /** AC-4: the shimmer shows only once the highlights have been loading this long. */
@@ -46,6 +61,13 @@ interface PendingFocus {
   target: string | 'close'
 }
 
+/** F-048: the row that had the focus when the list was about to change, and the rows shown then. */
+interface FocusedRow {
+  id: string
+  ids: string[]
+  element: Element
+}
+
 function closePanelAndFocusButton(): void {
   panelStore.getState().setSidePanel('none')
   highlightsButtonRef.current?.focus()
@@ -60,19 +82,29 @@ function PanelContent({ closing }: { closing: boolean }): React.JSX.Element {
   const readOnly = useHighlights((state) => state.readOnly)
   const selectedId = useHighlights((state) => state.selectedId)
   const loaded = status === 'ok' || status === 'changed'
-  const rows = usePanelRows(doc, loaded ? highlights : NO_HIGHLIGHTS)
+  // F-048: `all` is every row; `rows` the ones the colour filter shows; `items` adds the headers.
+  const all = usePanelRows(doc, loaded ? highlights : NO_HIGHLIGHTS)
+  const pressed = useStore(colourFilterStore, (state) => state.pressed)
+  const rows = useMemo(() => filterRows(all, pressed), [all, pressed])
+  const chapters = usePanelChapters(doc)
+  const items = useMemo(() => groupRows(rows, chapters), [rows, chapters])
+  const kinds = useMemo(() => items.map((item) => item.kind), [items])
+  const { tops, height } = useMemo(() => highlightsOffsets(kinds), [kinds])
+  const rowTops = useMemo(() => tops.filter((_, i) => kinds[i] === 'row'), [tops, kinds])
+  const topOf = useCallback((index: number): number => rowTops[index] ?? 0, [rowTops])
+  const filtered = pressed.size > 0
 
   // The test hook's rows: the open panel's, [] once it closes.
   useEffect(() => {
     if (closing) return
-    publishRows(rows)
-    return () => publishRows([])
-  }, [rows, closing])
+    publishRows(rows, items)
+    return () => publishRows([], [])
+  }, [rows, items, closing])
 
   // Windowing (AC-6).
   const [listRef, listSize] = useElementSize<HTMLDivElement>()
   const [scrollTop, setScrollTop] = useState(0)
-  const range = visibleRange(scrollTop, listSize.height, rows.length)
+  const range = highlightsWindow(scrollTop, listSize.height, kinds)
 
   // AC-4: the shimmer once the highlights have been loading for 300 ms (counted from the load's
   // start, not from the panel's opening).
@@ -88,13 +120,15 @@ function PanelContent({ closing }: { closing: boolean }): React.JSX.Element {
 
   // AC-3: the focus after a delete, once the deleted row has left the list.
   const closeRef = useRef<HTMLButtonElement>(null)
+  const showAllRef = useRef<HTMLButtonElement>(null)
   const pendingFocus = useRef<PendingFocus | null>(null)
   useEffect(() => {
     const pending = pendingFocus.current
     if (pending === null || rows.some((row) => row.id === pending.deletedId)) return
     if (pending.target === 'close') {
       pendingFocus.current = null
-      closeRef.current?.focus()
+      // F-048: with rows left but hidden by the filter, "Show all" comes before the close button.
+      ;(showAllRef.current ?? closeRef.current)?.focus()
       return
     }
     const index = rows.findIndex((row) => row.id === pending.target)
@@ -112,8 +146,8 @@ function PanelContent({ closing }: { closing: boolean }): React.JSX.Element {
       return
     }
     // Not mounted: scroll it into the window; the render after the scroll focuses it.
-    list.scrollTop = Math.max(0, index * ROW_HEIGHT_PX - list.clientHeight / 2)
-  }, [rows, range.start, range.end, listRef])
+    list.scrollTop = Math.max(0, topOf(index) - list.clientHeight / 2)
+  }, [rows, range.start, range.end, listRef, topOf])
 
   const onDelete = (id: string): void => {
     pendingFocus.current = { deletedId: id, target: focusAfterDelete(rows.map((row) => row.id), id) }
@@ -130,27 +164,78 @@ function PanelContent({ closing }: { closing: boolean }): React.JSX.Element {
     count: rows.length,
     buttonSelector: '[data-testid="panel-row-button"]',
     rangeStart: range.start,
-    rangeEnd: range.end
+    rangeEnd: range.end,
+    topOf
   })
+  // F-048: the list can change under the focused row (a recolour, a delete, headers arriving with the
+  // outline). The stores tell before React redraws, so the focused row is noted while still there.
+  const shownIds = useRef<string[]>([])
+  const focusedRow = useRef<FocusedRow | null>(null)
+  useEffect(() => {
+    const note = (): void => {
+      const element = document.activeElement
+      if (element === null || !listRef.current?.contains(element)) return
+      const id = element.closest<HTMLElement>('[data-testid="panel-row"]')?.dataset.highlightId
+      if (id !== undefined) focusedRow.current = { id, ids: shownIds.current, element }
+    }
+    const offHighlights = highlightsStore.subscribe((state, before) => {
+      if (state.highlights !== before.highlights) note()
+    })
+    const offContents = contentsStore.subscribe((state, before) => {
+      if (state.entries !== before.entries) note()
+    })
+    return () => {
+      offHighlights()
+      offContents()
+    }
+  }, [listRef])
+  useLayoutEffect(() => {
+    shownIds.current = rows.map((row) => row.id)
+    const focused = focusedRow.current
+    focusedRow.current = null
+    // A delete from a row's button places the focus itself (above).
+    if (focused === null || pendingFocus.current !== null) return
+    let index = shownIds.current.indexOf(focused.id)
+    if (index !== -1) {
+      if (document.activeElement !== focused.element) focusRow(index)
+      return
+    }
+    if (rows.length === 0) {
+      ;(showAllRef.current ?? closeRef.current)?.focus()
+      return
+    }
+    index = shownIds.current.indexOf(focusAfterDelete(focused.ids, focused.id))
+    focusRow(Math.max(0, index))
+  }, [items, rows, focusRow])
+
   const initialFocus = useRef(false)
   useEffect(() => {
     if (closing || initialFocus.current || status !== 'ok' || listSize.height === 0) return
     initialFocus.current = true
     if (rows.length === 0) {
-      closeRef.current?.focus()
+      ;(showAllRef.current ?? closeRef.current)?.focus()
       return
     }
     focusRow(Math.max(0, rows.findIndex((row) => selectedId !== null && row.ids.includes(selectedId))))
   }, [closing, status, rows, selectedId, listSize.height, focusRow])
 
   const exporting = useExporting()
-  const canExport = status === 'ok' && rows.length > 0
-  const title = loaded ? `Highlights (${rows.length})` : 'Highlights'
+  // The export always holds every highlight, whatever the filter shows.
+  const canExport = status === 'ok' && all.length > 0
+  const count = filtered && all.length > 0 ? `${rows.length} of ${all.length}` : `${all.length}`
+  const title = loaded ? `Highlights (${count})` : 'Highlights'
+  const noMatch = status === 'ok' && all.length > 0 && rows.length === 0
+  const pressedNames = HIGHLIGHT_COLORS.filter((colour) => pressed.has(colour)).map((colour) => COLOR_LABELS[colour])
+
+  const showAll = (): void => {
+    colourFilterStore.getState().clear()
+    focusRow(0)
+  }
 
   return (
     <div className={`flex h-full w-80 flex-col ${closing ? 'animate-panel-out' : 'animate-panel-in'}`}>
       <div className="flex h-14 shrink-0 items-center justify-between gap-2 border-b border-border pr-2 pl-4">
-        <h2 className="truncate text-base font-extrabold text-text tabular-nums">{title}</h2>
+        <h2 data-numbers="" className="truncate text-base font-extrabold text-text tabular-nums">{title}</h2>
         <div className="flex shrink-0 items-center gap-2">
         <IconButton
           label={EXPORT_LABEL}
@@ -172,7 +257,10 @@ function PanelContent({ closing }: { closing: boolean }): React.JSX.Element {
           <p className="text-sm text-text">{panelChangedMessage(hiddenCount)}</p>
         </div>
       )}
-      {status === 'ok' && rows.length === 0 && (
+      {status === 'ok' && all.length > 0 && (
+        <ColourFilterRow pressed={pressed} onToggle={(colour) => colourFilterStore.getState().toggle(colour)} />
+      )}
+      {status === 'ok' && all.length === 0 && (
         <div data-testid="panel-empty" className="flex flex-col items-center gap-3 px-6 py-10 text-center">
           <Highlighter aria-hidden="true" className="size-8 text-accent" />
           <p className="text-sm text-muted">{EMPTY_SENTENCE}</p>
@@ -206,10 +294,21 @@ function PanelContent({ closing }: { closing: boolean }): React.JSX.Element {
         onScroll={(event) => setScrollTop(event.currentTarget.scrollTop)}
         onKeyDown={onListKeyDown}
       >
+        {noMatch && (
+          <div data-testid="panel-no-match" className="flex flex-col items-center gap-3 px-6 py-10 text-center">
+            <p className="text-sm text-muted">{`No ${pressedNames.join(' or ')} highlights in this book.`}</p>
+            <Button ref={showAllRef} variant="ghost" size="sm" onClick={showAll}>
+              Show all
+            </Button>
+          </div>
+        )}
         {rows.length > 0 && (
           <PanelRows
-            rows={rows}
+            items={items}
+            tops={tops}
+            height={height}
             range={range}
+            rowCount={rows.length}
             selectedId={selectedId}
             readOnly={readOnly}
             onJump={(id) => highlightJumper.jump(id)}
@@ -228,7 +327,7 @@ export function HighlightsPanel(): React.JSX.Element | null {
   // the contents panel (F-013) taking the dock removes it at once, so two docks are never side by side.
   const [shown, setShown] = useState(open)
   if (open && !shown) setShown(true)
-  if (sidePanel === 'contents' && shown) setShown(false)
+  if (sidePanel !== 'none' && sidePanel !== 'highlights' && shown) setShown(false)
   const closing = shown && !open
   useEffect(() => {
     if (!closing) return

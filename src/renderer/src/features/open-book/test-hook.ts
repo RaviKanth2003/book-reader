@@ -39,6 +39,8 @@ export function installTestHook(
     coverStats(): { made: number; maxLoadedAtOnce: number }
     /** F-010: the highlights panel's rows (features/highlights-panel publishedRows). */
     panelRows: BookReaderTestHook['panelRows']
+    /** F-048: its chapter headers. */
+    panelHeaders: BookReaderTestHook['panelHeaders']
     /** F-013: the contents panel's visible rows, and its test-only delay and failure of the next load. */
     contentsRows: BookReaderTestHook['contentsRows']
     setOutlineDelay(ms: number): void
@@ -47,6 +49,8 @@ export function installTestHook(
     loadingSince: BookReaderTestHook['loadingSince']
     /** F-014: the search's numbers, the drawn marks and the page text request counter. */
     searchState: BookReaderTestHook['searchState']
+    /** F-049: the result list's rows. */
+    searchRows: BookReaderTestHook['searchRows']
     searchMarkBoxes: BookReaderTestHook['searchMarkBoxes']
     pageTextRequests: BookReaderTestHook['pageTextRequests']
     /** F-019: the OCR queue's state and its test controls (features/ocr). */
@@ -66,6 +70,11 @@ export function installTestHook(
     setPeekDelay(ms: number): void
     /** F-038: the page scrubber as it is drawn (features/navigation/scrubber-hook.ts). */
     scrubber: BookReaderTestHook['scrubber']
+    /** F-039: the bookmarks' state, panel rows and test-only load delay (features/bookmarks). */
+    bookmarks: Pick<BookReaderTestHook, 'getBookmarks' | 'setBookStateLoadDelay' | 'bookmarksRows'>
+    /** F-041: the fullscreen flag and the controls shown. */
+    fullscreen: BookReaderTestHook['fullscreen']
+    controls: BookReaderTestHook['controls']
   }
 ): void {
   const { books, opener, e2e, highlights, renderedPages } = deps
@@ -139,11 +148,13 @@ export function installTestHook(
     },
     coverStats: () => deps.coverStats(),
     panelRows: () => deps.panelRows(),
+    panelHeaders: () => deps.panelHeaders(),
     contentsRows: () => deps.contentsRows(),
     setOutlineDelay: (ms) => deps.setOutlineDelay(ms),
     failNextOutline: () => deps.failNextOutline(),
     loadingSince: () => deps.loadingSince(),
     searchState: () => deps.searchState(),
+    searchRows: () => deps.searchRows(),
     searchMarkBoxes: () => deps.searchMarkBoxes(),
     pageTextRequests: () => deps.pageTextRequests(),
     ocrState: () => deps.ocrState(),
@@ -156,6 +167,9 @@ export function installTestHook(
     getJumpHistory: () => deps.jumpHistory(),
     peek: () => deps.peek(),
     setPeekDelay: (ms) => deps.setPeekDelay(ms),
-    scrubber: () => deps.scrubber()
+    scrubber: () => deps.scrubber(),
+    ...deps.bookmarks,
+    fullscreen: () => deps.fullscreen(),
+    controls: () => deps.controls()
   }
 }

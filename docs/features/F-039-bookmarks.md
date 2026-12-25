@@ -2,13 +2,17 @@
 id: F-039
 title: Bookmarks
 release: v0.9
-status: ready
+status: done (review)
 depends_on: [F-004, F-010, F-012, F-021, F-023, F-030, F-031, F-037, F-038, F-040]
 ---
 
 Drafted 2026-12-20 (ROADMAP v0.9).
 Gate 1: decided by Fable (product-owner agent) in the learner's place on 2026-12-20; the learner
 answered the Questions with "accept all" (`docs/reviews/po-decisions-v0.9.md`).
+Gate 2: product acceptance **Accept**, product-owner agent, 2026-12-25 (merged as `3e90db1`; same
+file, "F-039 Gate 2"). The full e2e suite has not run on this code; it runs when the learner says
+(learner rule, 2026-12-25, which replaces "once at the end of this merge wave, on the F-047 branch").
+A failure in that run that names bookmarks reopens this acceptance.
 
 ## User story
 As a reader, I want to mark a page without highlighting anything on it, see my marked pages in a
@@ -51,7 +55,7 @@ Out (goes to `docs/backlog.md`):
 - A name or note on a bookmark; a chapter title in its row (Decisions 6)
 - Bookmarks in the Markdown export (F-017) (Decisions 5)
 - Undo after removing a bookmark (pressing `B` again re-adds it)
-- Next/previous bookmark keys (v0.11 "Study" has next/previous highlight keys; add both then)
+- Next/previous bookmark keys (a backlog line, "Next/previous highlight"; changed by F-047, 2026-12-25: F-047 built the highlight keys `J`/`K` only, the learner asked for those)
 - Bookmarks across books, in the library cards, or synced anywhere (local only, D1)
 - A bookmark at a place on the page (it marks the whole page)
 
@@ -208,7 +212,9 @@ Out (goes to `docs/backlog.md`):
   page), `isSpreadBookmarked(spreadPages, bookmarkPages)`, `isBookmark(item, pageCount)`.
 - **Jump:** a row click calls F-037's `jumpToPage(page, 'bookmark')`.
 - **Test hooks:** `__bookReaderTest.getBookmarks() → { status, readOnly, pages }`,
-  `setBookStateLoadDelay(ms)` (if F-012 has none, added like F-007's `setHighlightsLoadDelay`);
+  `setBookStateLoadDelay(ms)` (if F-012 has none, added like F-007's `setHighlightsLoadDelay`; as
+  built it delays only the bookmarks store's adoption of the load result, so the book itself opens
+  as fast as before and the loading state lasts 0 ms outside tests: plan, Spec problems 1);
   `bookmarksRows()` for the panel, like `contentsRows()`. e2e helper `writeBookState` gains an
   optional `bookmarks`. F-038's `scrubber()` hook needs no change: its `marks` already carry `kind`.
 - **Logging (D10):** as AC-7; key first 8 characters, counts and reasons only.
@@ -224,18 +230,23 @@ Out (goes to `docs/backlog.md`):
   | `Ctrl+Shift+B` | Opens or closes the bookmarks panel; also with focus in a text input; nothing with no book open, while `modalOpen` or the link question is open | F-039 |
 
 ## Specs and files updated at Gate 2
+All done: the tests by the build (review round 1), the documents by the product owner on 2026-12-25.
 - `docs/releases/v0.2.md` "Input map additions": the `B` and `Ctrl+Shift+B` rows, owner F-039.
 - `docs/releases/v0.3.md` `books\<key>.json` table: the `bookmarks` row; "Side panels":
   `sidePanel` gains `'bookmarks'`.
 - F-012's notice texts (and any test that pins them): the wording above.
 - F-028 AC-3's sweep in `e2e/link-dialog-security.spec.ts` gains `setBookmarks` (junk arguments
-  and a valid call while the dialog is open change nothing); no assertion is removed or loosened.
+  and a valid call while the dialog is open leave the question open with the same address and
+  open nothing; the valid call does save its bookmark, as `setBookDirection` saves its direction:
+  Decision 15); no assertion is removed or loosened.
 - F-038's contrast unit test: the pair `--accent` / `--bg` for the bookmark flag is added (AC-8).
 - `docs/features/F-004-navigation.md` "Input map": the same two rows.
 
 ## UI
 - **Ribbon button:** a 32 px IconButton (lucide `Bookmark`) at the reading-end side of the page
-  indicator pill (right in LTR, left in RTL); F-037's Back button has the reading-start side. Empty outline
+  indicator pill (right in LTR, left in RTL); F-037's Back button has the reading-start side.
+  (Changed by F-059, 2026-12-25: in the Margin look the ribbon sits on the bottom bar between the
+  track and the page numbers, 36 px; same key and rule.) Empty outline
   in `--text-muted` when off; filled with `--accent` when on; `aria-pressed`; `aria-label` and
   tooltip `Bookmark this page (B)` / `Remove bookmark (B)`. It keeps a text selection when pressed
   (no mousedown default), like the pills. F-038's scrubber runs along the bottom of the same row;
@@ -243,7 +254,10 @@ Out (goes to `docs/backlog.md`):
   button are on one line without overlap (F-038 AC-2's check, repeated with the ribbon in AC-2's
   640 × 480 case).
 - **Scrubber mark:** a small flag (8 px wide, 8 px tall) directly above the track at the page's
-  place, `--accent`; marks in one pixel column merge as F-038's other kinds do.
+  place, `--accent`; marks in one pixel column merge as F-038's other kinds do. As built (Decision
+  13): a plain square standing on the track, drawn above the indicator pill, so near the middle of
+  the bar it lies over the pill's lower padding (up to 10 px); the pointer passes through it. It is
+  seen only while the bar is shown. A notched flag shape is a fast-lane follow-up (backlog).
 - **Toolbar:** a "Bookmarks" icon button (lucide `BookMarked`, so it differs from the ribbon's
   `Bookmark`) next to "Highlights", `aria-label` and tooltip `Bookmarks (Ctrl+Shift+B)`,
   `aria-pressed` while the panel is open; 32 px below 800 px window width (F-010's rule).
@@ -252,6 +266,10 @@ Out (goes to `docs/backlog.md`):
   label (`--text-sm`, tabular numbers), hover and focus on `--accent-soft` with the focus ring; the
   rows of the shown pages use `--accent-soft` and `aria-current="true"`; a `Remove bookmark` icon
   button (Trash) at its right end, shown on hover and focus, always reachable with `Tab`.
+- **Narrow window (Decision 14):** in a window under 900 px the panel lies over the page's right
+  edge, as every side panel does (ADV-07, 2026-11-26). There, choosing a row jumps, closes the
+  panel and puts focus on the toolbar's "Bookmarks" button, as choosing a Contents row does.
+  Removing a row leaves the panel open. From 900 px up the panel stays open after a jump.
 - **States:** empty (Bookmark icon and AC-3's sentence), loading (F-010's shimmer after 300 ms),
   `changed` book (empty state; F-012's toast already explains), read-only (rows shown, delete
   buttons and the ribbon disabled with the title `Saved by a newer version of Book Reader`).
@@ -308,6 +326,17 @@ product-owner agent (`docs/reviews/po-decisions-v0.9.md`).
 10. F-039 adds the bookmark marks to F-038's bar (AC-8); F-037 owns the `'bookmark'` jump source.
 11. The ribbon sits at the reading-end side of the indicator pill.
 12. Build order: last in v0.9.
+
+## Decisions (Gate 2, 2026-12-25)
+By the product-owner agent (`docs/reviews/po-decisions-v0.9.md`, "F-039 Gate 2").
+13. The scrubber mark is accepted as built: an 8 × 8 px `--accent` square standing on the track,
+    drawn over the pill's lower padding. Its look is judged in the click-through; a notched flag
+    shape is a fast-lane follow-up.
+14. In a window under 900 px, choosing a bookmark row closes the panel (ADV-07, as Contents).
+15. `book-state:set-bookmarks` has no "link question open" check in main, like
+    `book-state:set-direction`: AC-4 stops the keys, and AC-7 lists what main refuses.
+16. `bookmarks` stays **required** in `BookStateLoadResult`, as written above. The build made it
+    optional so two older test files compile; that is fixed in the fast lane, not written in here.
 
 ## Open questions
 None.

@@ -12,6 +12,8 @@ export interface ModalState {
   setModalOpen(open: boolean, owner?: string): void
   /** True when an owner other than `owner` holds the flag. */
   isModalOpenExcept(owner: string): boolean
+  /** True while `owner` holds the flag. */
+  isHeldBy(owner: string): boolean
 }
 
 export type ModalStore = StoreApi<ModalState>
@@ -29,6 +31,7 @@ export function createModalStore(): ModalStore {
       else owners.delete(owner)
       set({ modalOpen: owners.size > 0 })
     },
-    isModalOpenExcept: (owner) => [...owners].some((holder) => holder !== owner)
+    isModalOpenExcept: (owner) => [...owners].some((holder) => holder !== owner),
+    isHeldBy: (owner) => owners.has(owner)
   }))
 }

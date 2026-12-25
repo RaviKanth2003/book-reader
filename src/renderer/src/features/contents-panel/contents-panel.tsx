@@ -210,7 +210,7 @@ export function ContentsPanel(): React.JSX.Element | null {
   // another panel taking the dock removes it at once, so two docks are never side by side.
   const [shown, setShown] = useState(open)
   if (open && !shown) setShown(true)
-  if (sidePanel === 'highlights' && shown) setShown(false)
+  if (sidePanel !== 'none' && sidePanel !== 'contents' && shown) setShown(false)
   const closing = shown && !open
   useEffect(() => {
     if (!closing) return

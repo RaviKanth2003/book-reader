@@ -8,6 +8,15 @@ export function countLabel(current: number, count: number, capped: boolean): str
   return `${num(current)} of ${num(count)}${capped ? '+' : ''}`
 }
 
+export const STOPPED_SENTENCE = "Search stopped: couldn't read this book's text."
+
+/** F-049: the list button's name; with the panel closed it says how many matches there are. */
+export function listButtonLabel(open: boolean, count: number): string {
+  if (open) return 'Hide results list'
+  if (count === 0) return 'Show results list'
+  return `Show results list (${num(count)} ${count === 1 ? 'match' : 'matches'})`
+}
+
 /** F-020: a search's skipped and failed pages, and the book's page count. */
 export interface SearchCounts {
   /** Scanned pages OCR hasn't read yet. */

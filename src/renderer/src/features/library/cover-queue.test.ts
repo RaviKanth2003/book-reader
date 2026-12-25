@@ -418,3 +418,48 @@ describe('cover queue titles (F-027)', () => {
     }
   })
 })
+
+describe('cover queue: a title that cannot be read (F-060)', () => {
+  const failing: CoverQueueDeps['read'] = async (p) => {
+    const name = win32.basename(p)
+    if (name === 'notpdf.pdf') return { ok: false, path: p, fileName: name, reason: 'not-pdf' }
+    return okRead(p)
+  }
+  const damaged = async (): Promise<string | null> => {
+    throw new PdfLoadError('damaged')
+  }
+  const titleItems = async (deps: CoverQueueDeps): Promise<void> => {
+    const queue = createCoverQueue(deps)
+    queue.enqueue(path('notpdf'))
+    queue.enqueue(path('broken'))
+    await queue.idle()
+  }
+
+  // Catches: a Margin spine that never turns white for a damaged book, Classic cards turning into
+  // error covers, a cancelled read marked as a damaged book.
+  it('F060_AC5_titleFailureSetsReasonOnlyInMargin', async () => {
+    const margin = harness({ read: failing, needs: () => 'title' })
+    await titleItems({ ...margin.deps, readTitle: damaged, titleFailureShows: () => true })
+    expect(margin.finalStates()).toEqual({
+      [path('notpdf')]: { error: 'not-pdf' },
+      [path('broken')]: { error: 'damaged' }
+    })
+
+    const classic = harness({ read: failing, needs: () => 'title' })
+    await titleItems({ ...classic.deps, readTitle: damaged, titleFailureShows: () => false })
+    expect(classic.setState).not.toHaveBeenCalled()
+
+    const cancelled = harness({ read: failing, needs: () => 'title' })
+    const queue = createCoverQueue({
+      ...cancelled.deps,
+      titleFailureShows: () => true,
+      readTitle: async () => {
+        queue.cancel()
+        throw Object.assign(new Error('aborted'), { name: 'AbortError' })
+      }
+    })
+    queue.enqueue(path('broken'))
+    await queue.idle()
+    expect(cancelled.setState).not.toHaveBeenCalled()
+  })
+})

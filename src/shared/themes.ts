@@ -11,19 +11,20 @@ export function isTheme(value: unknown): value is Theme {
   return typeof value === 'string' && (THEMES as readonly string[]).includes(value)
 }
 
-export const LOOKS = ['classic', 'japanese'] as const
+export const LOOKS = ['classic', 'japanese', 'margin'] as const
 export type Look = (typeof LOOKS)[number]
 export const DEFAULT_LOOK: Look = 'classic'
 
-/** Exactly one of the two look strings (the `settings.json → look` validator, F-033). */
+/** Exactly one of the three look strings (the `settings.json → look` validator, F-033). */
 export function isLook(value: unknown): value is Look {
   return typeof value === 'string' && (LOOKS as readonly string[]).includes(value)
 }
 
 /** Each look and theme's `--bg`, lower-case #rrggbb; styles.css must match (unit test). */
 export const LOOK_BACKGROUNDS: Readonly<Record<Look, Readonly<Record<Theme, string>>>> = {
-  classic: { light: '#f7f5ff', sepia: '#f4ecd8', dark: '#17141f' },
-  japanese: { light: '#f3efe4', sepia: '#f3e8e1', dark: '#121826' }
+  classic: { light: '#f7f5ff', sepia: '#f4ecd8', dark: '#000000' },
+  japanese: { light: '#f3efe4', sepia: '#f3e8e1', dark: '#000000' },
+  margin: { light: '#d5d7d3', sepia: '#d8cdb4', dark: '#000000' }
 }
 
 export const EVENING_THEMES = ['off', 'sepia', 'dark'] as const

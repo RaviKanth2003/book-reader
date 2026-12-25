@@ -73,6 +73,33 @@ describe('createMeaningIndex (F-036)', () => {
     expect(new DataView(bytes.buffer, bytes.byteOffset).getUint32(4, true)).toBe(1)
   })
 
+  // Catches: a lemma table whose text offsets fall, or point past the texts block, read as if it were
+  // sound (every word behind the damage then answers "not found"), and a check so strict that it
+  // refuses the shipped index.
+  it('F036_AC5_damagedLemmaOffsetsAreUnreadable', async () => {
+    const bytes = tinyIndexBytes()
+    const header = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength)
+    const lemmaCount = header.getUint32(8, true)
+    const [tableAt, textsAt, listsAt] = [16, 20, 24].map((at) => header.getUint32(at, true))
+    const withOffset = (entry: number, value: number): Uint8Array => {
+      const broken = Uint8Array.from(bytes)
+      new DataView(broken.buffer).setUint32(tableAt + entry * 8, value, true)
+      return broken
+    }
+    for (const [name, broken] of [
+      ['an offset that falls', withOffset(2, 0)],
+      ['an offset past the texts block', withOffset(1, 0xffffff)],
+      ['an end marker past the texts block', withOffset(lemmaCount, listsAt - textsAt + 1)]
+    ] as const) {
+      const damaged = createMeaningIndex({ path: () => 'bad.idx', fs: memoryIndexFs(broken) })
+      await expect(damaged.reader(), name).rejects.toThrow()
+    }
+
+    const shipped = readFileSync(resolve('resources', 'dictionary', 'wordnet.idx'))
+    const real = createMeaningIndex({ path: () => 'wordnet.idx', fs: memoryIndexFs(shipped) })
+    expect(await (await real.reader()).has('run')).toBe(true)
+  })
+
   // Catches: an index over the 15 MB limit, a missing or empty licence file, a licence not shipped
   // (no extraResources entry for resources/dictionary), an index with the wrong header.
   it('F036_AC5_licenceBesideIndex', () => {

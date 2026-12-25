@@ -1,7 +1,7 @@
 ---
 id: F-051
 title: Notebook, step 2 - filter box and open the book at a highlight
-release: v0.11
+release: v0.13
 status: ready
 depends_on: [F-001, F-007, F-010, F-011, F-012, F-014, F-030, F-037, F-050]
 ---

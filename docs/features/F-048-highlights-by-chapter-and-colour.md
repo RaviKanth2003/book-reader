@@ -2,7 +2,7 @@
 id: F-048
 title: Highlights panel by chapter and colour
 release: v0.11
-status: ready
+status: done (review)
 depends_on: [F-010, F-013, F-016, F-029, F-038, F-040, F-047]
 ---
 
@@ -11,6 +11,10 @@ v0.11 specs too").
 Gate 1: decided by Fable (product-owner agent) in the learner's place on 2026-12-20, after spec
 review round 1 and the planner's, advisor's and code-reviewer's advice
 (`docs/reviews/po-decisions-v0.11.md`).
+Gate 2: product acceptance **Accept**, product-owner agent, 2026-12-25 (merged as `052bead`; same
+file, "F-048 Gate 2"). No full e2e condition: since 2026-12-25 the learner says when the full suite
+runs; this feature's tests are in the suites (`e2e/highlights-chapters.spec.ts`, 9 tests; 3 of them
+in the regression suite).
 
 
 ## User story
@@ -21,7 +25,8 @@ outline exists" and 2026-11-27 "filter or group by colour"; feature ideas 2026-1
 parked list" 5: "turns a long flat list into study notes"; product spec §1 "find them again").
 
 ## Build order / shared files
-- **v0.11 build order, Team A, one after the other: F-047 → F-048 → F-049.** F-048 is second.
+- **v0.11 build order, Team B (ROADMAP schedule, learner 2026-12-25), one after the other: F-047 → F-048 → F-049.** F-048 is second. (Built on 2026-12-25 in the Team C worktree, after F-047
+  was in `main`; the order was kept.)
 - **Chapters are F-038's, not a second rule:** `chapterList(outline, pageCount)` and
   `chapterAt(chapters, page)` from F-038's `lib/scrubber.ts` ("Chapters (the rule both parts use)"
   in `docs/features/F-038-page-scrubber.md`: the shallowest outline level with at least 2 page
@@ -87,9 +92,12 @@ Part Two 8-8) with five text highlights written to its highlights file before la
   `Part Two · 1`; row D. The panel header reads `Highlights (5)`. Each row's page text is unchanged
   from F-010/F-040 (X: `Cover · page 1`).  A click on row E jumps and selects as before F-048 (F-010
   AC-2). Each header has `role="heading"` and `aria-level="3"`.
-- AC-2 (no chapters, late or failed outline): Given `highlight-text.pdf` (no outline) and
-  `java precisely.pdf` (1 outline entry: no chapter level) with two highlights each, then the panel
-  shows the two rows and no header, as before F-048. Given `outline.pdf` and the test hook's
+- AC-2 (no chapters, late or failed outline): Given `highlight-text.pdf` (no outline) with two
+  highlights, then the panel shows the two rows and no header, as before F-048. Given
+  `java precisely.pdf` (it has chapters by F-038's rule: one root entry, the chapters on the level
+  below, the first on page 4) with two highlights on pages 2 and 3, once its outline has arrived,
+  then the panel shows the two rows and no header: both are before the first chapter (Decisions 5).
+  Given `outline.pdf` and the test hook's
   outline delay (`setOutlineDelay`), then the rows show at once without headers and the headers of
   AC-1 appear when the outline arrives, with the same rows in the same order and the focused row
   still focused. Given the outline load fails (`failNextOutline`), then the flat list stays, and no
@@ -180,7 +188,7 @@ Part Two 8-8) with five text highlights written to its highlights file before la
 | AC | Test type | Fixture |
 |---|---|---|
 | AC-1 | unit (`groupRows`: before first chapter, empty chapter, pair on a chapter edge) + e2e (list order, headers, jump) | `outline.pdf`, `highlight-text.pdf` |
-| AC-2 | unit (no chapters → rows only) + e2e (no outline, one entry, delayed and failed outline) | `highlight-text.pdf`, `java precisely.pdf`, `outline.pdf` |
+| AC-2 | unit (no chapters → rows only) + e2e (no outline, rows before the first chapter of a one-root-entry outline, delayed and failed outline) | `highlight-text.pdf`, `java precisely.pdf`, `outline.pdf` |
 | AC-3 | unit (`filterRows`: none, one, two, unknown stored colour = Sunny) + e2e (press, counts, empty state, `Show all`) | `outline.pdf` |
 | AC-4 | e2e (recolour, add, delete + Undo, select on page, `highlightBoxes()`, export file) | `outline.pdf` |
 | AC-5 | e2e (close/open panel, other book, restart; data folder bytes) | `outline.pdf`, `two-pages.pdf` |
@@ -189,7 +197,7 @@ Part Two 8-8) with five text highlights written to its highlights file before la
 
 **Tier guess:** ordinary; renderer only, so the review may run on Sonnet.
 
-## Specs and files updated at Gate 2
+## Specs and files updated at Gate 2 (done 2026-12-25)
 - `docs/features/F-010-highlights-panel.md`: the list has chapter headers and a colour filter
   ("changed by F-048"); its AC-6 bound now counts headers.
 - `docs/features/F-016-*.md` Out line "filter or group by colour": done here.
@@ -206,6 +214,21 @@ Decided by the product-owner agent in the learner's place (`docs/reviews/po-deci
 7. The keys hint is one visible line under the colour row, one spelling (also in F-047).
 8. `lib/panel-window.ts`: F-048 adds the two-height window as a **new function** and leaves
    `visibleRange` as it is, so F-049 and F-050 never wait for or collide with it (planner).
+
+## Decisions during the build (2026-12-25)
+Decided by the product-owner agent (`docs/reviews/po-decisions-v0.11.md`, "F-048 questions during
+the build").
+9. `java precisely.pdf` **has chapters** (F-038 Decision 10: one root entry, 24 page entries below,
+   the first on page 4). AC-2's "1 outline entry: no chapter level" was a wrong reading of the
+   fixture and is corrected: its two highlights are on pages 2 and 3, before the first chapter, so
+   no header shows. No rule changed.
+
+## Decisions (Gate 2, 2026-12-25)
+Decided by the product-owner agent (`docs/reviews/po-decisions-v0.11.md`, "F-048 Gate 2").
+10. Three rare cases stay without a test (`docs/accepted-gaps.md`): an area highlight under the
+    colour filter, the focus after an outline that fails while a row holds the focus, and the focused
+    row of a long list when many headers arrive above it. One case gets a test (backlog, fast lane):
+    the filter is kept when another side panel or the Library is opened in between.
 
 ## Open questions
 None.

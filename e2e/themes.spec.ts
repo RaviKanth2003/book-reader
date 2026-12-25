@@ -210,7 +210,7 @@ test.describe('themes', () => {
             expect(luminance, `spread ${spread}, text page ${n}: mean luminance`).toBeLessThanOrEqual(0.25)
             expect(filter, `spread ${spread}, text page ${n}: filter`).toBe(textFilter)
           } else {
-            // Scanned pages (learner decision 2026-11-21): the scanned-page token; luminance recorded only.
+            // Scanned pages (F-052: inverted like text pages): the scanned-page token; luminance recorded only.
             expect(filter, `spread ${spread}, scanned page ${n}: filter`).toBe(scannedFilter)
           }
         }
@@ -333,7 +333,7 @@ test.describe('themes', () => {
 
     const textFilter = await tokenValue(window, 'filter', '--page-filter')
     const scannedFilter = await tokenValue(window, 'filter', '--page-filter-scanned')
-    expect(scannedFilter, 'the two tokens differ in Dark').not.toBe(textFilter)
+    expect(scannedFilter, 'the two tokens are equal in Dark').toBe(textFilter)
     await expect(pageBox(window, 2)).toHaveAttribute('data-page-kind', 'text')
     await expect(pageBox(window, 3)).toHaveAttribute('data-page-kind', 'scanned')
     expect(await canvasFilter(window, 2)).toBe(textFilter)

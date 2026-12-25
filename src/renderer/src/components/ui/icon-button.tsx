@@ -37,6 +37,8 @@ export function IconButton({
   return (
     <button
       type={type}
+      data-ui="icon-button"
+      data-size={size}
       aria-label={label}
       title={tooltip ?? (shortcut === undefined ? label : `${label} (${shortcut})`)}
       className={classes.filter(Boolean).join(' ')}

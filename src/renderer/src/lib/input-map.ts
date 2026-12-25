@@ -54,6 +54,11 @@ export function isSettingsKey(e: Pick<NavKey, 'key' | 'ctrlKey' | 'altKey' | 'sh
   return e.key === ',' && e.ctrlKey && !e.altKey && !e.shiftKey && e.metaKey !== true
 }
 
+/** F-041: F11 with no Ctrl, Alt, Shift or Meta: enters or leaves fullscreen. */
+export function isFullscreenKey(e: Pick<NavKey, 'key' | 'ctrlKey' | 'altKey' | 'shiftKey' | 'metaKey'>): boolean {
+  return e.key === 'F11' && !e.ctrlKey && !e.altKey && !e.shiftKey && e.metaKey !== true
+}
+
 /** Ctrl + Shift + H with no Alt or Meta: toggles the highlights panel (F-010). */
 export function isPanelKey(e: Pick<NavKey, 'key' | 'ctrlKey' | 'altKey' | 'shiftKey' | 'metaKey'>): boolean {
   return (e.key === 'h' || e.key === 'H') && e.ctrlKey && e.shiftKey && !e.altKey && e.metaKey !== true
@@ -192,4 +197,31 @@ export function decideBackKey(
     return { kind: 'back' }
   }
   return { kind: 'none', prevent: true }
+}
+
+/** F-039: what the B / Ctrl+Shift+B decision needs. */
+export interface BookmarkKeyContext {
+  hasBook: boolean
+  /** The bookmarks (or another book) are loading: B does nothing and is not queued. */
+  loading: boolean
+  /** A dialog or the link question; the library over a book is `libraryShown`. */
+  modalOpen: boolean
+  libraryShown: boolean
+  focus: FocusKind
+}
+
+/**
+ * F-039: B toggles the shown spread's bookmark, Ctrl+Shift+B the panel (from any focus and while
+ * loading). null = not one of them; 'none' = the key, but nothing happens (a held key included).
+ */
+export function decideBookmarkKey(
+  e: NavKey,
+  ctx: BookmarkKeyContext
+): { kind: 'toggle' } | { kind: 'panel' } | { kind: 'none' } | null {
+  if (e.key !== 'b' && e.key !== 'B') return null
+  if (e.altKey || e.metaKey === true || (e.ctrlKey && !e.shiftKey)) return null
+  if (e.repeat || !ctx.hasBook || ctx.modalOpen || ctx.libraryShown) return { kind: 'none' }
+  if (e.ctrlKey) return { kind: 'panel' }
+  if (ctx.loading || ctx.focus === 'text') return { kind: 'none' }
+  return { kind: 'toggle' }
 }

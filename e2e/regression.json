@@ -1,0 +1,200 @@
+{
+  "C-001": {
+    "C001_smoke_windowTitleAndNoConsoleErrors": "the app starts with its title and no console errors"
+  },
+  "F-000": {
+    "F000_AC7_secondLaunchHandsPathToRunningWindow": "a second start hands its file to the open window"
+  },
+  "F-001": {
+    "F001_AC2_dialogOpensBook": "a book opens from the file dialog",
+    "F001_AC3_dropOpensBook": "a book opens by drag and drop",
+    "F001_AC5_damagedKeepsOpenBook": "a damaged PDF leaves the open book in place"
+  },
+  "F-002": {
+    "F002_AC1_quickBookRendersSharp": "pages are drawn sharp",
+    "F002_AC3_networkBlockReportsAttempts": "network requests are blocked and counted",
+    "F002_AC4_scriptedPdfRunsNoScript": "a script inside a PDF never runs"
+  },
+  "F-003": {
+    "F003_AC4_sidesAndDirectionToggle": "pages sit on the right side in both reading directions"
+  },
+  "F-004": {
+    "F004_AC1_keysTurnSpreadsLtr": "keys turn pages, left to right",
+    "F004_AC2_rtlKeysAndButtons": "keys and buttons turn pages, right to left",
+    "F004_AC5_goToPageByNumber_bothDirections": "go to a page by number"
+  },
+  "F-005": {
+    "F005_AC2_sepiaSurvivesRestart": "the theme is kept over a restart",
+    "F005_AC3_darkPagesAndInterface": "Dark darkens pages and interface"
+  },
+  "F-006": {
+    "F006_AC1_fitWidthAndFitSpread_bothDirections": "fit width and fit spread",
+    "F006_AC4_scrollAndPageWhenZoomed_bothDirections": "scrolling and paging while zoomed"
+  },
+  "F-007": {
+    "F007_AC1_addSavedReloadedRemovedRestored": "highlights are saved, reloaded, removed and restored",
+    "F007_AC6_damagedFileKeptAside": "a damaged highlights file is kept aside"
+  },
+  "F-008": {
+    "F008_AC1_keyHAndRestart": "H highlights text and it survives a restart",
+    "F008_AC4_selectDeleteUndo": "delete a highlight and undo",
+    "F008_AC5_visibleAndReadableInEveryTheme": "highlights stay visible and readable in every theme",
+    "F008_AC6_survivesKill1sAfter": "a highlight survives a forced stop one second later"
+  },
+  "F-009": {
+    "F009_AC1_highlightButtonAddsAndSurvivesRestart": "an area highlight survives a restart"
+  },
+  "F-010": {
+    "F010_AC2_clickRowJumpsAndSelects_ltr": "a click in the highlights panel jumps to the highlight",
+    "F010_AC3_undoRestoresRowInOrder": "undo puts a panel row back in its place"
+  },
+  "F-011": {
+    "F011_AC3_clickAndEnterOpenABookFromTheLibrary": "a book opens from the library",
+    "F011_AC4_removeFolderLeavesFilesAndSavedDataUntouched": "removing a folder deletes no files or saved data",
+    "F011_AC5_badLibraryCallsRejectAndChangeNothing": "bad library calls are refused and change nothing"
+  },
+  "F-012": {
+    "F012_AC1_killAfterTurnReopensAtPageAndOtherBookKeepsItsPage": "each book keeps its page after a forced stop",
+    "F012_AC2_recentOrderLabelsBarsAndClick": "recent books: order, progress and opening",
+    "F012_AC4_damagedFileKeptAsideToastPageOne": "a damaged reading-place file is kept aside, with a message"
+  },
+  "F-013": {
+    "F013_AC2_clickAndEnterJumpAndMarkCurrent": "the contents panel jumps and marks the current entry"
+  },
+  "F-014": {
+    "F014_AC1_ctrlFSearchStepWrapEscape": "search: find, step, wrap round, close"
+  },
+  "F-016": {
+    "F016_AC1_swatchHAndDigitPickColorAndSurviveRestart": "highlight colours are picked and survive a restart",
+    "F016_AC3_noteTypeSaveCloseBadgePanel": "a note is saved and shown in the panel"
+  },
+  "F-017": {
+    "F017_AC1_exportFile": "highlights export to a file"
+  },
+  "F-018": {
+    "F018_AC2_launchPdfOpensInsteadOfLastBook": "starting with a PDF opens it, not the last book"
+  },
+  "F-019": {
+    "F019_AC1_readsShownSpreadFirstAccuratelyAndCaches": "scanned pages are read correctly and kept"
+  },
+  "F-020": {
+    "F020_AC1_highlightCopyRotateRestart_bothDirections": "copy and highlight on scanned pages, over a restart"
+  },
+  "F-021": {
+    "F021_AC1_toggleSavesFileReopenByDialogAndCard": "reading direction is saved for each book"
+  },
+  "F-022": {
+    "F022_AC1_panelOpensClosesAndBlocksKeys": "the settings panel opens, closes and blocks reading keys",
+    "F022_AC3_defaultDirectionNextBookAndRestart": "the default direction reaches the next book and survives a restart"
+  },
+  "F-023": {
+    "F023_AC1_boundsRestoredAfterRestart": "window size and place survive a restart",
+    "F023_AC3_twoQuickPatchesSurviveRestart": "two quick settings changes are both saved",
+    "F023_AC4_damagedFilesKeptAsideDefaultsTwoToasts": "damaged settings and session files are kept aside",
+    "F023_AC6_firstCrashReloadsWithToast": "after a crash the page reloads, with a message"
+  },
+  "F-024": {
+    "F024_AC1_turnsArePrerendered_bothDirections": "the next pages are drawn before the turn"
+  },
+  "F-025": {
+    "F025_AC1_windowOpenAndNewWebContentsBlocked": "no page can open a new window or leave for another address",
+    "F025_AC2_internalLinksFollowed_ltr_fitSpread": "links inside a book are followed"
+  },
+  "F-026": {
+    "F026_AC1_closeRightAfterPageTurn": "the last page turn is saved when the app closes at once"
+  },
+  "F-027": {
+    "F027_AC1_cardsShowTitlesAndTooltips": "library cards show clean book titles"
+  },
+  "F-028": {
+    "F028_AC2_eachAnswerClosesAndOnlyOpenOpens": "a web link opens only after the answer Open",
+    "F028_AC3_pageScriptCannotAnswerOrChangeTheQuestion": "page script cannot answer the link question"
+  },
+  "F-029": {
+    "F029_AC1_pairSavedInOneSave_ltr": "a highlight over two pages is saved as one pair",
+    "F029_AC3_colourNoteDeleteUndoActOnPair": "colour, note, delete and undo act on both parts"
+  },
+  "F-030": {
+    "F030_AC1_reconnectsMovedBook": "a moved book is found again with its data",
+    "F030_AC4_newerSavedDataIsReadOnly": "data from a newer version is not changed by a move"
+  },
+  "F-031": {
+    "F031_AC1_backsUpEverything": "a backup holds every saved file"
+  },
+  "F-032": {
+    "F032_AC5_textHighlightAndSearchMarkAlignOverDetail": "highlights and search marks stay in place when zoomed"
+  },
+  "F-033": {
+    "F033_AC2_lookRadiosKeyboardAndRestart": "the chosen look survives a restart"
+  },
+  "F-035": {
+    "F035_AC1_searchSelectionButtonAndKeyThenRejectToast": "web search for selected text, and its error message"
+  },
+  "F-036": {
+    "F036_AC1_foundButtonAndKeyThenShowMore": "the meaning of a word is shown"
+  },
+  "F-037": {
+    "F037_AC2_backReturnsAndWalksTrail": "Back returns through earlier places"
+  },
+  "F-038": {
+    "F038_AC4_clickAndShownSpread": "a click on the page bar jumps"
+  },
+  "F-039": {
+    "F039_AC1_addRemoveAndRestart": "bookmarks are added, removed and survive a restart",
+    "F039_AC2_panelRowsJumpAndBack": "a bookmark row jumps, and Back returns"
+  },
+  "F-040": {
+    "F040_AC3_goToWithOffsetBothDirections": "go to a page with a page number offset"
+  },
+  "F-041": {
+    "F041_AC7_quitInFullscreenKeepsNormalBounds": "quitting in fullscreen keeps the normal window size and place",
+    "F041_AC6_windowStaysTheAppsOwn": "fullscreen gives the page no new power: no web fullscreen, no bad calls, no network",
+    "F041_AC1_keyButtonEscapeToggle": "F11, the button and Escape enter and leave fullscreen"
+  },
+  "F-043": {
+    "F043_AC2_switchesWhileReading": "the evening theme switches while reading"
+  },
+  "F-045": {
+    "F045_AC3_clickAndButtonJumpOnce": "a link and its preview's button jump once"
+  },
+  "F-047": {
+    "F047_AC1_nextWalksTheBook": "J walks through the highlights"
+  },
+  "F-048": {
+    "F048_AC5_filterLifetime": "the colour filter writes nothing to the saved files and is gone after another book or a restart",
+    "F048_AC4_listStaysTrue": "filtering never loses a highlight: the list follows changes, and the page and export keep them all",
+    "F048_AC1_chapterHeadersAndJump": "highlights are listed under their chapters and a row jumps to its page, both directions"
+  },
+  "F-049": {
+    "F049_AC7_narrowAndNoTextInLogs": "searching writes no searched words or book text to the logs, and the list fits a small window",
+    "F049_AC2_rowClickJumpsAndListFollowsSteps": "a result row jumps to its match, Back remembers the place once, and the list follows F3",
+    "F049_AC3_listFollowsQueryBoxAndBook": "old results never stay after a new search, closing the box or another book, and the list is not kept after a restart"
+  },
+  "F-050": {
+    "F050_AC1_notebookListsBooksNewestFirst": "the notebook lists books, newest first",
+    "F050_AC5_backupThenRestoreShowsFiveAgain": "a restored backup brings the notebook and its highlights back"
+  },
+  "F-052": {
+    "F052_AC1_blackEverywhereBothLooks": "Black darkens pages and interface in both looks"
+  },
+  "F-058": {
+    "F058_AC1_chooseMarginAndRestart": "The Margin look can be chosen and is kept after a restart",
+    "F058_AC6_slipMessageAndLinkQuestion": "a saving warning can be dismissed and a web link in a book opens nothing when Cancel is chosen, in the Margin look",
+    "F058_AC7_nothingMoves": "switching to Margin and back moves no page or panel and loses no toolbar button"
+  },
+  "F-059": {
+    "F059_AC1_barAlwaysThere": "the Margin bottom bar is always there, with the arrows, chapter line, track, bookmark and page numbers",
+    "F059_AC2_rightToLeft": "the bottom bar and the keys turn pages the right way in right-to-left books",
+    "F059_AC4_goToAndBack": "go to a page and Back work from the bottom bar"
+  },
+  "F-060": {
+    "F060_AC4_openByClickAndKeyboard": "A double-click, or Enter twice, on a shelf spine opens the book at its saved page",
+    "F060_AC3_openedSpineBandSurvivesRemove": "a book's saved page still shows on its spine after Remove from recent and a rescan",
+    "F060_AC5_missingAndDamaged": "missing and damaged books are marked, and Relocate and Remove update the saved recent list"
+  },
+  "F-062": {
+    "F062_AC4_recentMissingUnreadable": "removing from recent keeps the saved page and highlights; missing and damaged books are told apart and a moved book can be found again",
+    "F062_AC3_latestThreeHighlights": "the book record shows the latest highlights and leaves a damaged highlights file untouched",
+    "F062_AC2_recordShowsTheBook": "the book record shows the right book and Continue opens at the saved page"
+  }
+}

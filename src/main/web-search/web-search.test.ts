@@ -157,4 +157,24 @@ describe('createWebSearch (F-035)', () => {
     await expect(first).resolves.toBe('opened')
     expect(t.openExternal).toHaveBeenCalledTimes(1)
   })
+
+  // Catches: a rate window counted from when openExternal resolves (a slow open would stretch it
+  // past 1,000 ms).
+  it('F035_AC6_rateWindowStartsWhenOpenExternalIsReached', async () => {
+    const t = setup()
+    let release: () => void = () => {}
+    t.openExternal.mockImplementationOnce(
+      () => new Promise<void>((resolve) => (release = resolve))
+    )
+    const slow = t.search.open(['first words', 'google'], true)
+    t.state.time += 400
+    release()
+    await expect(slow).resolves.toBe('opened')
+
+    t.state.time += 599
+    await expect(t.search.open(['second words', 'google'], true)).resolves.toBe('too-soon')
+    t.state.time += 1
+    await expect(t.search.open(['second words', 'google'], true)).resolves.toBe('opened')
+    expect(t.openExternal).toHaveBeenCalledTimes(2)
+  })
 })

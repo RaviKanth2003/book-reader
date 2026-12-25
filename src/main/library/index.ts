@@ -30,13 +30,13 @@ const nodeCoversFs: CoversFs = {
   rm: (path, options) => rm(path, options)
 }
 
-/** The real path is already resolved by the scan (real root + names from readdir). */
+/** No realpath: a scanned path is already real, and a network path must not be touched (F-062). */
 const noRealpath = (path: string): string => path
 
 export function createAppLibrary(deps: {
   settings: SavedFile<SettingsFile>
   /** F-012: the Recent list and its paths. */
-  recent: Pick<BookStates, 'recent' | 'recentPaths'>
+  recent: Pick<BookStates, 'recent' | 'recentPaths' | 'positions'>
   coversDir: string
   /** F-027: titles.json, in its own storage folder. */
   titles: SavedFile<TitlesFile>
@@ -56,7 +56,9 @@ export function createAppLibrary(deps: {
     bookKey: (path) => bookKey(path),
     scanKeyOf: (realPath) => bookKeyFromNormalized(normalizeBookPath(realPath, noRealpath)),
     recent: () => deps.recent.recent(),
+    positions: (keys) => deps.recent.positions(keys),
     extraPaths: () => deps.recent.recentPaths(),
+    networkKey: (path) => bookKeyFromNormalized(normalizeBookPath(path, noRealpath)),
     chooseFolder: deps.chooseFolder,
     notify: deps.notify,
     log,

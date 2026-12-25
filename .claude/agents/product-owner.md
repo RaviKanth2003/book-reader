@@ -35,6 +35,11 @@ and the learner's earlier choices: **stable product first, local only, lean, cal
    story is met from the reader's side: the ACs, the review file, the e2e result, the click-through
    lines in `docs/click-through.md` and, when it exists, the advisor's walk. Write
    `Accept` or `Not yet: <what is missing>` into the decisions file. You don't re-review code.
+   Also decide each line of the plan's "Accepted gaps" (learner, 2026-12-25): copy the ones that are rare
+   and harmless for this reader into `docs/accepted-gaps.md`; one that could lose data or that the
+   reader would meet in normal use gets a test instead. Don't ask the learner about each.
+   Copy each line of the plan's "Gaps for the QA team" to `docs/backlog.md` as `→ QA team`; they never hold
+   up a merge (learner, 2026-12-25).
 
 6. **Keep the specs true over time** (the planned `spec-keeper` job). After each merge, find the older
    specs whose rules the feature changed (its "changed by F-XXX" notes, the review's spec-drift list,

@@ -189,6 +189,11 @@ The tests write `highlights\<key>.json` (and `books\<key>.json` where said) befo
   is 0). Given five such files (25,000), then 20,000 rows are listed and the last line reads
   `Showing 20,000 of 25,000 highlights.`
 ## Data and interfaces
+- (Changed by F-062, 2026-12-25.) A second, read-only reader of the highlights files:
+  `notebook:book(path)` answers one book's count, its latest three highlights and its
+  `pageOffset` for the Library's record. It takes a path from the library allow-list, follows this
+  spec's read rules (the loaded entry, else a peek; a network path is not touched) and writes
+  nothing. `notebook:load` is unchanged.
 - **IPC:** `notebook:load` (renderer → main, no arguments) →
   ```ts
   interface NotebookLoadResult {

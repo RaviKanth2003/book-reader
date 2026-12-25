@@ -5,6 +5,7 @@ import { loadDocument, readTitle } from '../../pdf'
 import { noticesStore } from '../../stores/notices-store'
 import { openBookStore } from '../../stores/open-book-store'
 import { readingDirectionStore } from '../../stores/reading-direction-store'
+import { bookmarksStore } from '../bookmarks'
 import { settingsStore } from '../themes'
 import { createBookOpener, type BookOpener } from './book-opener'
 
@@ -17,6 +18,8 @@ export const bookOpener: BookOpener = createBookOpener({
   saveBookTitle: (path, title) => window.bookReader.saveBookTitle(path, title),
   books: openBookStore,
   notices: noticesStore,
+  showBookmarks: (loaded) =>
+    bookmarksStore.getState().show(loaded === null ? null : { ...loaded, bookmarks: loaded.bookmarks ?? [] }),
   setTimer: (callback, ms) => {
     const timer = window.setTimeout(callback, ms)
     return () => window.clearTimeout(timer)

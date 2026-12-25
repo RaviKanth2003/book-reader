@@ -18,6 +18,7 @@ import { readCoverTitle, renderCover } from '../../pdf'
 import { createLibraryStore, type CoverState, type LibraryState, type LibraryStore } from '../../stores/library-store'
 import { openBookStore } from '../../stores/open-book-store'
 import { noticesStore } from '../../stores/notices-store'
+import { settingsStore } from '../themes'
 import { modalStore } from '../zoom'
 import { bookOpener } from '../open-book'
 import { createCoverQueue, type CoverQueue } from './cover-queue'
@@ -70,6 +71,9 @@ export function dropMadeCover(path: string): void {
 /** F-027: paths asked for as title-only items (their cover is cached); everything else is a cover item. */
 const titleOnly = new Set<string>()
 
+/** F-062: paths whose cover the book record asked for: never turned back into a title item. */
+const wanted = new Set<string>()
+
 /** Covers saved by the running cover item, until the item ends. */
 const savedCovers = new Map<string, Uint8Array>()
 
@@ -91,6 +95,7 @@ function currentQueue(): CoverQueue {
     saveTitle: (path, title) => window.bookReader.saveBookTitle(path, title),
     setTitle: (path, title) => libraryStore.getState().setTitle(path, title),
     needs: (path) => (titleOnly.has(path) ? 'title' : 'cover'),
+    titleFailureShows: () => settingsStore.getState().settings.look === 'margin',
     save: async (path, bytes) => {
       await window.bookReader.librarySaveCover(path, bytes)
       // F-027: the card gets the fresh cover only when the item is done (after its title is set), so a
@@ -115,6 +120,7 @@ function dropQueue(): void {
   if (queue === null) return
   queue.cancel()
   titleOnly.clear()
+  wanted.clear()
   savedCovers.clear()
   previousQueue = queue
   queue = null
@@ -131,10 +137,18 @@ export function enqueueCover(path: string): void {
  * (same queue, so still one document at a time). Once per path, like a cover.
  */
 export function enqueueTitle(path: string): void {
-  if (!libraryStore.getState().shown) return
+  if (!libraryStore.getState().shown || wanted.has(path)) return
   const q = currentQueue()
   titleOnly.add(path)
   q.enqueue(path)
+}
+
+/** F-062: the book record's cover, ahead of everything waiting (the render gives the title too). */
+export function requestCover(path: string): void {
+  if (!libraryStore.getState().shown) return
+  titleOnly.delete(path)
+  wanted.add(path)
+  currentQueue().request(path)
 }
 
 // ---- scans and folders --------------------------------------------------------------------
@@ -216,7 +230,9 @@ export async function openFromLibrary(path: string): Promise<void> {
     }
   }
   const outcome = await bookOpener.open(path)
-  if (outcome === 'opened' || outcome === 'unchanged') libraryStore.getState().hide()
+  // A newly opened book has hidden the library already (startLibrary). Hiding again here would close one
+  // the reader has since reopened: 'opened' comes only after the previous document is destroyed.
+  if (outcome === 'unchanged') libraryStore.getState().hide()
 }
 
 /** F-012: "Remove from recent": main drops the entry (files untouched), the list is replaced at once. */

@@ -2,7 +2,7 @@
 id: F-047
 title: Next and previous highlight keys
 release: v0.11
-status: ready
+status: done (review)
 depends_on: [F-004, F-008, F-010, F-016, F-029, F-037]
 ---
 
@@ -11,6 +11,9 @@ v0.11 specs too").
 Gate 1: decided by Fable (product-owner agent) in the learner's place on 2026-12-20, after spec
 review round 1 and the planner's, advisor's and code-reviewer's advice
 (`docs/reviews/po-decisions-v0.11.md`).
+Gate 2: product acceptance **Accept**, product-owner agent, 2026-12-25 (merged as `9a9b8bf`; same
+file, "F-047 Gate 2"). No full e2e condition: since 2026-12-25 the learner says when the full suite
+runs; this feature's tests are in the suites (`e2e/highlight-keys.spec.ts`, 9 tests).
 
 
 ## User story
@@ -21,8 +24,8 @@ reading order and add a note or change a colour without opening the panel and cl
 one needs the panel open and a click"; product spec §1 "find them again").
 
 ## Build order / shared files
-- **v0.11 build order, Team A, one after the other: F-047 → F-048 → F-049.** F-047 is first and
-  starts when v0.9 is in `main` (it needs F-037's `jumpToPage`).
+- **Build order (ROADMAP schedule, learner 2026-12-25):** F-047 → F-048 → F-049. F-047 is built on
+  Team B beside F-039; all it needs from v0.9 is F-037's `jumpToPage`, which is in `main`.
 - **The order it walks is F-010's**, unchanged: `sortRows` in `src/renderer/src/lib/highlight-order.ts`
   (page → top edge as shown → `createdAt` → `id`); a cross-page highlight (F-029) is one stop, placed
   by its first part. F-047 adds a pure `stepRow(rows, shownPages, selectedId, dir)` next to it and
@@ -37,7 +40,7 @@ one needs the panel open and a click"; product spec §1 "find them again").
   `features/highlights-panel/use-panel-rows.ts`). F-047 needs them with the panel closed: **one
   always-on source of the row order** (rows, page geometries read the way `usePanelRows` reads
   them today) that both the panel and the keys read, so they can never disagree. **F-048 changes
-  the panel's rows right after, so F-047 must not move panel code F-048 does not expect** (Team A
+  the panel's rows right after, so F-047 must not move panel code F-048 does not expect** (one team
   builds them in a row for this reason).
 - **Geometry rule (Decisions 6):** a step uses the page geometries known at the press and counts
   every other page as unrotated, exactly as the panel's first paint does. The source starts
@@ -198,7 +201,7 @@ page 8.
 
 **Tier guess:** simple; renderer only, so the review may run on Sonnet.
 
-## Specs and files updated at Gate 2
+## Specs and files updated at Gate 2 (done 2026-12-25)
 - `docs/features/F-004-navigation.md` "Input map" and `docs/releases/v0.2.md`: the `J` and `K` rows.
 - `docs/features/F-010-highlights-panel.md`: "the panel's order is also the order of `J`/`K`".
 - `docs/features/F-039-bookmarks.md` Out line "Next/previous bookmark keys (v0.11 ...)": point it at
@@ -220,6 +223,12 @@ Decided by the product-owner agent in the learner's place (`docs/reviews/po-deci
 6. Order with the panel closed: one always-on row source; geometries known at the press, unrotated
    otherwise.
 7. Any part of a pair counts as its row.
+
+## Decisions (Gate 2, 2026-12-25)
+Decided by the product-owner agent (`docs/reviews/po-decisions-v0.11.md`, "F-047 Gate 2").
+8. After a failed highlights load (F-007: one log line, status `none`, the book shows no highlights)
+   the keys show `This book has no highlights yet.` Accepted as built: the keys say what the page and
+   the panel already show. A true message for a failed load belongs to F-007 and is a backlog line.
 
 ## Open questions
 None.

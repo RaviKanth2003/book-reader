@@ -88,6 +88,12 @@ Out (goes to docs/backlog.md):
 - Reading area = the window's content area minus the toolbar (48 px) and the indicator row
   (48 px) at the top and bottom, and minus 80 px on the left and right, where F-004's page arrows
   sit; the arrows never cover a page
+  (changed by F-059, 2026-12-25: in the Margin look the reading area is the content area minus the
+  toolbar and the 48 px bar, at full width: no 80 px strips)
+  (changed by F-041, 2026-12-25: while a book is shown in fullscreen the reading area is the whole
+  window; the toolbar, the indicator row and the arrows are overlays that step back, and the
+  spread is fitted to the whole screen. A book in single-page mode in a narrow window shows
+  spreads in fullscreen and single pages again on leaving; the current page is kept)
 - `currentPage` is the field of F-001's open-book store
 - Direction lives in a Zustand store; not saved in v0.1a
 - Nothing is saved by this feature

@@ -1,7 +1,7 @@
 ---
 id: F-044
 title: Turn a page by hand, step 1: the turn in the page pipeline
-release: v0.10
+release: v0.13
 status: ready
 depends_on: [F-002, F-003, F-008, F-009, F-012, F-019, F-020, F-025, F-030, F-031, F-032]
 ---

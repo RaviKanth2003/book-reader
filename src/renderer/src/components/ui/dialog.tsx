@@ -33,6 +33,7 @@ export function Dialog({
   const classes = ['m-auto rounded-lg border border-border bg-surface-raised p-6 text-text backdrop:bg-scrim', className]
   return (
     <dialog
+      data-ui="slip"
       ref={(node) => {
         innerRef.current = node
         if (typeof ref === 'function') ref(node)

@@ -48,6 +48,21 @@ describe('link ipc', () => {
     expect(question.ask).toHaveBeenCalledWith('https://example.com/')
   })
 
+  // Catches: a shown theme that main drops, and a junk value from the page that reaches the question.
+  it('F043_shownThemeIsPassedOnOnlyWhenValid', async () => {
+    const question = fakeQuestion()
+    registerLinkIpc(WIN as never, question as never)
+    const handler = handlerFor(IpcChannel.linkOpenExternal)
+    const page = { sender: WIN.webContents }
+
+    await handler(page, 'https://example.com/', 'sepia')
+    expect(question.ask).toHaveBeenLastCalledWith('https://example.com/', 'sepia')
+    for (const junk of ['neon', 42, null, { theme: 'dark' }]) {
+      expect(await handler(page, 'https://example.com/', junk)).toBe('shown')
+      expect(question.ask).toHaveBeenLastCalledWith('https://example.com/')
+    }
+  })
+
   it('F028_AC6_cleanupRemovesAllThreeHandlers', () => {
     const question = fakeQuestion()
     const cleanup = registerLinkIpc(WIN as never, question as never)

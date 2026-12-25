@@ -18,6 +18,7 @@ import {
   isClockTime,
   isEvening,
   isEveningTheme,
+  minutesOf,
   shownTheme,
   type EveningTheme,
   type Look,
@@ -36,8 +37,11 @@ export interface SettingsState {
   themeOverride: Theme | null
   /** F-043: the page's last clock reading (minutes since midnight), set by checkClock. */
   minutesOfDay: number
-  /** Stores the time; clears the override when the evening started or ended since the last check. */
-  checkClock(minutesOfDay: number): void
+  /**
+   * Stores the time; clears the override when the evening started or ended since the last check.
+   * `at` (epoch ms) also catches an end that was slept through, with both checks in an evening.
+   */
+  checkClock(minutesOfDay: number, at?: number): void
   /** Toolbar pick: in the evening an override (nothing saved); otherwise setTheme. */
   pickTheme(theme: Theme): void
   setEveningTheme(value: EveningTheme): void
@@ -85,6 +89,10 @@ export const shownThemeOf = (state: SettingsState): Theme =>
 /** F-043: true while the evening theme applies (also with an override set). */
 export const eveningActiveOf = (state: SettingsState): boolean => isEvening(state.settings, state.minutesOfDay)
 
+/** F-043: how long from a clock reading (minutes since midnight) to the next `HH:MM`. */
+const msUntil = (clockTime: string, fromMinutes: number): number =>
+  ((minutesOf(clockTime) - fromMinutes + 24 * 60) % (24 * 60)) * 60_000
+
 export interface SettingsStoreDeps {
   getSettings(): Promise<SavedResult<Settings>>
   patchSettings(changes: Partial<Settings>): Promise<SavedResult<Settings>>
@@ -101,6 +109,8 @@ export function createSettingsStore(deps: SettingsStoreDeps): SettingsStore {
   let latestPatch = 0
   // F-043: whether the last clock check was in the evening; null until the first check.
   let lastEvening: boolean | null = null
+  // F-043: when that check happened (epoch ms), if the caller said.
+  let lastAt: number | undefined
 
   return createStore<SettingsState>()((set, get) => {
   /** Changes one setting at once, then saves it; the newest change wins; a failed save keeps the value. */
@@ -139,11 +149,17 @@ export function createSettingsStore(deps: SettingsStoreDeps): SettingsStore {
     themeOverride: null,
     minutesOfDay: 12 * 60,
 
-    checkClock: (minutesOfDay) => {
+    checkClock: (minutesOfDay, at) => {
       const state = get()
       const evening = isEvening(state.settings, minutesOfDay)
-      const flipped = lastEvening !== null && evening !== lastEvening
+      const sleptPastEnd =
+        lastEvening === true &&
+        lastAt !== undefined &&
+        at !== undefined &&
+        at - lastAt >= msUntil(eveningOf(state.settings).to, state.minutesOfDay)
+      const flipped = (lastEvening !== null && evening !== lastEvening) || sleptPastEnd
       lastEvening = evening
+      lastAt = at
       if (minutesOfDay === state.minutesOfDay && !flipped) return
       set(flipped ? { minutesOfDay, themeOverride: null } : { minutesOfDay })
     },

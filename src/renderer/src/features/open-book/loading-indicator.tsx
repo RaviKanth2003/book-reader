@@ -7,6 +7,7 @@ export function LoadingIndicator({ fileName }: { fileName: string }): React.JSX.
     <div className="pointer-events-none absolute inset-0 flex items-center justify-center p-4">
       <div
         data-testid="loading-indicator"
+        data-ui="float"
         role="status"
         className="flex max-w-full items-center gap-3 rounded-md bg-surface-raised px-4 py-3 shadow-page"
       >

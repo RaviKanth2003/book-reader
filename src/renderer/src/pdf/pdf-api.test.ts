@@ -626,15 +626,15 @@ describe('F-014 getPageText', () => {
     const doc = await api.loadDocument(BYTES)
 
     // Normalized, and cached: the second call does not ask the engine again.
-    expect(await doc.getPageText(2)).toBe('hello world')
-    expect(await doc.getPageText(2)).toBe('hello world')
+    expect((await doc.getPageText(2)).text).toBe('hello world')
+    expect((await doc.getPageText(2)).text).toBe('hello world')
     expect(fake.textContentCalls).toEqual([2])
     // It fills the page-kind cache: no second extraction for the kind.
     expect(await doc.getPageKind(2)).toBe('text')
     expect(fake.textContentCalls).toEqual([2])
 
     // An image page: '' and the kind is scanned, with no second extraction.
-    expect(await doc.getPageText(3)).toBe('')
+    expect((await doc.getPageText(3)).text).toBe('')
     expect(await doc.getPageKind(3)).toBe('scanned')
     expect(fake.textContentCalls).toEqual([2, 3])
 
@@ -658,11 +658,11 @@ describe('F-014 getPageText', () => {
 
     // No visible character: no text, and the page-kind cache the search fills says scanned.
     for (const n of [1, 2, 3]) {
-      expect(await doc.getPageText(n), `page ${n}`).toBe('')
+      expect((await doc.getPageText(n)).text, `page ${n}`).toBe('')
       expect(await doc.getPageKind(n), `page ${n}`).toBe('scanned')
     }
     // Control: a page with real text is unaffected.
-    expect(await doc.getPageText(4)).toBe('hi')
+    expect((await doc.getPageText(4)).text).toBe('hi')
     expect(await doc.getPageKind(4)).toBe('text')
     expect(fake.textContentCalls).toEqual([1, 2, 3, 4])
   })
@@ -683,7 +683,7 @@ describe('F-014 getPageText', () => {
     expect(fake.textContentCalls).toEqual([2, 2])
     expect(warn).toHaveBeenCalledTimes(2)
     // Another page is not affected.
-    expect(await doc.getPageText(1)).toBe('text')
+    expect((await doc.getPageText(1)).text).toBe('text')
   })
 
   it('F014_AC4_getPageTextKeepsRenderWindowPagesLoaded', async () => {
@@ -692,16 +692,16 @@ describe('F-014 getPageText', () => {
     // Page 2 is held by a kind request (as a page in the render window is): it stays loaded and
     // its cached text content is used, not read again.
     expect(await doc.getPageKind(2)).toBe('text')
-    expect(await doc.getPageText(2)).toBe('text')
+    expect((await doc.getPageText(2)).text).toBe('text')
     expect(fake.textContentCalls).toEqual([2])
     expect(fake.cleanupCalls).not.toContain(2)
 
     // Page 5 is in no window: it is freed again after its text was read.
-    expect(await doc.getPageText(5)).toBe('text')
+    expect((await doc.getPageText(5)).text).toBe('text')
     expect(fake.cleanupCalls).toEqual([5])
     // Its text is cached as a string: no new engine read and no new load.
     const loads = fake.getPageCalls.length
-    expect(await doc.getPageText(5)).toBe('text')
+    expect((await doc.getPageText(5)).text).toBe('text')
     expect(fake.textContentCalls).toEqual([2, 5])
     expect(fake.getPageCalls).toHaveLength(loads)
   })
@@ -709,10 +709,29 @@ describe('F-014 getPageText', () => {
   it('F014_AC4_getPageTextDroppedOnDestroy', async () => {
     const { api, fake } = setup({ numPages: 4 })
     const doc = await api.loadDocument(BYTES)
-    expect(await doc.getPageText(2)).toBe('text')
+    expect((await doc.getPageText(2)).text).toBe('text')
     await doc.destroy()
     // The cache went with the document: a destroyed document gives no text, and asks no engine.
     await expect(doc.getPageText(2)).rejects.toBeInstanceOf(Error)
+    expect(fake.textContentCalls).toEqual([2])
+  })
+
+  // Wrong implementation caught: a cache that keeps the lowercased string, so the second search loses
+  // the page's capitals (or one that extracts the page again to get them back).
+  it('F049_AC5_pageTextKeepsCaseAlsoWhenCached', async () => {
+    const items = [
+      { str: 'Hel', hasEOL: false },
+      { str: 'LO ', hasEOL: true },
+      { str: 'Wor\u00adld', hasEOL: false }
+    ]
+    const { api, fake } = setup({ numPages: 3, texts: { 2: items } })
+    const doc = await api.loadDocument(BYTES)
+    for (const call of ['first', 'cached']) {
+      const page = await doc.getPageText(2)
+      expect(page.text, call).toBe('hello world')
+      expect(page.display.join(''), call).toBe('HelLO World')
+      expect(page.display, `${call}: one entry per character of the text`).toHaveLength(page.text.length)
+    }
     expect(fake.textContentCalls).toEqual([2])
   })
 })

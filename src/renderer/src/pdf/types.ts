@@ -113,10 +113,11 @@ export interface PdfDocument {
   getOutline(): Promise<OutlineEntry[]>
   /**
    * F-014: the page's text from getTextContent(), normalized for search ('' for a page without
-   * text); cached per document as a string only; fills the page-kind cache. A failure rejects, is
+   * text), with F-049's `display` (the page's own letters, one entry per character of the text);
+   * cached per document as one string only; fills the page-kind cache. A failure rejects, is
    * logged (page number and error name only, D10) and isn't cached. RangeError outside 1…pageCount.
    */
-  getPageText(pageNumber: number): Promise<string>
+  getPageText(pageNumber: number): Promise<{ text: string; display: string[] }>
   /** Cancels unfinished renders, frees every loaded page, then frees the document. Later calls return the same promise. */
   destroy(): Promise<void>
 }

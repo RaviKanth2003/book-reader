@@ -129,11 +129,16 @@ test.describe('backup and restore', () => {
     const name = todayBackupName()
     const target = join(out, name)
 
-    // wait for the real state first: the Library has saved the title it read (titles.json on disk, with an entry),
-    // then for the files to stop changing, so no write lands during the backup
-    await expect
-      .poll(async () => Object.keys(JSON.parse(Buffer.from((await snapshotSaved(userDataDir))['titles/titles.json'] ?? 'e30=', 'base64').toString('utf8'))).length, { timeout: 15_000 })
-      .toBeGreaterThan(0)
+    // wait for the real state first: the Library reads the titles one book at a time, so wait until all three
+    // (a.pdf in the library folder, the two Recent books) are in titles.json, then for the files to stop
+    // changing, so no write lands after the backup
+    const savedTitles = async (): Promise<number> => {
+      const bytes = (await snapshotSaved(userDataDir))['titles/titles.json']
+      if (bytes === undefined) return 0
+      const file = JSON.parse(Buffer.from(bytes, 'base64').toString('utf8')) as { titles: Record<string, unknown> }
+      return Object.keys(file.titles).length
+    }
+    await expect.poll(savedTitles, { timeout: 30_000 }).toBe(3)
     await stableSnapshot(userDataDir)
     await backUpTo(launched, target)
 

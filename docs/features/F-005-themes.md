@@ -19,12 +19,14 @@ In:
   skill) and to the pages (`--page-filter`), including the window's background before the page
   paints
 - The renderer's settings store (`stores/settings-store.ts`), reused by F-006 and F-022
-- The Dark treatment of scanned pages: **learner decision 2026-11-21 (option a):** Dark inverts
-  text pages and only dims scanned pages, so scans keep natural colors instead of looking like
-  negatives
+- The Dark treatment of scanned pages: in Dark, scanned pages are inverted like text pages, so
+  their paper is black too; photos in scans look like negatives and Sepia stays the theme for
+  picture books (changed by F-052, learner decision 2026-12-25, decision 2; it replaces the
+  learner's decision of 2026-11-21, option a: Dark inverts text pages and only dims scanned pages)
 Out (goes to docs/backlog.md):
 - Following the Windows light/dark setting automatically (backlog)
-- Per-image treatment inside text pages in Dark (photos on text pages are inverted with the page)
+- Per-image treatment inside pages in Dark (photos on text pages, and since F-052 on scanned
+  pages, are inverted with the page)
 - Custom colors or brightness sliders (backlog)
 - Highlight blending per theme (F-008)
 
@@ -41,9 +43,13 @@ Out (goes to docs/backlog.md):
 - AC-3: Given Dark and `DeepWork.pdf`, when I page through 10 spreads, then on every spread each
   text page's canvas (F-024 kind `text`) has a mean luminance (WCAG relative luminance, as shown
   on screen) of at most 0.25 and each scanned page's canvas has `--page-filter-scanned` (AC-5;
-  its luminance is only recorded; learner decision 2026-11-21), the toolbar and reading area
+  its luminance is only recorded), the toolbar and reading area
   use Dark's `--surface` and `--reading-bg`; and on `one-page.pdf` the shown text's contrast
   against the shown page background is at least 4.5:1 (product spec criterion 6).
+  Changed by F-052 (2026-12-25): Dark's `--surface` and `--reading-bg` are black (`#000000`) in
+  both looks, and a scanned page is inverted too. Its luminance stays "recorded only" here, because
+  a picture page of a real book may be bright when inverted; F-052 AC-4 proves the darkness on
+  `scanned.pdf` (mean luminance at most 0.10) and F-052 AC-3 raises the text contrast to 7:1.
 - AC-4: Given a text page, when it is shown, then its canvas's computed CSS `filter` equals the
   active theme's `--page-filter` token (`none` in Light, `sepia(0.35) brightness(0.97)` in Sepia,
   the tuned value in Dark; the test reads the token, not a literal); the loading
@@ -54,6 +60,9 @@ Out (goes to docs/backlog.md):
   `--page-filter-scanned`, including on its first paint (no frame with the text-page filter).
   Changed by F-032 once it ships (Fable for the learner, 2026-11-28): above fit spread a page has
   two canvases (backdrop and detail); "its canvas's `filter`" in AC-4 and AC-5 means both.
+  Changed by F-052 (2026-12-25): in Dark the two tokens have one value, so page 3 still takes
+  `--page-filter-scanned` (the choice by kind is unchanged) and looks like a text page; in Light
+  and Sepia nothing changes.
 
 ## Data and interfaces
 - `settings.json` → `theme: 'light' | 'sepia' | 'dark'`, default `'light'`; validator: one of the
@@ -73,7 +82,10 @@ Out (goes to docs/backlog.md):
   `styles.css` must match (a unit test compares them). Amended by F-033 (Gate 2, 2026-12-08):
   the colour follows look and theme, `LOOK_BACKGROUNDS[look][theme]` (six values; it replaces
   `THEME_BACKGROUNDS`), picked by the pure function `windowBackground`; the Classic row holds
-  this feature's three values unchanged. Changed by F-043 (Gate 2, 2026-12-20):
+  this feature's Light and Sepia values unchanged; Dark is `#000000` in both looks (changed by
+  F-052, 2026-12-25). (Changed by F-058, 2026-12-25: a third row, Margin, so nine values; its Dark
+  is `#000000` too. Margin has its own token blocks in `styles.css` for the three themes; the
+  Classic and Japanese tokens are unchanged.) Changed by F-043 (Gate 2, 2026-12-20):
   `windowBackground(settings, minutesOfDay)` takes this PC's local time and returns the `--bg` of
   the shown theme (the evening theme in its hours); the toolbar's theme control shows the shown
   theme, and a pick there during the evening is not saved (F-043, The rule)
@@ -82,10 +94,12 @@ Out (goes to docs/backlog.md):
   F-024's `getPageKind` and picks the token; F-024 asks for the kind before a page's first paint,
   so the right filter is set when the canvas is first shown (no flash of the inverted filter on a
   scanned page)
-- Dark text-page filter starts at `invert(0.88) hue-rotate(180deg)` and is tuned so AC-3 passes;
-  Dark's scanned-page filter starts at `brightness(0.7) contrast(0.95)`; Light and Sepia use the
-  same value for both tokens. The final values go into `tokens.md`. Tests read the tokens'
-  computed values, never literals (spec-review-F-005 finding 2)
+- Dark's filter is `invert(1) hue-rotate(180deg) brightness(0.85)` for both tokens: white paper
+  becomes black and the brightness caps the glare of the text (changed by F-052, 2026-12-25;
+  before it the text-page filter was `invert(0.88) hue-rotate(180deg)` and the scanned-page filter
+  `brightness(0.7) contrast(0.95)`). Light and Sepia use the same value for both tokens too. The
+  final values are in `tokens.md`. Tests read the tokens' computed values, never literals
+  (spec-review-F-005 finding 2)
 - Nothing else is saved
 
 ## UI
@@ -103,8 +117,10 @@ Out (goes to docs/backlog.md):
 - Read-only `settings.json` (newer version): the theme still changes for this session (F-023)
 - A theme change while a page renders: only the CSS filter changes; nothing re-renders
 - Wide pages and single-page mode: same filter rules
-- `broken-page.pdf` page 7's error placeholder in Dark: `--danger` on Dark surface (token pair)
-- Photos and illustrations on text pages are inverted in Dark (accepted; Sepia stays for
+- `broken-page.pdf` page 7's error placeholder in Dark: a `--danger` icon and the sentence in
+  `--text` on Dark's black `--surface` (F-052 AC-7)
+- Photos and illustrations are inverted in Dark, on text pages and, since F-052, on scanned pages
+  too: a scanned photo or colour plate looks like a negative (accepted; Sepia stays for
   illustrated books)
 
 ## Test plan

@@ -1,30 +1,44 @@
 // The floating search box (F-014), top-right of the reading area, 8 px under the toolbar:
 //
 //   +------------------------------------------+
-//   | (o) Search in book      3 of 12  ^  v  X |   input, count, previous, next, close
+//   | (o) Search in book   3 of 12  =  ^  v  X |   input, count, result list, previous, next, close
 //   | 3 scanned pages haven't been read yet, … |   note line (and the states below; F-020's sentences)
 //   +------------------------------------------+
 //
 // States: running (spinner after 300 ms), no matches, scanned-only (Info icon), stopped (danger
 // icon). Enter / Shift+Enter step, Escape closes (handled on the input itself); F3 and Ctrl+F are
 // app-events'. At 640 px the box shrinks to the reading area's width minus 16 px.
-import { ChevronDown, ChevronUp, Info, LoaderCircle, Search, TriangleAlert, X } from 'lucide-react'
+// F-049: below 900 px the result list lies over the page, so the box moves to its left.
+import { ChevronDown, ChevronUp, Info, List, LoaderCircle, Search, TriangleAlert, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { useStore } from 'zustand'
 import { IconButton } from '../../components/ui/icon-button'
 import { Input } from '../../components/ui/input'
-import { countLabel, searchNote, showsCount, statusFor } from '../../lib/search-labels'
+import {
+  countLabel,
+  listButtonLabel,
+  searchNote,
+  showsCount,
+  STOPPED_SENTENCE,
+  statusFor
+} from '../../lib/search-labels'
 import { MAX_QUERY_CHARS, normalizeQuery } from '../../lib/search-text'
 import { useOpenBook } from '../../stores/open-book-store'
 import { ocrSettingOf } from '../../stores/settings-store'
 import { useSettings } from '../themes'
 import { libraryStore } from '../library'
-import { panelStore } from '../highlights-panel'
+import { panelStore, usePanel } from '../highlights-panel'
 import { isNarrowWindow } from '../../stores/panel-store'
-import { closeSearch, searchButtonRef, setSearchQuery, stepSearch, useSearch } from './index'
+import {
+  closeSearch,
+  searchButtonRef,
+  setSearchQuery,
+  stepSearch,
+  toggleResultsList,
+  useSearch
+} from './index'
 import { SEARCH_BOX_ID } from './search-button'
 
-export const STOPPED_SENTENCE = "Search stopped: couldn't read this book's text."
 /** The spinner shows only once the search has been running this long. */
 const SPINNER_AFTER_MS = 300
 
@@ -66,10 +80,14 @@ export function SearchBox(): React.JSX.Element | null {
   const libraryShown = useStore(libraryStore, (state) => state.shown)
   const inputRef = useRef<HTMLInputElement>(null)
   const spinner = useSpinner(open && running)
+  const listShown = usePanel((state) => state.sidePanel === 'search')
 
   // One side tool at a time in a narrow window (ADV-07): the search box takes the panel's place.
+  // Its own result list (F-049) stays.
   useEffect(() => {
-    if (open && isNarrowWindow()) panelStore.getState().setSidePanel('none')
+    if (open && isNarrowWindow() && panelStore.getState().sidePanel !== 'search') {
+      panelStore.getState().setSidePanel('none')
+    }
   }, [open, focusSeq])
 
   // Opening (or Ctrl+F again) gives the input the focus and selects its text.
@@ -103,10 +121,12 @@ export function SearchBox(): React.JSX.Element | null {
       id={SEARCH_BOX_ID}
       data-testid="search-box"
       role="search"
-      className="absolute top-2 right-2 z-10 flex w-[min(28rem,calc(100%-1rem))] flex-col gap-1 rounded-md border border-border bg-surface-raised p-2 shadow-page motion-safe:animate-fade-in"
+      className={`absolute top-2 right-2 z-10 flex w-[min(28rem,calc(100%-1rem))] ${
+        listShown ? 'max-[899px]:right-[calc(20rem+8px)] max-[899px]:w-[min(28rem,calc(100%-21rem))]' : ''
+      } flex-col gap-1 rounded-md border border-border bg-surface-raised p-2 shadow-page motion-safe:animate-fade-in`}
     >
-      <div className="flex items-center gap-1">
-        <div className="relative min-w-0 flex-1">
+      <div className={`flex items-center gap-1 ${listShown ? 'max-[899px]:flex-wrap max-[899px]:justify-end' : ''}`}>
+        <div className={`relative min-w-0 flex-1 ${listShown ? 'max-[899px]:min-w-32' : ''}`}>
           <Search aria-hidden="true" className="pointer-events-none absolute top-1/2 left-2 size-4 -translate-y-1/2 text-muted" />
           <Input
             ref={inputRef}
@@ -135,10 +155,14 @@ export function SearchBox(): React.JSX.Element | null {
         <span
           data-testid="search-count"
           aria-live="polite"
+          data-numbers=""
           className="mr-1 ml-1 min-w-[4.5rem] shrink-0 text-right text-sm text-muted [font-variant-numeric:tabular-nums]"
         >
           {showCount ? countLabel(current + 1, matches.length, capped) : ''}
         </span>
+        <IconButton size="sm" label={listButtonLabel(listShown, matches.length)} aria-pressed={listShown} onClick={toggleResultsList}>
+          <List aria-hidden="true" className="size-4" />
+        </IconButton>
         <IconButton
           size="sm"
           label="Previous match (Shift+F3)"

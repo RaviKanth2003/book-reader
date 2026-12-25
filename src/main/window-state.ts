@@ -86,6 +86,7 @@ export interface TrackedWindow {
   getBounds(): Rect
   isMaximized(): boolean
   isMinimized(): boolean
+  isFullScreen(): boolean
 }
 
 /** Quiet time after the last move or resize before the window is saved. */
@@ -96,12 +97,13 @@ export const SAVE_DELAY_MS = 500
  * (close also cancels a pending save). The state is the normal bounds plus `isMaximized()`, so a
  * maximized window keeps the bounds it returns to. While minimized, `isMaximized()` is false even
  * for a maximized window, so the last value seen while not minimized is saved instead.
+ * F-041: nothing is saved while the window is fullscreen (close included).
  */
 export function trackWindowState(
   win: TrackedWindow,
   save: (state: WindowState) => void,
   delayMs = SAVE_DELAY_MS
-): void {
+): { saveNow(): void } {
   let timer: ReturnType<typeof setTimeout> | null = null
   let maximized = win.isMaximized()
   let lastOuter: Rect = win.getBounds()
@@ -116,6 +118,7 @@ export function trackWindowState(
   }
   const saveNow = (): void => {
     cancel()
+    if (win.isFullScreen()) return
     remember()
     // ADV-22: at non-100% scaling getNormalBounds and getBounds round differently, so saving the
     // normal bounds of a window that is not maximized grew it a few px per start. Outer bounds
@@ -129,6 +132,7 @@ export function trackWindowState(
     save({ x, y, width, height, maximized })
   }
   const saveLater = (): void => {
+    if (win.isFullScreen()) return cancel()
     remember()
     cancel()
     timer = setTimeout(saveNow, delayMs)
@@ -138,4 +142,5 @@ export function trackWindowState(
   win.on('maximize', saveNow)
   win.on('unmaximize', saveNow)
   win.on('close', saveNow)
+  return { saveNow }
 }

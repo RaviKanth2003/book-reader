@@ -11,6 +11,7 @@ import type { Highlight, HighlightColor } from '../../../shared/ipc'
 import type { HighlightRow } from './highlight-groups'
 import type { PageGeometry } from '../pdf/types'
 import { linkBox } from './link-geometry'
+import { chapterAt, type Chapter } from './scrubber'
 
 /**
  * The top edge of the highlight's first rect as shown, in PDF units from the shown page's top.
@@ -60,6 +61,30 @@ export function sortRows(
     if (first !== undefined) byFirstPart.set(first, row)
   }
   return sortHighlights([...byFirstPart.keys()], geometries).map((first) => byFirstPart.get(first) as HighlightRow)
+}
+
+/**
+ * F-047: the row one step from the selected one, in the order given (`rows` is already sorted).
+ * With nothing selected (or an id in no row) the step starts from the shown spread: forwards at the
+ * first row on or after its first page, backwards at the last row on or before its last page.
+ */
+export function stepRow(
+  rows: readonly HighlightRow[],
+  shownPages: readonly number[],
+  selectedId: string | null,
+  dir: 1 | -1
+): { id: string } | 'end' {
+  const at = selectedId === null ? -1 : rows.findIndex((row) => row.ids.includes(selectedId))
+  let found: HighlightRow | undefined
+  if (at !== -1) found = rows[at + dir]
+  else if (dir === 1) {
+    const from = shownPages[0]
+    found = from === undefined ? undefined : rows.find((row) => row.page >= from)
+  } else {
+    const to = shownPages[shownPages.length - 1]
+    found = to === undefined ? undefined : [...rows].reverse().find((row) => row.page <= to)
+  }
+  return found === undefined ? 'end' : { id: found.id }
 }
 
 /**
@@ -122,4 +147,37 @@ export function focusAfterDelete(ids: readonly string[], deletedId: string): str
   const index = ids.indexOf(deletedId)
   if (index === -1) return ids[0] ?? 'close'
   return ids[index + 1] ?? ids[index - 1] ?? 'close'
+}
+
+/** F-048: the rows in the pressed colours, in the same order; with none pressed, every row. */
+export function filterRows<T extends { color: HighlightColor }>(
+  rows: readonly T[],
+  colours: ReadonlySet<HighlightColor>
+): T[] {
+  return colours.size === 0 ? [...rows] : rows.filter((row) => colours.has(row.color))
+}
+
+/** F-048: one item of the panel's list: a chapter header or a highlight's row. */
+export type PanelItem = { kind: 'header'; title: string; count: number } | { kind: 'row'; row: PanelRowData }
+
+/**
+ * F-048: a header before each chapter's rows (F-038's rule, by the row's first page). `rows` are in
+ * page order. Rows before the first chapter, and a book without chapters, get no header; a chapter
+ * without rows gets none either. Two chapters with one title stay two.
+ */
+export function groupRows(rows: readonly PanelRowData[], chapters: readonly Chapter[]): PanelItem[] {
+  const items: PanelItem[] = []
+  let chapter: Chapter | null = null
+  let header: Extract<PanelItem, { kind: 'header' }> | null = null
+  for (const row of rows) {
+    const next = chapterAt(chapters, row.page)
+    if (next !== null && next !== chapter) {
+      header = { kind: 'header', title: next.title, count: 0 }
+      items.push(header)
+    }
+    chapter = next
+    if (header !== null) header.count += 1
+    items.push({ kind: 'row', row })
+  }
+  return items
 }

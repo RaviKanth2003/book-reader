@@ -1,7 +1,7 @@
 ---
 id: F-046
 title: Turn a page by hand, step 2: the button and reading scans again
-release: v0.10
+release: v0.13
 status: ready
 depends_on: [F-009, F-019, F-020, F-025, F-040, F-041, F-044, F-045]
 ---

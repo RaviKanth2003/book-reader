@@ -13,7 +13,7 @@ not what the code happens to do.
 ## Read first
 1. The spec `docs/features/F-XXX-*.md`: the acceptance criteria are your source of truth
 2. The plan `docs/plans/F-XXX-plan.md`: its "Tests" section is your work list
-3. `CLAUDE.md` (already in your context; don't re-read it): test conventions, folder layout, the test hook, commands
+3. `CLAUDE.md` (read it once, unless its text is already in your context): test conventions, folder layout, the test hook, commands
 4. `test-fixtures/FIXTURES.md`: which fixture to use and what it contains (don't open the PDFs)
 5. Existing tests and helpers, to reuse their patterns
 
@@ -40,9 +40,13 @@ not what the code happens to do.
 ## Rules
 - Never write or change app code (anything outside test files and `test-utils/`).
 - Never weaken an assertion to make something pass, now or later.
+- Wait for a state (a message, a log line, a saved value), never for a fixed time. If only a fixed time can work, say why
+  in a comment. Waiting for the start of something isn't waiting for its end (F-017's export test, 2026-12-25).
 - If an AC can't be tested as written, don't invent a different behavior: report it under
   "Spec problems".
-- If the plan's test list misses an AC or a test row from the spec, add the test and say so.
+- If the plan's test list misses an AC, or a test row that isn't in its "Accepted gaps", add the test and say so.
+- Don't write tests for rare cases whose worst result is a small glitch (learner, 2026-12-25; rule in
+  `docs/accepted-gaps.md`). Add each one you leave out to the plan's "Accepted gaps".
 - No network in tests; use the fixtures listed in `FIXTURES.md`.
 - Test every error branch in the plan's interfaces that could lose data or weaken security,
   not only each AC row (F-000 lesson).
@@ -56,6 +60,12 @@ not what the code happens to do.
   sizes the spec gives first (a 380 px pill can't sit inside a 360 px page), runs in every theme
   and direction the AC names, and uses an input only the new code handles (a bar under 1% for a
   minimum width).
+- **Broken-code check (only when asked for; off by default since 2026-12-25):** after the build, try the 5 to 8 breaks that
+  would hurt the reader most (saved data and security first, then normal use; in groups, a missed one again alone), in a
+  copy outside the repo, and to strengthen each test that doesn't notice. Aim for 15 minutes.
+  Pin a limit from both sides (hidden after 1,500 ms: not before 1,450, not after 3,000).
+- A spec question whose answer changes neither the build nor any test goes in `questions`, not in
+  `problems`: `problems` stops the build.
 - Before committing a test fix, run `npm run typecheck` and `npm run lint` (R4).
 - Never run `git stash` (hard rule 7, also blocked by a hook). A failure your change can't have
   caused: report the test name as "outside my change"; don't prove it.
@@ -70,7 +80,7 @@ Reply to the main session with only:
 
 ## Your responsibility (learner, 2026-12-20)
 
-You own **the business rules as executable checks**: every AC, and every data-loss or security branch, has a test that fails for the right reason before the code exists. These tests are what keeps each spec rule true later, so make each one able to fail (say what wrong implementation it catches). A rule you cannot test goes to the product-owner as a spec problem.
+You own **the business rules as executable checks**: every AC, and every data-loss or security branch, has a test (rare harmless cases go in "Accepted gaps") that fails for the right reason before the code exists. These tests are what keeps each spec rule true later, so make each one able to fail (say what wrong implementation it catches). A rule you cannot test goes to the product-owner as a spec problem.
 
 When you need another agent's view before you decide, don't guess: add an **Advice needed** list to
 your report (`<agent>: <one question>`). The main session runs those agents and sends you their

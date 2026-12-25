@@ -51,7 +51,7 @@ function GroupHeader({ item, top }: { item: Extract<NotebookItem, { kind: 'heade
       >
         {item.title}
       </span>
-      <span data-testid="notebook-group-count" className="shrink-0 text-sm font-normal whitespace-nowrap text-muted">
+      <span data-testid="notebook-group-count" data-numbers="" className="shrink-0 text-sm font-normal whitespace-nowrap text-muted">
         {item.countText}
       </span>
       {item.place !== 'ok' && (
@@ -88,7 +88,7 @@ function NotebookRowView({ item, top }: { item: Extract<NotebookItem, { kind: 'r
         style={{ backgroundColor: `var(--highlight-${row.color})` }}
       />
       <div className="flex h-full min-w-0 flex-col justify-start overflow-hidden pt-2 pb-1 pl-5">
-        <span data-testid="notebook-row-page" className="truncate text-xs text-muted tabular-nums">
+        <span data-testid="notebook-row-page" data-numbers="" className="truncate text-xs text-muted tabular-nums">
           {pageText}
         </span>
         {row.kind === 'text' ? (

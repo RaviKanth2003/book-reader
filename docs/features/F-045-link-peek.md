@@ -158,7 +158,8 @@ Out (goes to `docs/backlog.md`):
 ## Data and interfaces
 - **No IPC, no preload, no saved data, nothing in `src/main`.**
 - `lib/link-peek.ts` (pure): `canPeek(target, shownPages, pageCount)`, `peekSize(pageSize,
-  windowWidth, devicePixelRatio)` (the caps above), `peekPlacement(linkRect, size, windowSize, direction)`
+  windowWidth)` (the CSS size caps above), `peekPixels(picture, devicePixelRatio)` (the pixel cap;
+  split from `peekSize` in backlog batch-19), `peekPlacement(linkRect, size, windowSize, direction)`
   (as built, Gate 2: below the link when the full card fits, else above, else beside it at the
   reading-end side, else at the other side; only when no side holds the card is the picture
   shrunk into the larger of the rooms above and below; kept 8 px inside the window and never

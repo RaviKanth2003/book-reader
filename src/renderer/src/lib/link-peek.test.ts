@@ -2,7 +2,7 @@
 // where the card goes (AC-6).
 import { describe, expect, it } from 'vitest'
 import type { LinkTarget } from '../pdf/types'
-import { canPeek, PEEK_CARD, peekPlacement, peekSize } from './link-peek'
+import { canPeek, PEEK_CARD, peekPixels, peekPlacement, peekSize } from './link-peek'
 import type { Rect } from './meaning-placement'
 import { renderPixelSize } from './render-size'
 
@@ -43,17 +43,19 @@ describe('peekSize (F-045)', () => {
       ['dpr 3', { width: 360, height: 480 }, 1600, 3, 360, 480]
     ]
     for (const [name, size, windowWidth, dpr, width, height] of cases) {
-      const got = peekSize(size, windowWidth, dpr)
+      const got = peekSize(size, windowWidth)
       expect(Math.abs(got.cssWidth - width), `${name}: width ${got.cssWidth}`).toBeLessThanOrEqual(1)
       expect(Math.abs(got.cssHeight - height), `${name}: height ${got.cssHeight}`).toBeLessThanOrEqual(1)
       expect(got.cssWidth, name).toBeLessThanOrEqual(360.001)
       expect(got.cssHeight, name).toBeLessThanOrEqual(480.001)
       const d = Math.min(dpr, 2)
-      expect(got.maxPixels, `${name}: pixel cap`).toBe(Math.round(got.cssWidth * d) * Math.round(got.cssHeight * d))
+      const cap = peekPixels({ width: got.cssWidth, height: got.cssHeight }, dpr)
+      expect(cap, `${name}: pixel cap`).toBe(Math.round(got.cssWidth * d) * Math.round(got.cssHeight * d))
     }
     // what the engine will really draw at dpr 3 stays inside 720 x 960
-    const big = peekSize({ width: 360, height: 480 }, 1600, 3)
-    const pixels = renderPixelSize(big.cssWidth, big.cssHeight, 3, big.maxPixels)
+    const big = peekSize({ width: 360, height: 480 }, 1600)
+    const cap = peekPixels({ width: big.cssWidth, height: big.cssHeight }, 3)
+    const pixels = renderPixelSize(big.cssWidth, big.cssHeight, 3, cap)
     expect(pixels.width).toBeLessThanOrEqual(720)
     expect(pixels.height).toBeLessThanOrEqual(960)
     expect(pixels.width).toBeGreaterThan(700)

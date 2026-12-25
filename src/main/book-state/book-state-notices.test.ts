@@ -8,15 +8,15 @@ const OTHER = 'fedcba9876543210fedcba9876543210'
 describe('book state notices', () => {
   it('F012_AC4_noticeWrapperTexts', () => {
     const unchanged =
-      'Couldn\'t read the reading position for "Rahula.pdf". It was left unchanged; page changes won\'t be saved.'
+      'Couldn\'t read the reading position and bookmarks for "Rahula.pdf". They were left unchanged; changes won\'t be saved.'
     const expected: Record<StorageNoticeKind, string> = {
       recovered:
-        'Couldn\'t read the reading position for "Rahula.pdf". It was kept aside and the book opens at the first page.',
+        'Couldn\'t read the reading position and bookmarks for "Rahula.pdf". They were kept aside and the book opens at the first page.',
       unreadable: unchanged,
       'migration-failed': unchanged,
       'read-only':
-        'The reading position for "Rahula.pdf" was saved by a newer version of Book Reader. Page changes won\'t be saved.',
-      'save-failed': 'Couldn\'t save the reading position for "Rahula.pdf". Book Reader will keep trying.'
+        'The reading position and bookmarks for "Rahula.pdf" were saved by a newer version of Book Reader. Changes won\'t be saved.',
+      'save-failed': 'Couldn\'t save the reading position and bookmarks for "Rahula.pdf". Book Reader will keep trying.'
     }
     const seen: StorageNotice[] = []
     const wrapped = wrapBookStateNotices(
@@ -41,7 +41,7 @@ describe('book state notices', () => {
     )
     wrapped({ kind: 'save-failed', file: `${KEY}.json`, message: 'x' })
     expect(seen[0]?.message).toBe(
-      'Couldn\'t save the reading position for "this book". Book Reader will keep trying.'
+      'Couldn\'t save the reading position and bookmarks for "this book". Book Reader will keep trying.'
     )
     expect(seen[0]?.message).not.toContain(KEY)
   })

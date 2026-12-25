@@ -17,6 +17,10 @@ function fakeWindow() {
     normal: { x: 100, y: 80, width: 1000, height: 700 } as Rect,
     maximized: false,
     minimized: false,
+    fullscreen: false,
+    isFullScreen() {
+      return win.fullscreen
+    },
     on(event: Event, listener: () => void) {
       listeners.set(event, [...(listeners.get(event) ?? []), listener])
     },
@@ -101,6 +105,38 @@ describe('trackWindowState', () => {
     expect(save).toHaveBeenLastCalledWith({ x: 5, y: 6, width: 800, height: 600, maximized: false })
     vi.advanceTimersByTime(5000)
     expect(save).toHaveBeenCalledTimes(4)
+  })
+
+  // Catches: a fullscreen-sized window saved on move, resize, maximize, close or a pending timer.
+  it('F041_AC7_nothingSavedWhileFullscreen', () => {
+    const win = fakeWindow()
+    const save = vi.fn<(state: WindowState) => void>()
+    const tracker = trackWindowState(win, save)
+
+    // Saved at once on request (before entering), while still normal.
+    tracker.saveNow()
+    const normal = { x: 100, y: 80, width: 1000, height: 700, maximized: false }
+    expect(save.mock.calls).toEqual([[normal]])
+
+    // A save already waiting when the window goes fullscreen saves nothing.
+    win.fire('resize')
+    win.fullscreen = true
+    win.normal = { x: 0, y: 0, width: 1920, height: 1080 }
+    vi.advanceTimersByTime(5000)
+    for (const event of ['move', 'resize', 'maximize', 'unmaximize'] as const) win.fire(event)
+    vi.advanceTimersByTime(5000)
+    tracker.saveNow()
+    win.fire('close')
+    vi.advanceTimersByTime(5000)
+    expect(save.mock.calls).toEqual([[normal]])
+
+    // Back to normal: saved again.
+    win.fullscreen = false
+    win.normal = { x: 1, y: 2, width: 900, height: 600 }
+    win.fire('resize')
+    vi.advanceTimersByTime(500)
+    expect(save).toHaveBeenLastCalledWith({ x: 1, y: 2, width: 900, height: 600, maximized: false })
+    expect(save).toHaveBeenCalledTimes(2)
   })
 
   it('F023_AC1_closeWithNothingPendingStillSaves', () => {

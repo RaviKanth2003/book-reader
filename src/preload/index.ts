@@ -78,6 +78,12 @@ function subscribe<T>(
 
 // Features add named functions here; ipcRenderer itself is never exposed.
 const api: BookReaderApi = {
+  // F-041: main checks the sender and the one boolean.
+  setFullscreen: (flag) => invokeOcr(IpcChannel.windowSetFullscreen, flag),
+  onFullscreenChanged: (callback) =>
+    subscribe<boolean>(IpcChannel.windowFullscreenChanged, IpcChannel.windowFullscreenSubscribe, (flag) =>
+      callback(flag === true)
+    ),
   onStorageNotice: (callback) =>
     subscribe<StorageNotice>(IpcChannel.storageNotice, IpcChannel.storageNoticeSubscribe, callback),
   onOpenPath: (callback) =>
@@ -126,11 +132,12 @@ const api: BookReaderApi = {
     ipcRenderer.invoke(IpcChannel.bookStateSetDirection, bookKey, direction),
   setBookPageOffset: (bookKey, offset) =>
     ipcRenderer.invoke(IpcChannel.bookStateSetPageOffset, bookKey, offset),
+  setBookmarks: (bookKey, pages, on) => ipcRenderer.invoke(IpcChannel.bookStateSetBookmarks, bookKey, pages, on),
   removeRecent: (path) => ipcRenderer.invoke(IpcChannel.recentRemove, path),
   relocateDialog: (oldPath) => ipcRenderer.invoke(IpcChannel.bookRelocateDialog, oldPath),
   relocateBook: (oldPath, identity) => ipcRenderer.invoke(IpcChannel.bookRelocate, oldPath, identity),
   // F-025, F-028: main checks the URL and shows the link question; the page never answers it.
-  openExternal: (url) => ipcRenderer.invoke(IpcChannel.linkOpenExternal, url),
+  openExternal: (url, shownTheme) => ipcRenderer.invoke(IpcChannel.linkOpenExternal, url, shownTheme),
   // F-028: only the boolean reaches the page, never the IPC event.
   onLinkQuestion: (callback) => {
     const listener = (_event: IpcRendererEvent, open: unknown): void => {
@@ -172,7 +179,8 @@ const api: BookReaderApi = {
   dataRestorePick: () => ipcRenderer.invoke(IpcChannel.dataRestorePick),
   dataRestoreConfirm: () => ipcRenderer.invoke(IpcChannel.dataRestoreConfirm),
   dataRestoreCancel: () => ipcRenderer.invoke(IpcChannel.dataRestoreCancel),
-  loadNotebook: () => ipcRenderer.invoke(IpcChannel.notebookLoad)
+  loadNotebook: () => ipcRenderer.invoke(IpcChannel.notebookLoad),
+  loadBookNotes: (path) => ipcRenderer.invoke(IpcChannel.notebookBook, path)
 }
 
 contextBridge.exposeInMainWorld('bookReader', api)

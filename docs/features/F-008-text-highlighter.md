@@ -94,7 +94,8 @@ Out (goes to docs/backlog.md):
     with PDF.js `TextLayer` and the page's cached text content (shared with F-024's
     `getPageKind`); cancelled and emptied when the page leaves the shown spread. The `.textLayer`
     CSS rules are copied from pdfjs-dist 6.5.438's `web/pdf_viewer.css` into `styles.css`
-    (bundled, no network); spans stay transparent; `::selection` uses `--accent-soft`. Never logs
+    (bundled, no network); spans stay transparent; `::selection` is `--accent` at 35 %, and at 42 % in Dark so that it
+    stands out on black paper (as built; Dark changed by F-052, 2026-12-25). Never logs
     text (D10)
 - **Geometry** (pure, unit-tested, next to F-025's `lib/link-geometry.ts`), all taking a
   `PageGeometry` and the page box's `shown` size in CSS px, rects in PDF user space (the box

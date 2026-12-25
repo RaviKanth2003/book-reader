@@ -4,7 +4,11 @@
 //
 // The panel's test contract (the builder must give the elements these ids and names):
 //   [data-testid="highlights-panel"]   the docked panel (320 px wide, on the right edge)
-//   heading "Highlights (<n>)"         its title; "Highlights" while loading
+//   heading "Highlights (<n>)"         its title; "Highlights" while loading; F-048 "(<m> of <n>)" filtered
+//   [data-testid="panel-colours"]      F-048: the five "Show only <Colour> highlights" toggle buttons
+//   [data-testid="panel-keys"]         F-048: the J / K line
+//   [data-testid="panel-header"]       F-048: a chapter header (heading level 3) in the list
+//   [data-testid="panel-no-match"]     F-048: the sentence and the "Show all" button
 //   button "Close highlights"          the close button
 //   [data-testid="panel-list"]         the scrolling list of rows
 //   [data-testid="panel-row"]          one row (data-highlight-id), holds the two buttons below
@@ -35,7 +39,7 @@ export const highlightsButton = (window: Page): Locator =>
   window.getByRole('button', { name: HIGHLIGHTS_BUTTON_LABEL, exact: true })
 export const panel = (window: Page): Locator => window.getByTestId('highlights-panel')
 export const panelTitle = (window: Page): Locator =>
-  panel(window).getByRole('heading', { name: /^Highlights( \(\d+\))?$/ })
+  panel(window).getByRole('heading', { name: /^Highlights( \(\d+( of \d+)?\))?$/ })
 export const closeButton = (window: Page): Locator =>
   panel(window).getByRole('button', { name: 'Close highlights', exact: true })
 export const panelList = (window: Page): Locator => window.getByTestId('panel-list')
@@ -166,4 +170,34 @@ export function effectiveJavaItems(): { h13: SavedItem; a22: SavedItem; h30: Sav
   const h13 = { ...sampleHighlight(13, 13), text: SHORT_TEXT }
   const a22 = savedArea(22, 22)
   return { h13, a22, h30, items: [h30, a22, h13] }
+}
+
+// ---- F-048: chapter headers and the colour filter ------------------------------------------
+
+export function hookHeaders(window: Page): Promise<Array<{ title: string; count: number }>> {
+  return window.evaluate(() =>
+    (globalThis as unknown as { __bookReaderTest: { panelHeaders(): Array<{ title: string; count: number }> } }).__bookReaderTest.panelHeaders()
+  )
+}
+
+/** The mounted list in DOM order: a header's exact text, or a row's highlight id. */
+export function listItems(window: Page): Promise<string[]> {
+  return window.evaluate(`Array.from(document.querySelectorAll(
+    '[data-testid="panel-list"] [data-testid="panel-header"], [data-testid="panel-list"] [data-testid="panel-row"]'
+  )).map((el) => el.getAttribute('data-highlight-id') ?? (el.textContent || '').trim())`) as Promise<string[]>
+}
+
+export const colourRow = (window: Page): Locator => panel(window).getByTestId('panel-colours')
+export const colourButton = (window: Page, colour: string): Locator =>
+  colourRow(window).getByRole('button', { name: `Show only ${colour} highlights`, exact: true })
+export const keysLine = (window: Page): Locator => panel(window).getByTestId('panel-keys')
+export const noMatch = (window: Page): Locator => panel(window).getByTestId('panel-no-match')
+export const showAll = (window: Page): Locator => noMatch(window).getByRole('button', { name: 'Show all', exact: true })
+
+/** Clicks a colour button and waits for its new pressed state. */
+export async function pressColour(window: Page, colour: string, pressed: boolean = true): Promise<void> {
+  const button = colourButton(window, colour)
+  await expect(button, `the panel has a "Show only ${colour} highlights" button`).toHaveCount(1)
+  await button.click()
+  await expect(button).toHaveAttribute('aria-pressed', String(pressed))
 }

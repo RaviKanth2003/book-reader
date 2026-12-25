@@ -3,13 +3,14 @@
 import { ipcMain, type BrowserWindow } from 'electron'
 import { IpcChannel } from '../../shared/ipc'
 import type { BookStates } from '../book-state'
+import type { Log } from '../log'
 
 /**
- * Registers the four handlers for `win`'s page only (any other sender is refused, as in
+ * Registers the handlers for `win`'s page only (any other sender is refused, as in
  * highlights-ipc). Returns the function that removes them; index.ts runs it from the window's one
  * `closed` listener.
  */
-export function registerBookStateIpc(win: BrowserWindow, states: BookStates): () => void {
+export function registerBookStateIpc(win: BrowserWindow, states: BookStates, log: Pick<Log, 'warn'>): () => void {
   const contents = win.webContents
   const fromPage = (sender: unknown): boolean => !contents.isDestroyed() && sender === contents
   const notFromPage = (channel: string): Promise<never> =>
@@ -34,7 +35,19 @@ export function registerBookStateIpc(win: BrowserWindow, states: BookStates): ()
     }
     return states.setPageOffset(args[0], args[1])
   })
+  ipcMain.handle(IpcChannel.bookStateSetBookmarks, (event, ...args: unknown[]) => {
+    const channel = IpcChannel.bookStateSetBookmarks
+    // F-039 AC-7: every refused call writes one line; no argument is ever in it.
+    const refuse = (field: string, reason: string): Promise<never> => {
+      log.warn(`[book-state] refused ${channel}: "${field}" (${reason})`)
+      return Promise.reject(new Error(`${channel} was refused: "${field}" (${reason}).`))
+    }
+    if (!fromPage(event.sender)) return refuse('sender', 'not-the-app-window')
+    if (args.length !== 3) return refuse('arguments', 'not-exactly-3')
+    return states.setBookmarks(args[0], args[1], args[2])
+  })
   return () => {
+    ipcMain.removeHandler(IpcChannel.bookStateSetBookmarks)
     ipcMain.removeHandler(IpcChannel.bookStateSetPageOffset)
     ipcMain.removeHandler(IpcChannel.bookStateSetDirection)
     ipcMain.removeHandler(IpcChannel.bookStateLoad)

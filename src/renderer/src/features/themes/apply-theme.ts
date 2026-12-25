@@ -54,7 +54,10 @@ export function startThemeSync(
   setTimer: (callback: () => void, ms: number) => () => void = defaultTimer,
   clock: ThemeClock = defaultClock
 ): () => void {
-  const check = (): void => store.getState().checkClock(localMinutesOfDay(clock.now()))
+  const check = (): void => {
+    const now = clock.now()
+    store.getState().checkClock(localMinutesOfDay(now), now.getTime())
+  }
   check()
   let applied = shownThemeOf(store.getState())
   root.dataset.theme = applied

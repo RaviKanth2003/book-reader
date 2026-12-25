@@ -49,6 +49,8 @@ Out (goes to docs/backlog.md):
   contents." with the ListTree icon; while the outline loads for longer than 300 ms, 6 shimmer
   rows are shown; with no book open, the "Contents" button is disabled and `Ctrl+Shift+C` does
   nothing; with focus in the panel, `Escape` closes it and focus returns to the "Contents" button.
+  (changed by F-041, 2026-12-25: while a book is shown in fullscreen the focus goes to the page
+  instead, so the toolbar can step back; a normal window is unchanged.)
 - AC-4: Given `outline.pdf`, "Broken entry" (its destination doesn't exist) is shown dimmed and
   disabled with the tooltip "This entry doesn't point to a page", and clicking it changes nothing;
   clicking "Website" shows F-025's "Open in your browser?" box with `https://example.com/` and
@@ -74,7 +76,7 @@ Out (goes to docs/backlog.md):
   = the last entry in document order whose page is ≤ `currentPage` (entries without a page are
   skipped; `null` before the first)
 - **Side-panel switch** (`stores/panel-store.ts`, changed from F-010's `open: boolean`):
-  `sidePanel: 'none' | 'highlights' | 'contents'`; F-010's button and `Ctrl+Shift+H` set
+  `sidePanel: 'none' | 'highlights' | 'contents'` (changed by F-039, 2026-12-25: `'bookmarks'` is a fourth value, set by F-039's button and `Ctrl+Shift+B`; changed by F-049, 2026-12-25: `'search'` is a fifth, set by the search box's list button); F-010's button and `Ctrl+Shift+H` set
   `'highlights'`, this feature's set `'contents'`; `'none'` when no book is open. Not modal: page
   keys, the wheel, zoom and `Ctrl+G` keep working beside it (as F-010)
 - **Loading:** the outline is requested the first time the panel opens for a book; another book

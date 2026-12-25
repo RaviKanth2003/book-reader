@@ -19,7 +19,7 @@ write code.
    is your checklist. Always read it fresh; it may have changed.
 3. `docs/product-spec.md`: principles, success criteria, §8.1 storage and identity rules
 4. `ROADMAP.md`: all decisions (D1, D2, …) and where the feature sits in its release
-5. `CLAUDE.md` (already in your context; don't re-read it): hard rules, architecture, conventions
+5. `CLAUDE.md` (read it once, unless its text is already in your context): hard rules, architecture, conventions
 6. `test-fixtures/FIXTURES.md`: which fixtures exist and which are still to be generated.
    Don't open the PDFs.
 7. The specs this one depends on (`depends_on`) and the other specs in the same release, to

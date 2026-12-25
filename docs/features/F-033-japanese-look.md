@@ -23,6 +23,11 @@ nook").
 In:
 - A new `look` field of `settings.json`: `'classic'` (default) or `'japanese'`; a "Look" choice in
   the Settings dialog (F-022's dialog, a radio group like Theme)
+  (changed by F-058, 2026-12-25: a third value, `'margin'`, shown as `Margin (preview)`; no
+  `schemaVersion` bump; `LOOKS` has three entries and `LOOK_BACKGROUNDS` nine values. Classic stays
+  the default, and a `look` that is none of the three shows Classic. This spec's Japanese rules,
+  its AC-4 token set and the Nunito font for Classic and Japanese are unchanged; Margin's tokens and
+  fonts are F-058's)
 - `data-look` on `<html>` of the main window and of the link question's view (F-028), next to
   `data-theme`
 - The three palettes, applied per reading theme when the look is Japanese: Light is **Washi &
@@ -170,10 +175,10 @@ Out (all of it comes in F-034, `docs/features/F-034-japanese-look-details.md`):
 ### Palette table (new values for existing tokens, from the proposal)
 | Token | Light: Washi & Sumi | Dark: Aizome Night | Sepia: Sakura Dusk |
 |---|---|---|---|
-| `--bg` | `#F3EFE4` | `#121826` | `#F3E8E1` |
-| `--surface` | `#FAF7EF` | `#1A2233` | `#FAF1EB` |
-| `--surface-raised` | `#FFFDF8` | `#232D42` | `#FFF8F3` |
-| `--reading-bg` | `#E7E1D2` | `#0C111B` | `#E9DAD1` |
+| `--bg` | `#F3EFE4` | `#000000` | `#F3E8E1` |
+| `--surface` | `#FAF7EF` | `#000000` | `#FAF1EB` |
+| `--surface-raised` | `#FFFDF8` | `#0E1420` | `#FFF8F3` |
+| `--reading-bg` | `#E7E1D2` | `#000000` | `#E9DAD1` |
 | `--text` | `#26252A` | `#E9E6DC` | `#3B2A2E` |
 | `--text-muted` | `#5F5A50` | `#9FA9BC` | `#645052` |
 | `--border` | `#D9D2C1` | `#33405A` | `#E0CCC5` |
@@ -188,8 +193,16 @@ Out (all of it comes in F-034, `docs/features/F-034-japanese-look-details.md`):
 | `--danger` | `#B3243A` | `#FF8A93` | `#B02A3B` |
 | `--focus-ring` | `#165E83` | `#A8CDEB` | `#8E3B5C` |
 | `--scrim` | `#26252A66` | `#00000099` | `#3B2A2E66` |
-| `--page-shadow` | `0 2px 6px #26252A1A, 0 12px 28px #165E831A` | `0 2px 8px #00000066, 0 12px 32px #00000080` | `0 2px 6px #3B2A2E1A, 0 12px 28px #8E3B5C1A` |
+| `--page-shadow` | `0 2px 6px #26252A1A, 0 12px 28px #165E831A` | `0 0 0 1px var(--border)` | `0 2px 6px #3B2A2E1A, 0 12px 28px #8E3B5C1A` |
 | `--art-opacity` (new token; start value) | `0.08` | `0.15` | `0.1` |
+
+Changed by F-052 (2026-12-25, learner: "night mode should be completely dark"): five Aizome Night
+values in the table are F-052's. Before it they were `--bg` `#121826`, `--surface` `#1A2233`,
+`--surface-raised` `#232D42`, `--reading-bg` `#0C111B` and `--page-shadow`
+`0 2px 8px #00000066, 0 12px 32px #00000080`. The window's colour before first paint
+(`LOOK_BACKGROUNDS.japanese.dark`) is `#000000` with them. Aizome Night keeps its indigo in the
+accent, the text and line tints, the raised grey and the art; `--accent-contrast` stays
+`#0C111B`. Classic Dark's same five tokens are black too, with `--surface-raised` `#131019`.
 
 Two Sakura Dusk values differ from the proposal (Fable, 2026-11-29, computed for this review):
 `--coral` was `#D4577A`, which gives 2.83:1 on `--reading-bg` (needs 3; now 3.22), and

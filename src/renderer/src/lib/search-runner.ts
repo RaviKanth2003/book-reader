@@ -1,10 +1,17 @@
 // F-014: the background pass over a book's pages. Written against injected deps so it runs in Node.
-import { MAX_MATCHES, findMatches } from './search-text'
+import { MAX_MATCHES, findMatches, snippetOf, type Snippet } from './search-text'
 
+/** A page's normalized text and, per character of it, the page's own spelling (search-text). */
+export interface PageText {
+  text: string
+  display: readonly string[]
+}
 export interface SearchMatch {
   page: number
   start: number
   end: number
+  /** F-049: cut while the page's text is at hand; no page text is kept after its page. */
+  snippet: Snippet
 }
 /** F-020: a scanned page that wasn't searched: not read by OCR yet, or OCR is 'off'. */
 export type PageSkip = { skipped: 'unread' | 'off' }
@@ -20,7 +27,7 @@ export interface RunnerProgress {
 export interface RunnerDeps {
   pageCount: number
   /** The page's normalized text, or why a scanned page was skipped ('' still means 'unread', F-014). */
-  getText(page: number): Promise<string | PageSkip>
+  getText(page: number): Promise<PageText | PageSkip>
   signal: AbortSignal
   /** One macrotask between pages. */
   yieldNow(): Promise<void>
@@ -44,16 +51,19 @@ export async function runSearch(query: string, deps: RunnerDeps): Promise<Runner
     if (signal.aborted) return 'cancelled'
     let changed = false
     try {
-      const text = await deps.getText(page)
+      const read = await deps.getText(page)
       if (signal.aborted) return 'cancelled'
       failuresInARow = 0
-      if (typeof text !== 'string' || text === '') {
-        if (typeof text !== 'string' && text.skipped === 'off') offSkipped += 1
+      if ('skipped' in read || read.text === '') {
+        if ('skipped' in read && read.skipped === 'off') offSkipped += 1
         else unreadSkipped += 1
         changed = true
       } else {
+        const { text, display } = read
         const found = findMatches(text, query, MAX_MATCHES - matches.length)
-        for (const m of found) matches.push({ page, start: m.start, end: m.end })
+        for (const m of found) {
+          matches.push({ page, start: m.start, end: m.end, snippet: snippetOf(text, m.start, m.end, display) })
+        }
         if (found.length > 0) changed = true
         if (matches.length >= MAX_MATCHES) {
           capped = true

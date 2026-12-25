@@ -56,6 +56,8 @@ import {
   type Zoom
 } from '../../lib/zoom'
 import { releasePage, type PdfDocument, type Size } from '../../pdf'
+import { useControls } from '../../stores/fullscreen-store'
+import { useSettings } from '../themes'
 import { useReadingDirection } from '../../stores/reading-direction-store'
 import { renderWindowStore } from '../../stores/render-window-store'
 import { AreaTool, FloatingButtons, HighlightLayer, TextLayer } from '../highlights'
@@ -139,6 +141,10 @@ export function BookView({ doc, currentPage }: { doc: PdfDocument; currentPage: 
   const [areaRef, area] = useElementSize<HTMLDivElement>()
   const direction = useReadingDirection((state) => state.direction)
   const zoom = useZoom((state) => state.zoom)
+  // F-041: fullscreen reading gives the spread the whole window.
+  const reading = useControls((state) => state.reading)
+  // F-059: Margin has no arrow strips; its bottom bar takes the 48 px under the pages.
+  const margin = useSettings((state) => state.settings.look) === 'margin'
   const [state, setState] = useState<SizesState>(() => ({ doc, view: 0, sizes: 'pending' }))
 
   // A new document: forget the old sizes during render ("adjust state when props change"), so a
@@ -365,7 +371,9 @@ export function BookView({ doc, currentPage }: { doc: PdfDocument; currentPage: 
         ref={areaRef}
         data-testid="book-view"
         data-mode={mode}
-        className="absolute top-0 right-20 bottom-12 left-20"
+        className={
+          reading ? 'absolute inset-0' : `absolute top-0 bottom-12 ${margin ? 'right-0 left-0' : 'right-20 left-20'}`
+        }
         onScroll={onScroll}
         style={
           fitSpread

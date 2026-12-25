@@ -1,7 +1,16 @@
 import { describe, expect, it } from 'vitest'
-import { runSearch, type PageSkip, type RunnerDeps, type SearchMatch } from './search-runner'
+import { runSearch, type PageSkip, type PageText, type RunnerDeps, type SearchMatch } from './search-runner'
 
 type Progress = Parameters<RunnerDeps['onProgress']>[0]
+/** A page's text as `getText` hands it out (F-049): lowercased, and each character as the page has it. */
+const pageText = (original: string): PageText => ({ text: original.toLowerCase(), display: original.split('') })
+/** A match with the parts of its snippet (F-049), for short pages where nothing is cut. */
+const found = (page: number, start: number, end: number, before: string, match: string, after: string): SearchMatch => ({
+  page,
+  start,
+  end,
+  snippet: { before, match, after }
+})
 
 /**
  * Fake deps: `texts` gives a page's text (or an Error to reject with); every call is recorded.
@@ -19,12 +28,12 @@ function setup(pageCount: number, texts: (page: number) => string | Error, contr
       calls.push(page)
       waiting += 1
       maxWaiting = Math.max(maxWaiting, waiting)
-      return new Promise<string>((resolve, reject) => {
+      return new Promise<PageText>((resolve, reject) => {
         setTimeout(() => {
           waiting -= 1
           const value = texts(page)
           if (value instanceof Error) reject(value)
-          else resolve(value)
+          else resolve(pageText(value))
         }, 0)
       })
     },
@@ -43,7 +52,7 @@ describe('search runner (F-014)', () => {
     expect(calls).toEqual([1, 2])
     expect(last(progress).capped).toBe(true)
     expect(last(progress).matches).toHaveLength(1000)
-    expect(last(progress).matches[0]).toEqual({ page: 1, start: 0, end: 1 })
+    expect(last(progress).matches[0]).toMatchObject({ page: 1, start: 0, end: 1, snippet: { before: '', match: 'a' } })
     expect(last(progress).matches[999].page).toBe(2)
   })
 
@@ -57,7 +66,7 @@ describe('search runner (F-014)', () => {
     expect(final.capped).toBe(false)
     const expected: SearchMatch[] = []
     for (const page of [1, 3, 4]) {
-      expected.push({ page, start: 0, end: 2 }, { page, start: 3, end: 5 })
+      expected.push(found(page, 0, 2, '', 'ab', ' ab'), found(page, 3, 5, 'ab ', 'ab', ''))
     }
     expect(final.matches).toEqual(expected)
   })
@@ -109,7 +118,7 @@ describe('search runner (F-014)', () => {
     expect(calls).not.toContain(3)
     // Page 1 was reported before the abort; the aborted page 2 reports nothing.
     expect(progress).toHaveLength(1)
-    expect(progress[0].matches).toEqual([{ page: 1, start: 0, end: 1 }])
+    expect(progress[0].matches).toEqual([found(1, 0, 1, '', 'a', '')])
 
     // Aborted before the start: no request at all.
     const early = new AbortController()
@@ -122,12 +131,12 @@ describe('search runner (F-014)', () => {
 
   // F-020: a page can be skipped as "not read yet" or because OCR is "off"; `''` still means unread.
   it('F020_AC3_runnerCountsUnreadAndOff', async () => {
-    const pages: Array<string | PageSkip> = [
-      'one cat', // 1: text
+    const pages: Array<PageText | PageSkip> = [
+      pageText('One Cat'), // 1: text
       { skipped: 'unread' }, // 2
       { skipped: 'off' }, // 3
-      '', // 4: F-014's way to say a scanned page (counts as unread)
-      'cat and cat', // 5: text
+      pageText(''), // 4: F-014's way to say a scanned page (counts as unread)
+      pageText('Cat and cat'), // 5: text
       { skipped: 'unread' } // 6
     ]
     const calls: number[] = []
@@ -151,9 +160,10 @@ describe('search runner (F-014)', () => {
     expect(final.failedPages).toBe(0)
     // matches only on the text pages
     expect(final.matches).toEqual<SearchMatch[]>([
-      { page: 1, start: 4, end: 7 },
-      { page: 5, start: 0, end: 3 },
-      { page: 5, start: 8, end: 11 }
+      // F-049: the snippet is cut from the page's own letters.
+      found(1, 4, 7, 'One ', 'Cat', ''),
+      found(5, 0, 3, '', 'Cat', ' and cat'),
+      found(5, 8, 11, 'Cat and ', 'cat', '')
     ])
   })
 })

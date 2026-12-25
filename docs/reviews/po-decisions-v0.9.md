@@ -256,6 +256,53 @@ proposed; nothing else in the plan moves.
 
 **Backlog lines added:** the spec's Out items, the fast-lane fix of row 2, the two test lines of row 3, and the `F014_AC4` watch line.
 
+## F-039 Gate 2 (product acceptance, 2026-12-25)
+
+**Accept.** Merged as `3e90db1`, built in `main`. One condition is still open: the full e2e suite
+has not run on this code. **Changed 2026-12-25 (learner rule: the full e2e no longer runs once per
+merge wave; the learner says when it runs, after many features, and before it the suites must hold
+every new feature's tests):** the run is no longer "at the end of this merge wave, on the F-047
+branch"; the condition waits for the learner's next full run. A failure there that names bookmarks,
+the books file, the side panel or the scrubber marks reopens this acceptance; any other failure does
+not. F-039's tests are in the suites (`check-ac F-039`, 8 of 8).
+
+| Checked | Result |
+|---|---|
+| User story (mark a page without highlighting, see the marked pages in a list, jump back with a click) | Met: AC-1 to AC-8 each have a passing test (`check-ac F-039`, 8 of 8). AC-1 proves `B` and the ribbon in both directions, single-page mode, a scanned book and after a restart; AC-2 the list in page order with F-040's labels and the jump with F-037's Back; AC-6 that relocate and backup carry them |
+| Code review | `code-review-F-039.md`: approved in round 1, 0 blocking, 3 non-blocking (rows 1, 3 and 4 below). 7 breaks of the rules each failed the expected test; the one new IPC channel checks its sender and every argument; no path, title or label is logged (D10) |
+| Tests | Unit 1,362; the feature's and its neighbours' e2e 123/123 (11 specs). **Full e2e: not yet run**, waits for the learner's next full run, see above |
+| Older tests | Changed only by the tester (`22943d3`, `fc9d332`): the new field and the new toast wording; the review found none loosened |
+| Click-through | Not walked yet. Three F-039 lines added to `docs/click-through.md` (v0.9): bookmarks, the scrubber flag's look, and "judge in use"; not a condition of this acceptance, as for earlier features |
+| Rules kept | D16 (a bookmark is a PDF page number), D1 (local only), D4 (a `changed` book's file is kept aside, never deleted), D10, F-033 AC-4 (no token added), no `schemaVersion` bump (a new field with a default) |
+
+| # | Question | Decision | Reason |
+|---|---|---|---|
+| 1 | The scrubber flag is a plain 8 × 8 px `--accent` square, drawn over the pill's lower padding near the middle of the bar (review finding 3; plan, Spec problems 2) | **Accepted as built**; written into the spec (Decision 13) and F-038. **Fast-lane follow-up:** a notched flag shape in the same 8 × 8 box, with a test that no flag covers the indicator's text. Its look is a click-through line | It meets AC-8 (size, place, colour, 3:1 on `--bg`) and already differs from the other marks in shape, colour and place (chapter: a thin muted line; highlight: a 4 px dot on the track), so colour is not the only cue. Hiding it under the pill would lose the bookmarks in the middle of every book, which is worse than a square on the padding. The spec's word is "flag", so the notch makes the spec true rather than adding anything; the app was not run for this acceptance (a build pipeline was running), so the look is judged in the click-through, not here |
+| 2 | In a window under 900 px, choosing a bookmark row closes the panel; the spec was silent | **Accepted as built**; written into the spec (UI "Narrow window", Decision 14). **Fast-lane test** (none pins it today) | The learner already decided this for side panels (ADV-07, accepted 2026-11-26: "below ~900 px the side panel lies over the page and closes after a chapter is chosen"). A bookmark row is the same act as a Contents row: under 900 px the panel covers the page the reader just asked for. Removing a row keeps the panel open |
+| 3 | `bookmarks` is optional in `BookStateLoadResult` though the spec has it required, only so two older test files compile (review finding 1) | **The spec stands; fast-lane fix as the review proposes:** the tester adds `bookmarks: []` in `book-opener.test.ts` and `start-reopen.test.ts`, then the builder makes the field required and drops the `?? []` fallback and its comment | A rule bent by accident is fixed, not documented away. Nothing is wrong for the reader today (main always sends the field), so it does not hold acceptance; required, the compiler notices if main ever leaves it out |
+| 4 | The spec's Gate 2 document updates were still to do (review finding 2) | **Done today**, table below | My job |
+| 5 | Plan, Spec problems 3: a valid `setBookmarks` call from page script while the link question is open does save, though the spec's Gate 2 list said "change nothing" | **Accepted as built**; the Gate 2 line reworded (Decision 15) | AC-7 lists everything main refuses and has no such check, and `book-state:set-direction` behaves the same. What the reader can do is covered: AC-4 makes `B` and `Ctrl+Shift+B` do nothing while the question is open. F-028's promise holds: the question stays open with the same address and nothing is opened |
+| 6 | Plan, Spec problems 1: `setBookStateLoadDelay` delays only the store's adoption of the load, not the IPC | **Accepted as built**; noted under Test hooks | Delaying the IPC would delay the whole book, so the state could never be seen. Outside tests the loading state lasts 0 ms; the open flow is unchanged |
+| 7 | Review note on AC-4: `Ctrl+Shift+B` over the library is covered by a unit test only | Backlog, fast lane, tests only (with row 2's test) | The product behaves as specified |
+
+**Older specs brought up to date (job 6).** No rule changed by accident except row 3, which is a
+backlog fix. Each note says "changed by F-039, 2026-12-25".
+
+| Spec | What now reads true |
+|---|---|
+| F-039 | `done (review)`; Gate 2 decisions 13 to 16; the flag as built; the narrow-window rule; the Gate 2 list marked done |
+| `docs/releases/v0.2.md` | "Input map additions": the `B` and `Ctrl+Shift+B` rows |
+| `docs/releases/v0.3.md` | `books\<key>.json` table: the `bookmarks` row; a `changed` book's bookmarks aren't used; "Later fields without a bump"; "Side panels": `'bookmarks'` |
+| F-004 Navigation | Input map: the two rows, with what differs right to left; Out: bookmarks are F-039 |
+| F-012 Reading progress | AC-4 and the notice table: the four toasts as F-039 worded them ("reading position and bookmarks") |
+| F-010 Highlights panel, F-013 Contents | `sidePanel` has a fourth value, `'bookmarks'` |
+| F-038 Page scrubber | The bar draws the `bookmark` marks; the flag as built |
+| F-028, F-030, F-031, F-037, F-040, F-049 | Checked, nothing to change: F-028 AC-3 says "every preload function"; F-030 and F-031 move and copy the whole `books\` file; F-037 names the `'bookmark'` source as built; F-049 already lists `'bookmarks'` |
+| F-047 | Not touched: its own Gate 2 list re-points F-039's Out line "Next/previous bookmark keys" |
+
+**Backlog lines added:** the fast-lane fix of row 3, the flag shape and its test (row 1), the two
+tests of rows 2 and 7, and the spec's Out items. The 2026-11-20 "Bookmarks" line is marked done.
+
 ## Questions left for the learner
 
 None.

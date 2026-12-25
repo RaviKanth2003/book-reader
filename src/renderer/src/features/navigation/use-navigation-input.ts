@@ -23,7 +23,7 @@ export interface NavigationInputOptions {
 }
 
 /** What has focus, for the Input map's focus rules. */
-function focusKindOf(target: EventTarget | null): FocusKind {
+export function focusKindOf(target: EventTarget | null): FocusKind {
   if (!(target instanceof HTMLElement)) return 'other'
   if (target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement) return 'text'
   if (target.isContentEditable) return 'text'

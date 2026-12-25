@@ -11,5 +11,5 @@ export function Input({ type = 'text', className, ...props }: InputProps): React
     'placeholder:text-muted',
     className
   ]
-  return <input type={type} className={classes.filter(Boolean).join(' ')} {...props} />
+  return <input type={type} data-ui="field" className={classes.filter(Boolean).join(' ')} {...props} />
 }

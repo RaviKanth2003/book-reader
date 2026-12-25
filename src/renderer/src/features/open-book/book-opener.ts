@@ -37,6 +37,8 @@ export interface BookOpenerDeps {
   loadBookState?(book: BookIdentity): Promise<BookStateLoadResult>
   books: OpenBookStore
   notices: NoticesStore
+  /** F-039: the opened book's saved bookmarks (null: none could be loaded). */
+  showBookmarks?(loaded: BookStateLoadResult | null): void
   /** Calls `callback` after `ms`; returns a function that cancels it. The app uses setTimeout. */
   setTimer(callback: () => void, ms: number): () => void
   /** F-022: sets the reading direction for the book about to open: the saved choice, else its own hint, else the settings default (F-021). */
@@ -205,6 +207,7 @@ export function createBookOpener(deps: BookOpenerDeps): BookOpener {
     books
       .getState()
       .setOpen({ path: result.path, fileName: result.fileName, ...identity }, doc, start.page, bookState?.bookKey ?? null, metaTitle, bookState?.pageOffset ?? 0)
+    deps.showBookmarks?.(bookState)
     // F-027: after setOpen, so main already knows the book (book-state:load put it in Recent). Never awaited.
     void deps.saveBookTitle?.(result.path, metaTitle)?.catch((error: unknown) => {
       deps.warn(`[open] couldn't save the title: ${errorName(error)}`)

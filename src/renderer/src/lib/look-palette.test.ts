@@ -33,10 +33,10 @@ const TABLE: Record<ThemeName, Record<string, string>> = {
     '--art-opacity': '0.08'
   },
   dark: {
-    '--bg': '#121826',
-    '--surface': '#1a2233',
-    '--surface-raised': '#232d42',
-    '--reading-bg': '#0c111b',
+    '--bg': '#000000',
+    '--surface': '#000000',
+    '--surface-raised': '#0e1420',
+    '--reading-bg': '#000000',
     '--text': '#e9e6dc',
     '--text-muted': '#9fa9bc',
     '--border': '#33405a',
@@ -51,7 +51,7 @@ const TABLE: Record<ThemeName, Record<string, string>> = {
     '--danger': '#ff8a93',
     '--focus-ring': '#a8cdeb',
     '--scrim': '#00000099',
-    '--page-shadow': '0 2px 8px #00000066, 0 12px 32px #00000080',
+    '--page-shadow': '0 0 0 1px var(--border)',
     '--art-opacity': '0.15'
   },
   sepia: {
@@ -95,11 +95,11 @@ const CLASSIC: Record<ThemeName, Record<string, string>> = {
     '--focus-ring': '#7a4fe0', '--scrim': '#3e2f1c66', '--page-shadow': '0 2px 6px #3e2f1a1a, 0 12px 28px #7a4fe014'
   },
   dark: {
-    '--bg': '#17141f', '--surface': '#211d2c', '--surface-raised': '#2b2639', '--reading-bg': '#120f18',
+    '--bg': '#000000', '--surface': '#000000', '--surface-raised': '#131019', '--reading-bg': '#000000',
     '--text': '#ede9f7', '--text-muted': '#a9a1c2', '--border': '#3a3450', '--accent': '#9b87ff',
     '--accent-hover': '#b1a1ff', '--accent-contrast': '#17141f', '--accent-soft': '#2f2852', '--coral': '#ff9478',
     '--success': '#5fd3a0', '--warning': '#f2b84b', '--warning-text': '#f2b84b', '--danger': '#ff7a88',
-    '--focus-ring': '#b1a1ff', '--scrim': '#00000099', '--page-shadow': '0 2px 8px #00000066, 0 12px 32px #00000080'
+    '--focus-ring': '#b1a1ff', '--scrim': '#00000099', '--page-shadow': '0 0 0 1px var(--border)'
   }
 }
 
@@ -205,6 +205,43 @@ describe('Japanese token blocks (F-033)', () => {
 
       // The exact token set: nothing more, nothing less.
       expect([...block.keys()].sort(), `${theme} token set`).toEqual(Object.keys(TABLE[theme]).sort())
+    }
+  })
+})
+
+describe('black Dark (F-052)', () => {
+  // Catches (broken-code check): a brightness cap other than the learner's "about 85%" (0.8 or 0.87
+  // still passes the pixel limits), and a scanned-page filter that drifts from the text one.
+  it('F052_AC3_darkPageFilterValue', () => {
+    const block = classicBlock('dark')
+    for (const name of ['--page-filter', '--page-filter-scanned']) {
+      expect(token(block, name), name).toBe('invert(1) hue-rotate(180deg) brightness(0.85)')
+    }
+  })
+
+  // Catches (broken-code check): a fill that is not the one decided after the measuring spike, e.g.
+  // the weaker #ff94786b (still above every ratio) or the stronger #ff947873 (under the 4.7 margin).
+  it('F052_AC6_darkSearchAndHighlightValues', () => {
+    const block = classicBlock('dark')
+    expect(token(block, '--search-hit')).toBe('#ff947863')
+    expect(token(block, '--search-hit-current')).toBe('#ff94786f')
+    expect(token(block, '--highlight-opacity')).toBe('0.35')
+  })
+
+  // Catches: the tinted grey kept for floating things (or plain black, so they don't stand out),
+  // a border too faint on black, pure white text (glare) or dim text, and a lost focus ring.
+  it('F052_AC5_darkTokenContrast', () => {
+    for (const [look, block] of [['classic', classicBlock('dark')], ['japanese', japaneseBlock('dark')]] as const) {
+      const onBlack = (name: string): number => contrastRatio(token(block, name), '#000000')
+      expect(token(block, '--surface-raised'), `${look}: --surface-raised is not black`).not.toBe('#000000')
+      // Relative luminance at most 0.01 is a contrast of at most 1.2 against black.
+      expect(onBlack('--surface-raised'), `${look}: --surface-raised luminance`).toBeLessThanOrEqual(1.2)
+      expect(onBlack('--border'), `${look}: --border`).toBeGreaterThanOrEqual(1.5)
+      expect(onBlack('--text'), `${look}: --text`).toBeGreaterThanOrEqual(12)
+      expect(onBlack('--text'), `${look}: --text glare cap`).toBeLessThanOrEqual(18)
+      expect(token(block, '--text'), `${look}: --text is off-white`).not.toBe('#ffffff')
+      expect(onBlack('--text-muted'), `${look}: --text-muted`).toBeGreaterThanOrEqual(7)
+      expect(onBlack('--focus-ring'), `${look}: --focus-ring`).toBeGreaterThanOrEqual(3)
     }
   })
 })

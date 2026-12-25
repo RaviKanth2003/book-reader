@@ -18,6 +18,8 @@ const pattern = (tags: string[]): RegExp | undefined => (tags.length === 0 ? und
 // in the `serial` project, one at a time; at most one `parallel` test runs next to them.
 // `BOOK_READER_E2E_WORKERS=1` runs everything one by one, as before.
 export default defineConfig({
+  // One run at a time on this PC, and never without a fresh build (scripts/e2e-guard.mjs).
+  globalSetup: './scripts/e2e-guard.mjs',
   testDir: './e2e',
   testMatch: '**/*.spec.ts',
   timeout: 30_000,

@@ -8,12 +8,19 @@
 //                         readOcrPage(page)  ─► none ─► skipped 'unread'
 //                                            └► words ─► ocrSearchItems ─► normalizeText ─► searched
 // readOcrPage reads memory or the cache only: it never fills F-019's memory or starts the worker.
+//
+// F-049: `listOpen` (search store) is what the reader chose, the panel store's 'search' is what
+// shows. startSearch keeps the two in step with the box:
+//   box opens and listOpen ──► panel 'search'        box closes ──► 'search' panel closes
 import { createRef } from 'react'
 import { useStore } from 'zustand'
+import type { StoreApi } from 'zustand/vanilla'
+import { rowLabel } from '../../lib/highlight-order'
 import { ocrSearchItems } from '../../lib/ocr-layout'
-import { runSearch, type PageSkip } from '../../lib/search-runner'
+import { runSearch, type PageSkip, type PageText } from '../../lib/search-runner'
 import { normalizeQuery, normalizeText } from '../../lib/search-text'
 import { openBookStore } from '../../stores/open-book-store'
+import type { PanelState } from '../../stores/panel-store'
 import { createSearchStore, type SearchActions, type SearchState } from '../../stores/search-store'
 import { ocrSettingOf } from '../../stores/settings-store'
 import { jumpToPage } from '../navigation/jump-app'
@@ -64,14 +71,14 @@ export function setSearchQuery(query: string): void {
     void runSearch(needle, {
       pageCount: doc.pageCount,
       signal: own.signal,
-      getText: async (page): Promise<string | PageSkip> => {
+      getText: async (page): Promise<PageText | PageSkip> => {
         requests += 1
-        const text = await doc.getPageText(page)
-        if (text !== '') return text
+        const read = await doc.getPageText(page)
+        if (read.text !== '') return read
         if (ocrSettingOf(settingsStore.getState().settings) === 'off') return { skipped: 'off' }
         const ocr = await readOcrPage(page)
         if (ocr === null) return { skipped: 'unread' }
-        return normalizeText(ocrSearchItems(ocr)).text
+        return normalizeText(ocrSearchItems(ocr))
       },
       yieldNow: () => new Promise<void>((resolve) => window.setTimeout(resolve, 0)),
       onProgress: (update) => searchStore.getState().applyProgress(update, startPage)
@@ -104,6 +111,51 @@ export function stepSearch(dir: 1 | -1): void {
   searchStore.getState().step(dir)
 }
 
+// ---- F-049: the result list ------------------------------------------------------------
+
+/** The app's panel store, handed in by startSearch (highlights-panel imports this module). */
+let panels: StoreApi<PanelState> | null = null
+
+/** The box's list button: shows the list, or hides it and remembers that. */
+export function toggleResultsList(): void {
+  if (panels === null) return
+  const open = panels.getState().sidePanel === 'search'
+  searchStore.getState().setListOpen(!open)
+  panels.getState().setSidePanel(open ? 'none' : 'search')
+}
+
+/** The panel's own close button. */
+export function closeResultsList(): void {
+  searchStore.getState().setListOpen(false)
+  panels?.getState().setSidePanel('none')
+}
+
+/** The labels the open panel shows, for the test hook's rows. */
+let listLabels: readonly string[] | null = null
+
+export function publishListLabels(labels: readonly string[] | null): void {
+  listLabels = labels
+}
+
+/** Test hook: one entry per match while the panel is open, [] while it is closed. */
+export function searchRowsSnapshot(): Array<{
+  page: number
+  pageText: string
+  before: string
+  match: string
+  after: string
+  current: boolean
+}> {
+  if (panels?.getState().sidePanel !== 'search') return []
+  const { matches, current } = searchStore.getState()
+  return matches.map(({ page, snippet }, index) => ({
+    page,
+    pageText: rowLabel(page, listLabels),
+    ...snippet,
+    current: index === current
+  }))
+}
+
 /** The pages of the shown spread, read from the page boxes the book view draws. */
 function shownPages(): number[] {
   return Array.from(document.querySelectorAll<HTMLElement>('[data-testid="spread-page"]')).map((el) =>
@@ -114,8 +166,20 @@ function shownPages(): number[] {
 /**
  * Called once from main.tsx: another book (or none) resets the search, and every move the reader
  * asked for shows the current match's page (a match on the shown spread changes nothing).
+ * F-049: the result list opens and closes with the box.
  */
-export function startSearch(): void {
+export function startSearch(panel: StoreApi<PanelState>): void {
+  panels = panel
+  let wasOpen = searchStore.getState().open
+  searchStore.subscribe((state) => {
+    if (state.open === wasOpen) return
+    wasOpen = state.open
+    if (state.open) {
+      if (state.listOpen) panel.getState().setSidePanel('search')
+    } else if (panel.getState().sidePanel === 'search') {
+      panel.getState().setSidePanel('none')
+    }
+  })
   let document: unknown = openBookStore.getState().document
   openBookStore.subscribe((state) => {
     if (state.document === document) return

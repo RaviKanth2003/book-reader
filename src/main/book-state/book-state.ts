@@ -13,12 +13,14 @@ import type {
   BookDirection,
   BookDirectionResult,
   BookIdentity,
+  BookmarksResult,
   BookPageOffsetResult,
   BookStateLoadResult,
   LastBook,
   RecentBook
 } from '../../shared/ipc'
 import type { BookAccess } from '../book-access'
+import { addBookmarks, removeBookmarks, visibleBookmarks } from './bookmark-rules'
 import { bookKey, normalizeBookPath, type Realpath } from '../highlights/book-key'
 import { checkBookIdentity, compareIdentity } from '../highlights/highlight-rules'
 import type { Log } from '../log'
@@ -36,6 +38,8 @@ export interface BookStateFile {
   direction: BookDirection | null
   /** F-040: 0..999, 0 = the PDF's own numbers. */
   pageOffset: number
+  /** F-039: kept as stored; bookmark-rules picks the items that count. */
+  bookmarks: unknown[]
 }
 
 export interface BookStateDeps {
@@ -50,9 +54,16 @@ export interface BookStateDeps {
   onLoaded?(key: string, book: BookIdentity): void
   now?: () => Date
   realpath?: Realpath
+  /** F-060: the keys that have a books file. Left out: `positions` peeks every key it is given. */
+  storedKeys?(): Promise<readonly string[]>
 }
 
 export interface BookStates {
+  /**
+   * F-060: the saved positions of these book keys, for the library scan: the loaded entry, else a
+   * read-only peek. Books without one are absent. Never loads, writes, renames or notifies.
+   */
+  positions(keys: readonly string[]): Promise<Map<string, { page: number; pageCount: number }>>
   /**
    * Checks the identity and that the path was chosen, else rejects (one log line). Loads the
    * book file on first use and compares the identity (a null stored `book` is ok); the page is
@@ -77,6 +88,12 @@ export interface BookStates {
    * is a whole number from 0 to 999 below the book's page count. Same save path as setDirection.
    */
   setPageOffset(bookKey: unknown, offset: unknown): Promise<BookPageOffsetResult>
+  /**
+   * F-039. Rejects (one log line) unless `bookKey` names a book loaded in this session, `pages` is
+   * 1 or 2 distinct pages of it and `on` is a boolean. A change is saved as setDirection saves; no
+   * change or a read-only file writes nothing.
+   */
+  setBookmarks(bookKey: unknown, pages: unknown, on: unknown): Promise<BookmarksResult>
   /** The Recent entries in order, with page and page count from each book file. */
   recent(): Promise<RecentBook[]>
   /**
@@ -137,6 +154,10 @@ const FIELDS: FieldSpecs<BookStateFile> = {
     default: 0,
     isValid: (value: unknown): value is number =>
       Number.isSafeInteger(value) && (value as number) >= 0 && (value as number) <= 999
+  },
+  bookmarks: {
+    default: [],
+    isValid: (value: unknown): value is unknown[] => Array.isArray(value)
   }
 }
 
@@ -250,6 +271,7 @@ export function createBookStates(deps: BookStateDeps): BookStates {
         status: entry.status,
         page, direction: entry.status === 'ok' ? data.direction : null,
         pageOffset: entry.status === 'ok' ? data.pageOffset : 0,
+        bookmarks: entry.status === 'ok' ? visibleBookmarks(data.bookmarks, opened.pageCount) : [],
         readOnly
       }
     })
@@ -346,6 +368,48 @@ export function createBookStates(deps: BookStateDeps): BookStates {
     })
   }
 
+  function setBookmarks(bookKey: unknown, pages: unknown, on: unknown): Promise<BookmarksResult> {
+    const channel = 'book-state:set-bookmarks'
+    if (typeof bookKey !== 'string') return Promise.reject(refusal(channel, 'bookKey', 'not-a-string'))
+    if (!BOOK_KEY.test(bookKey)) return Promise.reject(refusal(channel, 'bookKey', 'not-a-book-key'))
+    const opened = entries.get(bookKey)?.opened ?? null
+    if (opened === null) return Promise.reject(refusal(channel, 'bookKey', 'not-loaded'))
+    if (!Array.isArray(pages) || pages.length < 1 || pages.length > 2) {
+      return Promise.reject(refusal(channel, 'pages', 'not-1-or-2-pages'))
+    }
+    const wanted: unknown[] = Array.from(pages)
+    const inBook = (page: unknown): page is number =>
+      Number.isSafeInteger(page) && (page as number) >= 1 && (page as number) <= opened.pageCount
+    if (!wanted.every(inBook) || new Set(wanted).size !== wanted.length) {
+      return Promise.reject(refusal(channel, 'pages', 'not-distinct-pages-of-the-book'))
+    }
+    if (typeof on !== 'boolean') return Promise.reject(refusal(channel, 'on', 'not-a-boolean'))
+    return enqueue(bookKey, async () => {
+      const entry = entries.get(bookKey)
+      const current = entry?.opened ?? null
+      if (entry === undefined || current === null) throw refusal(channel, 'bookKey', 'not-loaded')
+      // A changed book's stored bookmarks are another file's: not used, and not carried over.
+      const items = entry.status === 'changed' ? [] : entry.file.get().data.bookmarks
+      const { readOnly } = entry.file.get()
+      const result = (stored: readonly unknown[]): BookmarksResult => ({
+        bookmarks: visibleBookmarks(stored, current.pageCount),
+        readOnly
+      })
+      if (readOnly) return result(items)
+      const change = on
+        ? addBookmarks(items, wanted, current.pageCount, now().toISOString())
+        : removeBookmarks(items, wanted)
+      const count = 'added' in change ? change.added : change.removed
+      if (count === 0) return result(items)
+      if (!(await startFreshIfChanged(bookKey, entry))) {
+        throw new Error(`${channel}: the old file couldn't be kept aside, nothing was saved.`)
+      }
+      await entry.file.patch({ book: current, bookmarks: change.items })
+      log.info(`[book-state] ${short(bookKey)}: bookmarks ${on ? 'added' : 'removed'} (${count} pages)`)
+      return result(change.items)
+    })
+  }
+
   function offsetOf(key: string): Promise<number | null> {
     return enqueue(key, () => {
       const entry = entries.get(key)
@@ -354,25 +418,45 @@ export function createBookStates(deps: BookStateDeps): BookStates {
     })
   }
 
+  /** A book's saved page and page count (0 when unknown); only reads. Call inside the book queue. */
+  async function positionOf(key: string): Promise<{ page: number; pageCount: number }> {
+    const entry = entries.get(key)
+    if (entry === undefined) {
+      // Only drawing the library (gap-report-v0.3 finding 6): a read-only peek, so a damaged file
+      // is neither kept aside nor toasted now; the book's real load does both when it opens
+      // (F-012 AC-4), in this session or a later one. Unusable: page 1, no page count.
+      const stored = await storage.peek(key, CURRENT_VERSION)
+      const data = mergeStored<BookStateFile>(stored ?? {}, FIELDS).data
+      const pageCount = data.book?.pageCount ?? 0
+      return { page: usablePage(data.page, pageCount), pageCount }
+    }
+    const { data } = entry.file.get()
+    const changed = entry.status === 'changed'
+    const pageCount = changed ? (entry.opened?.pageCount ?? 0) : (data.book?.pageCount ?? 0)
+    return { page: changed ? 1 : usablePage(data.page, pageCount), pageCount }
+  }
+
+  /** F-060: the positions of those books that have one, 32 at a time. */
+  async function positions(keys: readonly string[]): Promise<Map<string, { page: number; pageCount: number }>> {
+    let stored: Set<string> | null = null
+    if (deps.storedKeys !== undefined) stored = new Set(await deps.storedKeys().catch(() => []))
+    const wanted = keys.filter((key) => stored === null || stored.has(key) || entries.has(key))
+    const found = new Map<string, { page: number; pageCount: number }>()
+    for (let start = 0; start < wanted.length; start += 32) {
+      await Promise.all(
+        wanted.slice(start, start + 32).map(async (key) => {
+          const position = await enqueue(key, () => positionOf(key))
+          if (position.pageCount > 0) found.set(key, position)
+        })
+      )
+    }
+    return found
+  }
+
   function recentOne(path: string): Promise<RecentBook> {
     const key = keyOf(path)
     bookNames.set(key, win32.basename(path))
-    const stored = enqueue(key, async () => {
-      const entry = entries.get(key)
-      if (entry === undefined) {
-        // Only drawing the library (gap-report-v0.3 finding 6): a read-only peek, so a damaged file
-        // is neither kept aside nor toasted now; the book's real load does both when it opens
-        // (F-012 AC-4), in this session or a later one. Unusable: page 1, no page count.
-        const stored = await storage.peek(key, CURRENT_VERSION)
-        const data = mergeStored<BookStateFile>(stored ?? {}, FIELDS).data
-        const pageCount = data.book?.pageCount ?? 0
-        return { page: usablePage(data.page, pageCount), pageCount }
-      }
-      const { data } = entry.file.get()
-      const changed = entry.status === 'changed'
-      const pageCount = changed ? (entry.opened?.pageCount ?? 0) : (data.book?.pageCount ?? 0)
-      return { page: changed ? 1 : usablePage(data.page, pageCount), pageCount }
-    })
+    const stored = enqueue(key, () => positionOf(key))
     return Promise.all([stored, deps.exists(path).catch(() => false)]).then(([position, exists]) => ({
       path,
       fileName: win32.basename(path),
@@ -447,5 +531,5 @@ export function createBookStates(deps: BookStateDeps): BookStates {
     }).catch(() => undefined)
   }
 
-  return { load, setPage, setDirection, setPageOffset, offsetOf, recent, remove, keepLastBookPage, recentPaths, flushAll, forget }
+  return { load, setPage, setDirection, setPageOffset, setBookmarks, offsetOf, recent, remove, keepLastBookPage, recentPaths, flushAll, forget, positions }
 }

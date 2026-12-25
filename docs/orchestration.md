@@ -12,6 +12,9 @@ polls of run output (148) and board writes (121). So:
 
 - **Fresh session at each natural break** (after a gate, a merge wave, or each morning). Before ending,
   update the memory resume list; the next session starts from it. Don't carry a session past one day.
+  After each merge: update the resume list and the Build Board in one write each, then tell the learner
+  it is a good time for a new session (workflow review 2026-12-25, learner). If a run is going, say what
+  opening a new session would do to it.
 - **No polling.** A Workflow run and a background agent send a notice when they finish: wait for it.
   Don't read journals or output files mid-run, don't SendMessage an agent for status, and don't use
   Monitor loops to watch a run. Check a run early only when the learner asks.
@@ -42,6 +45,7 @@ steps in at the two gates, or when they ask for a run.
 | A bug or idea is reported | `triage` (once it exists) |
 | A team's branch is approved (or accepted by the main session), a team starts or retires, work must be paused, or branch state is needed | `git-keeper` (Opus, medium effort; learner 2026-11-27): merges main into the branch, resolves doc-only conflicts by its rules, runs the checks, merges `--no-ff`, rebuilds; creates and retires worktrees safely; WIP commits on pause. It stops on any code or test conflict |
 | The learner asks for advice on the app as it is ("advisor run", "walk through the app") | `advisor` (Fable): uses the built app like a reader with quiet Playwright windows and reads no code; it reads the feature list, backlog, click-through list and earlier advice so it doesn't repeat them (learner, 2026-11-26), then writes `docs/reviews/advice-YYYY-MM-DD.md`; the main session drops items already in the backlog or roadmap, the learner picks, and the main session turns them into backlog `→ fast lane` lines or spec drafts |
+| The learner wants a new look, a redesign of one part, or an experiment; or a screen with an approved drawing is about to be announced | `ui-designer` (Opus; learner, 2026-12-25: "need a ui designer agent whenever I want a new look or experiment"): pitches 2 or 3 drawn options, or one quick experiment, or compares the built screen with its drawing. It writes only in `docs/design/`. The main session looks at the pictures itself, puts them on the learner's private design canvas and asks which one; after the choice the designer writes the build notes and the `product-owner` turns them into a spec. Nothing is built before the learner has picked |
 
 - **`session-analyst` is not part of the workflow.** Run it only when the learner asks to wrap
   up, close or end a session, or asks for progress or time spent.
@@ -64,13 +68,43 @@ steps in at the two gates, or when they ask for a run.
 
     Tester, spec-reviewer and drafting of simple specs run on Sonnet. Move a feature up a tier
     when its plan shows a risk.
+  - **Process review (learner, 2026-12-25: "yes to recommendations";
+    `docs/reviews/process-review-2026-12-25.md`), built into `feature-pipeline.js`:**
+    after a test-only change only the specs it can affect run again, once the builder has run them all
+    (the merge still runs the related specs and the regression suite); the tester tries the 5 to 8 breaks
+    that matter most, in groups, before the first review (ordinary and hard tiers); a blocker that is only a weak test
+    closes when its named broken version makes the test fail, without a new review round; a spec
+    question that doesn't affect the build goes to the product-owner while the builder works.
+    Take the narrow re-run back if two merges fail on something it missed.
+    Overnight runs were not approved: ask each time.
+  - **Lighter testing (learner, 2026-12-25: "this will be most probably for my personal use. I want to relax
+    with test cases which are very rare or those gaps which are fine for me"):** strict for saved data,
+    security, normal use, likely mistakes and the regression suite. Rare cases whose worst result is a small
+    glitch get no test: planner, tester and reviewer list them in the plan's "Accepted gaps", and the
+    product-owner confirms them into `docs/accepted-gaps.md` at Gate 2. A weak test blocks a review only
+    when it is about something in the strict list. Existing tests stay, and no test is weakened. A glitch the
+    learner meets becomes a fix, with a test if it is worth one. Pipeline args: `planOnly` plans a feature
+    while others use the test slot; `builtAlready` starts at the broken-code check.
+  - **Speed first (learner, 2026-12-25: "skip breaking feature. it's fine for me"; "pushing this version as
+    quickly as possible. QA team will make sure if there are any gaps we have left we'll put that in the
+    backlog"):** the broken-code check is off unless `brokenCodeCheck: true`. A weak or missing test blocks a
+    review only when it is about saved data or security; every other one is a line in the plan's "Gaps for
+    the QA team", which the product-owner copies to the backlog as `→ QA team` at Gate 2. Real bugs, the
+    unit tests, the feature's own specs and the regression suite still decide a merge. Plans for the next
+    features are made (`planOnly`) while one is being built. The QA lane takes the lines when the learner says so.
+  - **No second run without new code (learner, 2026-12-25: "yes make that the rule"):** before a merge, the
+    feature's specs and the regression suite run again only when code changed since their last full pass on the
+    branch: `git diff --stat <commit that passed> HEAD -- src e2e scripts package.json package-lock.json
+    *.config.ts` shows more than new cases in `e2e/regression.json` (each passed 3 times when added). If only
+    docs changed, that pass counts: name its commit in the merge message. When main brought in another
+    feature's code, both run again. The quick checks (typecheck, lint, unit, pins, suites) always run.
   - **Pipeline lessons (learner, 2026-11-22), built into the workflow:** checks run once per change
     (a cheap Sonnet verifier, not a builder re-run, confirms the tester's test fixes; the reviewer
     reads the latest check output and re-runs only to confirm a doubt); packages the plan names are
     installed by the workflow (exact pins, free licence, at least 14 days old), never asked of the
     learner; test-only backlog items go to the backlog fast lane, not into a feature; plans hold one
     test per AC plus data-loss and security branches, no extras; new timing-sensitive e2e tests run
-    with `--repeat-each=3`; agents don't re-read CLAUDE.md (it is already in their context); stage
+    with `--repeat-each=3`; agents read CLAUDE.md once (workflow review 2026-12-25: 74 of 79 didn't have it); stage
     summaries stay under 150 words.
   - Spec review: one pass. The main session applies fixes that need no decision itself; no
     re-review loop. Only real decisions go to the learner.
@@ -120,17 +154,23 @@ steps in at the two gates, or when they ask for a run.
   (args `{ feature, worktree, team, tier, skipPlan?, runSpikes?, decisions?, notes? }`): planner → tester → builder ⇄
   code-reviewer, a commit after each stage, stopping at learner decisions, a builder that changed
   tests, or Gate 2. The main session merges `main` into a team branch before Gate 2 and merges
-  the branch `--no-ff` after it. **Full e2e (learner, 2026-11-27, after F-027 silently broke 22
-  older tests; changed by the learner 2026-12-21, option 1: a full run takes ~30 min):** pipelines
-  and fast-lane batches run only the plan's e2e specs (the feature's own plus specs covering the code
-  it changes), not the full suite. The full suite runs **once per merge wave**: approved branches
-  merge one after another (own and related specs each); the wave's last branch first merges `main`
-  (with the others) in, runs the full suite `--workers=1`, and merges only when green. A red run:
-  the failing specs name the feature; its tester updates or its builder fixes, then re-run those
-  specs. A single approved branch with no partner is a wave of one. `fullE2E: true` in the pipeline
-  args brings back a branch run for one risky feature. **One full e2e run at a time on the laptop (R7):** the main session starts a full run
-  (merge, pipeline or daily) only when no other is going; the second waits; own-spec runs may
-  overlap. Features that change the same files never run at the same time;
+  the branch `--no-ff` after it. **Regression suite and full e2e
+  (learner, 2026-12-25):** each feature runs its own and related specs plus the regression suite
+  (`npm run test:regression`, `e2e/regression.json`), and before Gate 2 adds one to three of its own
+  tests with `npm run regression:add`, which adds a test only after 3 passes in a row. Every merge
+  runs `check-suites` and the regression suite on the merged branch. The **full** suite runs only when
+  the learner says so, after several features have merged, always as `npm run test:full`: it stops when a
+  built feature has no regression case or an AC has no test. A red run: the failing specs name the
+  feature; its tester updates or its builder fixes, then those specs run again.
+  **One end-to-end run at a time on this PC:** `scripts/e2e-guard.mjs` makes the next run wait, in every
+  worktree and copy, and refuses to start without a fresh build. Two workers is the default; the timing
+  tests run alone.
+  **Several failures (learner, 2026-12-25):** run once and list the failures. One subagent per separate
+  cause diagnoses; they fix in parallel only when the files differ. Repeat only the failed tests, then
+  run the suite once. Workflow agents can't start subagents, so the pipeline script does this split
+  itself. Rare testing work runs in the QA lane (`.claude/workflows/qa-lane.js`), only on the learner's
+  word.
+  Features that change the same files never run at the same time;
   slow timing and memory e2e runs happen only at the release gate, one team at a time.
 - **Backlog fast lane (learner, 2026-11-22):** small backlog items run through
   `.claude/workflows/backlog-lane.js` (args `{ worktree, team, batch, avoid?, maxItems? }`) on a
@@ -150,14 +190,11 @@ steps in at the two gates, or when they ask for a run.
   manual learner checks; a check it already passed isn't redone. Packaged-exe checks are one
   advisor run per release, after `npm run package` (visible windows: warn the learner once).
   The advisor kit enforces its screenshot budget (process report R10).
-  (3) When no team is running tests (between batches, at least once a day), the main session runs
-  the full e2e suite on `main` (`BOOK_READER_FULL=1` only on a quiet machine) so drift shows within
-  a day, not at the release gate. (4) At most two build teams at once; when a team finishes its
+  (3) At most two build teams at once; when a team finishes its
   task while three are running, that team is retired (worktree removed) instead of starting new work.
-- **Helpers (learner, 2026-11-27):** any working agent (pipeline stages, fast-lane fixers, chores)
-  may hand narrow, independent pieces to up to 3 Sonnet helper subagents. Helpers don't own the
-  work: the agent keeps the plan, decisions, commits and report, and reviews their changes. Helpers
-  never commit, never run the full e2e suite, never weaken a test.
+- **Helpers (learner, 2026-11-27):** agents started by the main session may hand narrow, independent
+  pieces to up to 3 Sonnet helpers, who never commit, never run the full e2e suite and never weaken a
+  test. Agents inside a workflow can't start any.
 - If an agent file in `.claude/agents/` isn't loaded in the current session (the session was
   started outside `book-reader/`), run a general-purpose agent with that file as its exact
   instructions and the agent's `model`.

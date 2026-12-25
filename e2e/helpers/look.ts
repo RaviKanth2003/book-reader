@@ -29,12 +29,12 @@ export const JAPANESE: Record<ThemeKey, Record<string, string>> = {
     '--page-shadow': '0 2px 6px #3b2a2e1a, 0 12px 28px #8e3b5c1a'
   },
   dark: {
-    '--bg': '#121826', '--surface': '#1a2233', '--surface-raised': '#232d42', '--reading-bg': '#0c111b',
+    '--bg': '#000000', '--surface': '#000000', '--surface-raised': '#0e1420', '--reading-bg': '#000000',
     '--text': '#e9e6dc', '--text-muted': '#9fa9bc', '--border': '#33405a', '--accent': '#86b6dc',
     '--accent-hover': '#a8cdeb', '--accent-contrast': '#0c111b', '--accent-soft': '#22344f', '--coral': '#f2906f',
     '--success': '#6fcf9b', '--warning': '#f0b955', '--warning-text': '#f0b955', '--danger': '#ff8a93',
     '--focus-ring': '#a8cdeb', '--scrim': '#00000099',
-    '--page-shadow': '0 2px 8px #00000066, 0 12px 32px #00000080'
+    '--page-shadow': '0 0 0 1px #33405a'
   }
 }
 
@@ -58,11 +58,11 @@ export const CLASSIC: Record<ThemeKey, Record<string, string>> = {
     '--focus-ring': '#7a4fe0', '--scrim': '#3e2f1c66', '--page-shadow': '0 2px 6px #3e2f1a1a, 0 12px 28px #7a4fe014'
   },
   dark: {
-    '--bg': '#17141f', '--surface': '#211d2c', '--surface-raised': '#2b2639', '--reading-bg': '#120f18',
+    '--bg': '#000000', '--surface': '#000000', '--surface-raised': '#131019', '--reading-bg': '#000000',
     '--text': '#ede9f7', '--text-muted': '#a9a1c2', '--border': '#3a3450', '--accent': '#9b87ff',
     '--accent-hover': '#b1a1ff', '--accent-contrast': '#17141f', '--accent-soft': '#2f2852', '--coral': '#ff9478',
     '--success': '#5fd3a0', '--warning': '#f2b84b', '--warning-text': '#f2b84b', '--danger': '#ff7a88',
-    '--focus-ring': '#b1a1ff', '--scrim': '#00000099', '--page-shadow': '0 2px 8px #00000066, 0 12px 32px #00000080'
+    '--focus-ring': '#b1a1ff', '--scrim': '#00000099', '--page-shadow': '0 0 0 1px #3a3450'
   }
 }
 

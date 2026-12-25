@@ -85,6 +85,10 @@ before adding or changing a dependency). `package.json` is the source of truth.
 | `npm run build` | Production build |
 | `npm test` | Unit tests (Vitest) |
 | `npm run test:e2e` | End-to-end tests (Playwright + Electron). The test windows are quiet (C-005); to watch a run: `$env:BOOK_READER_E2E_SHOW='1'; npm run test:e2e` in PowerShell |
+| `npm run test:regression` | Builds, then runs the regression suite (`e2e/regression.json`, about 4 minutes): the main check of every feature and merge |
+| `npm run regression:add -- F-XXX <test> "<what it protects>"` | Runs the test 3 times and adds it to the regression suite only if all pass |
+| `npm run check-suites` | Fails if a built feature has no regression case, or an AC has no test |
+| `npm run test:full` | `check-suites`, then the full e2e suite. Only when the learner says so |
 | `npm run typecheck` | TypeScript check, no output files |
 | `npm run lint` | ESLint |
 | `npm run check-pins` | Fails on `^`, `~` or any range in `package.json` (dependencies and `overrides`) |
@@ -94,8 +98,11 @@ before adding or changing a dependency). `package.json` is the source of truth.
 
 Before reporting a feature finished: `typecheck`, `lint`, `test` (all unit tests), and the
 feature's own e2e specs plus any spec that covers code it changed:
-`npm run test:e2e -- e2e/<name>.spec.ts ...`. The **full** e2e suite (and the slow
-`BOOK_READER_FULL=1` run) runs once before a release is finished, as part of the release gate.
+`npm run test:e2e -- e2e/<name>.spec.ts ...`, plus the regression suite. End-to-end runs wait for each
+other on this PC (`scripts/e2e-guard.mjs`): let a waiting run wait. The **full** e2e suite
+runs only when the learner says so (2026-12-25), after several features have merged, never per
+feature or merge. Before it starts, the suite must already hold the tests of every new feature.
+The slow `BOOK_READER_FULL=1` run stays part of the release gate.
 F-018's packaged smoke test (`@package`, `e2e/packaged.spec.ts`) runs only when
 `release\win-unpacked\Book Reader.exe` exists: at the release gate, after `npm run package`. Its
 windows are visible (the shipped app has no test mode), so warn the learner first.
@@ -107,6 +114,7 @@ windows are visible (the shipped app has no test mode), so warn the learner firs
 │ src/main/                                          │
 │   storage/   F-000: load/save JSON, migrations     │
 │   ipc/       handlers; validate every input        │
+│   notebook/  F-050: reads all highlights, no writes│
 │   window.ts  window creation + security settings   │
 └──────────────┬─────────────────────────────────────┘
                │ IPC, typed contracts in src/shared/ipc.ts

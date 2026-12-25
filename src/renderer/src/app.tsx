@@ -1,4 +1,6 @@
 import { useState } from 'react'
+import { BookmarksButton } from './features/bookmarks/bookmarks-button'
+import { BookmarksPanel } from './features/bookmarks/bookmarks-panel'
 import { BookView } from './features/book-spread/book-view'
 import { DirectionToggle } from './features/book-spread/direction-toggle'
 import { NoticeStack } from './features/notices/notice-stack'
@@ -8,6 +10,7 @@ import { ContentsButton } from './features/contents-panel/contents-button'
 import { ContentsPanel } from './features/contents-panel/contents-panel'
 import { HighlightsButton } from './features/highlights-panel/highlights-button'
 import { HighlightsPanel } from './features/highlights-panel/highlights-panel'
+import { ResultsPanel } from './features/search/results-panel'
 import { BackToBookButton } from './features/library/back-to-book-button'
 import { LibraryButton } from './features/library/library-button'
 import { LibraryOver, LibraryScreen } from './features/library/library-screen'
@@ -23,6 +26,9 @@ import { useFileDrop } from './features/open-book/use-file-drop'
 import { displayTitle } from './lib/book-title'
 import type { DropEntry } from './lib/drop'
 import { useLibrary } from './features/library'
+import { FullscreenButton } from './features/fullscreen/fullscreen-button'
+import { useFullscreenControls } from './features/fullscreen/use-controls'
+import { useControls } from './stores/fullscreen-store'
 import { useOpenBook } from './stores/open-book-store'
 
 const openWithDialog = (): void => {
@@ -56,6 +62,9 @@ export function App(): React.JSX.Element {
   const starting = useOpenBook((state) => state.starting)
   const libraryShown = useLibrary((state) => state.shown)
   const dragging = useFileDrop(openDropped)
+  // F-041: fullscreen with a book shown: the controls are overlays that step back.
+  useFullscreenControls()
+  const reading = useControls((state) => state.reading)
 
   // F-026: while the start flow may still reopen a book, the reading area stays plain (AC-2).
   const showEmpty = doc === null && loading === null && !starting
@@ -73,7 +82,7 @@ export function App(): React.JSX.Element {
   }
 
   return (
-    <div className="flex h-full flex-col">
+    <div className="relative flex h-full flex-col" data-reading={reading || undefined}>
       <Toolbar
         // The book's name hides while the library is shown: it would read as if that book were open.
         title={book === null || libraryShown ? 'Book Reader' : shownTitle}
@@ -87,16 +96,18 @@ export function App(): React.JSX.Element {
             <SearchButton />
             <ContentsButton />
             <HighlightsButton />
+            <BookmarksButton />
             <ZoomControl />
           </>
         )}
         <ThemeControl />
         {!libraryShown && <DirectionToggle />}
+        <FullscreenButton />
         <SettingsButton />
       </Toolbar>
       {/* F-010: the reading area and the highlights panel side by side; the panel stays on the
           right in both reading directions (app chrome, not reading order). */}
-      <div className="relative flex min-h-0 flex-1">
+      <div data-testid="reading-row" className="relative flex min-h-0 flex-1">
         <main aria-label="Reading area" className="relative min-w-0 flex-1 overflow-hidden bg-reading-bg">
           {/* With no book open, the indicator takes the empty state's place rather than
               covering its heading; with a book open, it sits over the page. While the start flow
@@ -116,6 +127,8 @@ export function App(): React.JSX.Element {
         </main>
         <HighlightsPanel />
         <ContentsPanel />
+        <BookmarksPanel />
+        <ResultsPanel />
       </div>
       {dragging && <DropOverlay />}
       <NoticeStack />

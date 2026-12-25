@@ -58,10 +58,10 @@ const TOKENS: Record<ThemeName, Record<string, string>> = {
     scrim: '#3E2F1C66'
   },
   Dark: {
-    surfaceRaised: '#2B2639',
+    surfaceRaised: '#131019',
     border: '#3A3450',
     text: '#EDE9F7',
-    surface: '#211D2C',
+    surface: '#000000',
     accent: '#9B87FF',
     accentContrast: '#17141F',
     focusRing: '#B1A1FF',

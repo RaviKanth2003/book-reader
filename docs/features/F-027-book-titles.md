@@ -74,6 +74,9 @@ Out (goes to docs/backlog.md):
   touches it. `renderCover` returns `{ blob, title }`, so one document load gives both. A book
   whose cover is cached but whose title isn't is queued as a title-only item (same queue, same
   one-at-a-time rule, F-011 AC-2)
+  (changed by F-060, 2026-12-25: in the Margin look the queue reads titles only, for spines near
+  the view, and makes no cover; a failed title read there sets the book's failure reason, as a
+  failed cover does. In Classic and Japanese a title-only failure still changes nothing)
 - **Rule** (pure, `lib/book-title.ts`): `displayTitle(metaTitle | null, fileName) → string`
   (AC-2). The renderer applies it, so a change of rule needs no new cache
 - **Cache** (main): `titles.json`, a saved file through F-023's `createSavedFile` with

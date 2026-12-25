@@ -55,11 +55,11 @@ Out (goes to docs/backlog.md):
   identity; on F-026's reopen of such a file only F-026's toast appears.
 - AC-4: Given a damaged `books\<key>.json` (`{broken`), when its book opens, then it opens at
   page 1, the file is kept as `<key>.corrupt-<YYYYMMDD-HHmmss>.json`, the toast says `Couldn't
-  read the reading position for "<file name>". It was kept aside and the book opens at the first
+  read the reading position and bookmarks for "<file name>". They were kept aside and the book opens at the first
   page.`, and other books' positions are unaffected; given `schemaVersion` 999, then the saved page
   is used, page changes aren't written, and the file is unchanged; given saves fail (the test
   makes `books\<key>.json.tmp` a folder), then one toast says `Couldn't save the reading position
-  for "<file name>". Book Reader will keep trying.` (once per book per session, however many
+  and bookmarks for "<file name>". Book Reader will keep trying.` (once per book per session, however many
   pages are turned); when `book-state:load` receives a path the reader didn't choose or a
   non-object, or `recent:remove` a non-string, then it rejects, nothing changes, and one log line
   names the channel and reason without the path.
@@ -95,10 +95,14 @@ Out (goes to docs/backlog.md):
 
   | F-000 kind | Toast |
   |---|---|
-  | `recovered` | `Couldn't read the reading position for "<file name>". It was kept aside and the book opens at the first page.` |
-  | `unreadable`, `migration-failed` | `Couldn't read the reading position for "<file name>". It was left unchanged; page changes won't be saved.` |
-  | `read-only` | `The reading position for "<file name>" was saved by a newer version of Book Reader. Page changes won't be saved.` |
-  | `save-failed` | `Couldn't save the reading position for "<file name>". Book Reader will keep trying.` (once per book per session) |
+  | `recovered` | `Couldn't read the reading position and bookmarks for "<file name>". They were kept aside and the book opens at the first page.` |
+  | `unreadable`, `migration-failed` | `Couldn't read the reading position and bookmarks for "<file name>". They were left unchanged; changes won't be saved.` |
+  | `read-only` | `The reading position and bookmarks for "<file name>" were saved by a newer version of Book Reader. Changes won't be saved.` |
+  | `save-failed` | `Couldn't save the reading position and bookmarks for "<file name>". Book Reader will keep trying.` (once per book per session) |
+
+  (Changed by F-039, 2026-12-25: the file now also holds the bookmarks, so the four texts say
+  "reading position and bookmarks", "They were" and "changes"; AC-4 above quotes the new texts. A
+  read-only file also disables F-039's bookmark controls.)
 
 - **Renderer:** the open flow (F-001) calls `bookState.load(identity)` after `loadDocument`, next
   to `highlights:load`, and before the first spread is shown sets `currentPage` from its `page`
@@ -121,6 +125,11 @@ Out (goes to docs/backlog.md):
   text on `--surface-raised`, `--radius-pill`); still clickable
 - **"Remove from recent":** an X icon button on the card's top-right corner, shown on hover and
   focus, always reachable with `Tab`; `aria-label` and tooltip "Remove from recent"
+  (changed by F-060, 2026-12-25: in the Margin look it is a small button on every Recent spine, on
+  hover and focus, with the same result; a book removed from Recent keeps its width and band in its
+  folder row, because the scan now carries page and page count. It moves into the record with F-062)
+  (changed by F-062, 2026-12-25: done. In Margin `Remove from recent` is the last, quiet button of
+  the book's record and no longer on the spine; same result)
 - **Empty:** with no recent books the section isn't shown
 - Toasts use F-001's stack
 - Follows the `ui-design` skill

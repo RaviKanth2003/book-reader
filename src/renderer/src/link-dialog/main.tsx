@@ -1,6 +1,8 @@
 // F-028: the link question's page, in its own view with its own preload (`window.linkQuestion`
 // only; no `window.bookReader`). It asks main for the address and the theme, then draws the
 // dialog. Nothing here can open a link: main does, after a valid "Open".
+import '@fontsource-variable/atkinson-hyperlegible-mono'
+import '@fontsource-variable/atkinson-hyperlegible-next'
 import '@fontsource-variable/nunito'
 import '../styles.css'
 import { StrictMode } from 'react'

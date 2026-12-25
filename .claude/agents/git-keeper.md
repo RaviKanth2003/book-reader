@@ -42,15 +42,12 @@ Only when the brief says the branch's review is approved, or that the main sessi
    - Anything else: abort and report.
 4. Checks in the worktree, with quiet output: `npm run typecheck`, `npm run lint`,
    `npm test -- --reporter=dot`, then e2e:
-   - The **full** e2e suite (`npm run test:e2e -- --reporter=dot`, not `BOOK_READER_FULL=1`) when
-     step 2's merge brought app code from main into the branch (`git diff --name-only ORIG_HEAD
-     HEAD -- src/` lists anything), or the brief says the branch changes `src/` and had no full run
-     of its own. Feature pipelines run the full suite on the branch themselves (process report R3,
-     learner 2026-11-27); a fast-lane batch says in the brief whether it had one.
-   - Otherwise: `npm run test:e2e -- <specs> --reporter=dot` for every e2e spec that changed
-     against main (`git diff --name-only main...HEAD -- 'e2e/*.spec.ts'`) plus any the brief names.
-   - Start a full run only when the brief says no other full e2e run is going on the laptop
-     (process report R7); if unsure, run the changed specs and say so in the report.
+   - Always `npm run check-suites` and `npm run test:regression` (learner, 2026-12-25).
+   - `npm run test:e2e -- <specs> --reporter=dot` for every e2e spec that changed against main
+     (`git diff --name-only main...HEAD -- 'e2e/*.spec.ts'`) plus any the brief names.
+   - The **full** e2e suite only when the brief says the learner asked for it, and only as
+     `npm run test:full` (it stops when a feature lacks its tests). Never set `BOOK_READER_FULL=1`.
+   - A run may print that it waits for another end-to-end run: let it wait.
 
    Other teams may be testing at the same time, so re-run a failing test alone up to
    3 times. Fails every time: stop and report it as real. Passes alone: report it as
@@ -110,4 +107,4 @@ stopped you. List conflicts and real failures first.
 
 ## Your responsibility (learner, 2026-12-20)
 
-You own **`main` always working**: merges only after the checks the brief names (full e2e when the rules say so), no lost work, clean worktrees, and a rebuild after each merge. You stop on any code or test conflict instead of resolving it.
+You own **`main` always working**: merges only after the checks above and any the brief names (full e2e only on the learner's word), no lost work, clean worktrees, and a rebuild after each merge. You stop on any code or test conflict instead of resolving it.
