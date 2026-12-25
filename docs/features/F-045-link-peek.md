@@ -2,12 +2,15 @@
 id: F-045
 title: Link peek
 release: v0.10
-status: ready
+status: done (review)
 depends_on: [F-002, F-005, F-024, F-025, F-028, F-037, F-040]
 ---
 
 Gate 1: decided by Fable (product-owner agent) in the learner's place on 2026-12-20
 (`docs/reviews/po-decisions-v0.10.md`).
+
+Gate 2: product acceptance **Accept**, product-owner 2026-12-23 (merged as `6ec7f56`; same file,
+"F-045 Gate 2"). The spec below reads as built: see "Decisions (Gate 2)".
 
 ## User story
 As a reader of a technical book that says "see Figure 9.5" or carries footnote links, I want to
@@ -63,19 +66,37 @@ Out (goes to `docs/backlog.md`):
 - **Opening:** the pointer rests inside one link area for 500 ms without a mouse button down; or
   `Alt` + click on it (opens at once and **does not jump**). While a preview is open, moving to
   another peek-able link switches after 150 ms.
+  **As built (Gate 2, Decisions 7 to 9):** the 500 ms start when the pointer **moves** over the
+  link, once per visit: a link that comes to lie under a still pointer (after a jump or a page
+  turn) opens nothing, and after a preview was closed with the pointer still on its link, the
+  pointer must leave the link before it can open again. A mouse button pressed during the 500 ms
+  cancels them. `Alt` + click on a link that cannot peek (web, `other`, a page now shown) is a
+  plain click, as before F-045: it never shows a preview. `Alt` + click with `Ctrl`, `Shift` or
+  `Meta` also held does nothing on any link.
 - **Closing:** the pointer is outside both the link area and the preview for 200 ms; `Escape`
   (its place in the order: after "closes go-to-page" and "closes the meaning popup", before every
   later step); a click outside; any page change
   (keys, wheel, jump, Back); a zoom change or scroll of the reading area; a panel, go-to-page,
   the search box, F-036's meaning popup, Settings or the link question opening; the window losing focus; the book
-  closing. Closing cancels the drawing if it is still running.
+  closing. Closing cancels the drawing if it is still running. **As built (Gate 2):** also a
+  window resize, a change of the reading direction, and focus entering a text input (this is
+  how `Ctrl+G` and `Ctrl+F` close it). A side panel opening **or closing** closes it. The same
+  things cancel a rest that is still pending.
 - **Jumping:** a plain click on the link (as today), or the preview's `Go to page <label>` button,
   closes the preview and jumps through `followLink(target, 'link')`: one entry in F-037's history.
   Opening and closing a preview records nothing.
 - **Drawing:** one `renderPage` of the target page on the preview's own canvas. Size: the picture
   is at most 360 CSS px wide and 480 CSS px tall, keeping the page's ratio (after `/Rotate`), and
   never wider than 40% of the window. Pixels: device pixel ratio capped at 2, so at most
-  720 × 960 px. It never depends on the reading zoom.
+  720 × 960 px. It never depends on the reading zoom. **As built (Gate 2, Decisions 10 and 11):**
+  these limits are the **picture's**; the card around it adds its padding, borders and the
+  caption line (18 px wide, 56 px tall; at least 220 px wide). The picture is drawn smaller only
+  when no side of the link holds the full card (Data and interfaces, `peekPlacement`).
+- **When the drawing fails (as built, Gate 2, Decisions 12):** the card shows
+  `This page can't be shown.` with the caption and a working `Go to page` button, when the page
+  size cannot be read, the drawing fails, **or something else cancels the drawing while the
+  preview is open** (the page was released under it). It never stays on the shimmer. One log
+  line: the page number and the error's name only (D10).
 - **Release:** on close the canvas is emptied (width and height 0) and removed; the page is given
   back with `releasePage` **unless** the book view's render window holds it (F-024), so the peek
   never frees a page the reader is about to turn to and never keeps one the book view let go.
@@ -106,14 +127,17 @@ Out (goes to `docs/backlog.md`):
   (unit test with a table). Given `links.pdf` at [2, 3], the link on page 3 to page 1 peeks page 1
   and keeps no `title`; given the web link on page 1, its `title` is the URL as today.
 - AC-5 (small and gone afterwards): Given `links.pdf` at Fit spread and at 200% zoom, then the
-  preview's canvas is at most 720 × 960 px and its box at most 360 × 480 CSS px in both cases.
+  preview's canvas is at most 720 × 960 px and its picture box at most 360 × 480 CSS px in both
+  cases (the card is larger by its padding and caption line; Gate 2).
   Given `links.pdf` at page 1 at Fit spread (F-024's render window holds [1] and [2, 3]; page 5 is
   outside it), when I open and close the preview of page 5 ten times and the preview of page 3 ten
   times, then `window.__bookReaderTest.peek()` reports `open: false`, `canvases: 0`,
   `released: 10` (page 5 each time; page 3 never, because the book view holds it) and no render
   task is left running.
   Given the pointer leaves 50 ms after a preview opened, then its render task is cancelled (the
-  hook's `cancelled` count rises by one).
+  hook's `cancelled` count rises by one). The test holds the drawing back with the hook's
+  `setPeekDelay(ms)`: `links.pdf` draws faster than the 200 ms leave delay (Gate 2). `cancelled`
+  counts closes of a drawing that had not finished.
 - AC-6 (states and look): Given a target page that takes longer than 300 ms to draw (test delay),
   then the preview shows the shimmer used for loading pages; given a target that fails to draw
   (unit test with the fake engine), then it shows `This page can't be shown.` and the `Go to page`
@@ -134,11 +158,15 @@ Out (goes to `docs/backlog.md`):
 ## Data and interfaces
 - **No IPC, no preload, no saved data, nothing in `src/main`.**
 - `lib/link-peek.ts` (pure): `canPeek(target, shownPages, pageCount)`, `peekSize(pageSize,
-  windowWidth, devicePixelRatio)` (the caps above), `peekPlacement(linkRect, size, windowSize)`
-  (beside the link: below it when there is room, else above, else the larger side; kept 8 px
-  inside the window; the pattern of `lib/meaning-placement.ts`).
+  windowWidth, devicePixelRatio)` (the caps above), `peekPlacement(linkRect, size, windowSize, direction)`
+  (as built, Gate 2: below the link when the full card fits, else above, else beside it at the
+  reading-end side, else at the other side; only when no side holds the card is the picture
+  shrunk into the larger of the rooms above and below; kept 8 px inside the window and never
+  over the link; the pattern of `lib/meaning-placement.ts`), `peekClick(event, peekable)`
+  (`follow`, `peek` or `nothing`), `peekFilter(kind)`.
 - Store `{ target: number | null, state: 'loading' | 'shown' | 'error' }`; one at a time.
-- **Test hook (test mode only):** `peek()` returns `{ open, page, canvases, released, cancelled }`.
+- **Test hook (test mode only):** `peek()` returns `{ open, page, canvases, released, cancelled }`;
+  `setPeekDelay(ms)` holds every drawing back (as built: AC-5's early leave and AC-6's shimmer).
 - **Input map rows (added at Gate 2 to F-004's table and `docs/releases/v0.2.md`):**
   "Pointer rests 500 ms on a link to another page → shows a preview of that page"; "`Alt` + click
   on such a link → shows the preview without jumping (no `Ctrl`, `Shift` or `Meta`)"; `Escape` →
@@ -194,9 +222,13 @@ memory part of AC-5 is the risk the idea list named.
 
 ## Specs and files updated at Gate 2
 - `docs/features/F-004-navigation.md` "Input map" and `docs/releases/v0.2.md`: the two pointer
-  rows and the new `Escape` step.
-- `docs/features/F-025-links.md`: a link that can peek has no `title`; `Alt` + click.
-- `docs/features/F-037-back-after-jump.md`: "a peek is not a jump".
+  rows and the new `Escape` step (done at Gate 2, 2026-12-23).
+- `docs/features/F-025-links.md`: a link that can peek has no `title`; `Alt` + click (done at
+  Gate 2, 2026-12-23).
+- `docs/features/F-037-back-after-jump.md`: "a peek is not a jump" (done at Gate 2, 2026-12-23).
+- `docs/features/F-040-page-number-offset.md` AC-4: the link to PDF page 3 can peek, so its label is
+  read from the link's name, not its tooltip (done at Gate 2, 2026-12-23).
+- Still to come, at F-046's Gate 2: "no preview while the pointer is on the `Turn page` button".
 
 ## Decisions (Gate 1, 2026-12-20)
 Decided by the product-owner agent (`docs/reviews/po-decisions-v0.10.md`).
@@ -207,3 +239,19 @@ Decided by the product-owner agent (`docs/reviews/po-decisions-v0.10.md`).
 4. `Alt` + click opens the preview without jumping.
 5. A `Go to page` button inside the preview.
 6. No setting to turn the peek off (backlog).
+
+## Decisions (Gate 2, 2026-12-23, product-owner; `po-decisions-v0.10.md` "F-045 Gate 2")
+The plan's five readings and the builder's one deviation, all kept and written in above.
+7. The rest time starts on pointer movement over the link, once per visit: nothing pops up
+   under a pointer that is not being used (calm).
+8. After a close with the pointer still on the link, the pointer must leave before it re-arms:
+   `Escape` means "away", so it must not come back by itself.
+9. `Alt` + click on a link that cannot peek is a plain click. It shows no preview, so the rule
+   "web and `other` links never peek" and AC-1 hold; a dead click would look broken.
+10. The 360 × 480 limit is the picture's; the card adds padding and the caption line.
+11. Placement: below, above, then beside the link; the picture shrinks only when no side holds
+    the card. A full-size picture beside the link is easier to read than a small one under it.
+12. A drawing cancelled by something else shows the error text and keeps `Go to page`: the
+    honest state; an endless shimmer would be worse. It needs no retry: the next rest draws again.
+13. The early-leave test uses a test delay (`setPeekDelay`); "no render task is left running" is
+    proven by a unit test of the controller.

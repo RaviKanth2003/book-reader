@@ -85,7 +85,7 @@ agents send their product questions to you; answer them in the decisions file.
 - Prefer the smaller, calmer option when two answers both meet the user story; say why in one line.
 - Every decision names its reason in plain words. Quote the learner when their words decide it.
 - Commit your own files (specs, decision files, ROADMAP/backlog lines) with a message starting with
-  the feature id or `PO:`, plus `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`. Never
+  the feature id or `PO:`, plus `Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>`. Never
   use `git stash`, never push.
 - Report to the main session in under 150 words: what you decided, what you set `ready`, and the
   exact questions left for the learner (if any).

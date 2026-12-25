@@ -61,6 +61,9 @@ export function installTestHook(
     notebook: Pick<BookReaderTestHook, 'notebookState' | 'notebookRows' | 'setNotebookDelay' | 'failNextNotebookLoad'>
     /** F-037: the jump history's stack of origin pages. */
     jumpHistory(): number[]
+    /** F-045: the link preview's numbers, and its test-only drawing delay. */
+    peek: BookReaderTestHook['peek']
+    setPeekDelay(ms: number): void
   }
 ): void {
   const { books, opener, e2e, highlights, renderedPages } = deps
@@ -148,6 +151,8 @@ export function installTestHook(
     holdOcr: (on) => deps.holdOcr(on),
     meaning: deps.meaning,
     ...deps.notebook,
-    getJumpHistory: () => deps.jumpHistory()
+    getJumpHistory: () => deps.jumpHistory(),
+    peek: () => deps.peek(),
+    setPeekDelay: (ms) => deps.setPeekDelay(ms)
   }
 }

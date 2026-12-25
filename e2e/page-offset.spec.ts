@@ -245,7 +245,7 @@ test.describe('F-040 page number offset', () => {
     await expectBlocked(app, 0)
     await launched.close()
 
-    // links.pdf: the tooltip of page 1's link to PDF page 3 uses the label
+    // links.pdf: the name of page 1's link to PDF page 3 uses the label (F-045: it has no title)
     const linksDir = await makeUserDataDir()
     await writeBookState(linksDir, generated(LINKS_PDF), 1, { pageOffset: 2 })
     const links = await scope.launch({ userDataDir: linksDir })
@@ -254,7 +254,7 @@ test.describe('F-040 page number offset', () => {
     const toPage3 = await scrollPointIntoView(links.window, 1, view, rects[0].rect)
     await expect.poll(() => linkAt(links.window, toPage3), { timeout: 15_000 }).not.toBeNull()
     await links.window.mouse.move(toPage3.x, toPage3.y)
-    expect(await linkAt(links.window, toPage3)).toMatchObject({ target: 'page', title: 'Go to page 1' })
+    expect(await linkAt(links.window, toPage3)).toMatchObject({ target: 'page', title: null, label: 'Go to page 1' })
   })
 
   // wrong implementation caught: the control offered for a book with labels / the saved number

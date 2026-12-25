@@ -190,6 +190,50 @@ Both were answered **"okay"** by the learner on 2026-12-20 (relayed by the main 
 | F-043 | The two builder readings above (The rule, AC-7, Decisions 6 and 7) |
 | F-028, F-033, F-023, F-041 | Nothing to change: F-028's rule stands (backlog fix); the look is untouched; the three fields follow F-023's per-field rule; no toast in fullscreen |
 
+## F-045 Gate 2 (product acceptance, 2026-12-23)
+
+**Accept.** Merged as `6ec7f56`.
+
+| Checked | Result |
+|---|---|
+| User story (look at the linked page without leaving the page I am reading) | Met: AC-1 to AC-7 each have a passing test (`check-ac F-045`). AC-1 proves the page and the Back history do not move for a peek; AC-3 that a click or `Go to page` jumps exactly once; AC-5 that ten peeks leave no canvas and no held page |
+| Code review | `code-review-F-045.md` round 3: APPROVED, 0 blocking. All blockers of rounds 1 and 2 were test gaps; no bug was found in the product code. Mutation checks: each broken rule fails its own test |
+| Tests | Unit 1347/1347; related e2e 45/45 after merging `main` into the branch. The full e2e has not run: it is the last step of this merge wave, on F-038's branch. A failure there that names the peek reopens this acceptance |
+| Click-through | Not walked yet. Two F-045 lines added to `docs/click-through.md` (v0.10): the walk, and "judge in use" for Gate 1 Decision 1; not a condition of this acceptance, as for earlier features |
+| Rules kept | Renderer only: nothing in `src/main`, no IPC, no preload, nothing saved, no dependency, no new token. D10: the one log line holds a page number and an error name (tested). D15: a web link never peeks; the question is still the only route. F-024: the peek never frees a page the book view holds |
+| Read in the code (product side only) | `lib/link-peek.ts` `peekClick`, `peekPlacement`; `peek-controller.ts` `draw`/`fail`; `app-peek.ts` closers; `link-layer.tsx` handlers |
+
+The plan's five spec readings and the builder's deviation:
+
+| # | Question | Decision | Reason |
+|---|---|---|---|
+| 1 | Placement: the spec said "below, else above, else the larger side"; the plan goes below, above, then left or right of the link (reading-end side first) and shrinks the picture only when no side holds the card | **Keep; written into the spec** | AC-6 says the preview never covers the link, and a full card (about 540 px) often fits neither above nor below. A full-size picture beside the link reads better than a shrunk one |
+| 2 | "Box at most 360 × 480" read as the picture, not the card | **Keep; AC-5 reworded** | The rule already said "the picture is at most"; the card needs its padding and caption line. The memory cost is the picture's pixels, which is what the cap protects |
+| 3 | AC-5's early-leave cancel needs a test delay (`setPeekDelay`) | **Keep; hook member written into the spec** | `links.pdf` draws faster than the 200 ms leave delay, so without it nothing is left to cancel. Test mode only; "no task left running" is a controller unit test |
+| 4 | `Alt` + click on a link that cannot peek (web, `other`, a page now shown) acts as a plain click | **Keep; written into the spec, F-004, F-025** | Checked against the rules and AC-1: "web and `other` links never peek" and "resting or `Alt` + click shows no preview" both hold (`peekClick` returns `follow`, never `peek`). A web link then asks F-028's question, whose default is Cancel (D15 intact); a dead click would look broken. `Alt` with `Ctrl`, `Shift` or `Meta` does nothing on any link (AC-7) |
+| 5 | The 500 ms start on pointer movement over the link, once per visit; after a close the pointer must leave the link first | **Keep; written into the spec** | The calmer reading of "rests": no preview pops up under a pointer left lying after a jump or a page turn, and `Escape` is not undone half a second later |
+| 6 | Builder's deviation: when something else cancels the drawing while the preview is open (the page was released under it), the card shows `This page can't be shown.` | **Keep; written into the spec** | The honest state, and `Go to page` still works; the other choice is a shimmer that never ends. Rare: every page change closes the preview first. No retry is added (no new scope); resting again draws again |
+| 7 | As built, a resize, a change of reading direction and focus entering a text input also close the preview; a side panel closing does too | **Keep; written into the spec** | All are "anything that changes the view" (Scope); none takes anything from the reader |
+| 8 | Review finding 1: closers of a pending rest are untested | **Backlog, fast lane** (tests only) | The code is right (reviewer); the edge case "focus lost during the 500 ms" should have its test |
+| 9 | Review finding 2: `peekSize().maxPixels` has no user | **Backlog, fast lane** (cleanup) | One place for the pixel cap |
+| 10 | Gate 1 Decision 1: did the peek earn its place beside F-037's Back? | **Judged in use**: a click-through line asks the learner | Only reading with it can tell; nothing in the build speaks against it |
+
+**Older specs brought up to date (job 6).**
+
+| Spec | What now reads true |
+|---|---|
+| F-004 Navigation | Input map: the two pointer rows and the `Escape` (link preview open) row |
+| `docs/releases/v0.2.md` | "Input map additions": the `Escape` order has "closes the link preview" after the meaning popup; the two pointer rows |
+| F-025 Links | AC-6: a link to a page not on screen has no tooltip (its `aria-label` stays); rest and `Alt` + click (test `F025_AC6` was changed for this) |
+| F-037 Back after a jump | AC-3 and Edge cases: a peek is not a jump |
+| F-040 Page number offset | AC-4: the offset label of the link to PDF page 3 is read from its name, not a tooltip (test `F040_AC4` was changed for this) |
+| F-045 | As built: opening, closing, size, failure, placement, the hook; Decisions 7 to 13 |
+| F-028, F-024, F-036, F-038, F-041 | Nothing to change: the question, the render window, the meaning popup and the scrubber behave as their specs say. F-046 adds its own F-045 line at its Gate 2 |
+
+Backlog: the F-045 Out line is completed (zoom inside the preview, text and links inside it, touch
+and pen; web-link previews and pinning stay out by D15 and product spec §6); two fast-lane lines for
+review findings 1 and 2.
+
 ## Questions left for the learner
 
 None.

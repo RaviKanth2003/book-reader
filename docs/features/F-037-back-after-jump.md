@@ -101,7 +101,9 @@ Out:
   history `[2, 6]` with [6, 7] shown, when I press `Alt+Left`, then page 2 is current and the
   history is `[]` (the entry on screen is dropped with the one used).
 - AC-3 (what is not a jump): Given arrow keys, `PageDown`, `Space`, the wheel, `Home` and `End`
-  moves, then no entry is added and the button does not appear.
+  moves, then no entry is added and the button does not appear. (Changed by F-045, 2026-12-23: a
+  peek is not a jump. Opening or closing F-045's link preview adds no entry; its `Go to page`
+  button and a click on the link add one, through `followLink(target, 'link')`.)
 - AC-4 (key rules): Given no Back target, then `Alt+Left` changes nothing (and, as today, the plain
   `ArrowLeft` and `Shift`/`Ctrl` arrow rows are unchanged). Given a target, then `Alt+Left`
   works in `ltr` and in `rtl` (`rtl.pdf`; same page result, the key is not mirrored), works with
@@ -181,6 +183,8 @@ Out:
 - Single-page mode vs spreads (F-003): the origin is a page number, the display picks the spread;
   Back to page 5 may show spread 4-5, as every go-to does
 - A web link or a link with no page target (F-025/F-028): not a jump, no entry
+- F-045's link preview (changed by F-045, 2026-12-23): looking is not a jump, no entry; `Alt+Left`
+  with a preview open closes it and goes Back when there is a target
 - Search: the hit moves the page when it is on another page; stepping through many hits with
   `F3` records one entry per change of spread, so Back goes to the previous hit's page. Accepted
   (Decisions 2)

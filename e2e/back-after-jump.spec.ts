@@ -23,7 +23,7 @@ import { book, generated } from './helpers/fixtures'
 import { addViaStore, textInput } from './helpers/highlights'
 import { openPanel, rowButtonOf } from './helpers/highlights-panel'
 import { makeUserDataDir, logLines } from './helpers/launch'
-import { libraryState } from './helpers/library'
+import { libraryState, recentCard } from './helpers/library'
 import {
   clickLink,
   clickWebLink,
@@ -35,7 +35,13 @@ import {
 import { arrow, blur, dispatchWheel, indicator, setDirection } from './helpers/navigation'
 import { getOpenBook, openPath, setCurrentPage } from './helpers/open-book'
 import { openSearch, typeQuery, waitSearchDone } from './helpers/search'
-import { chooseSetting, openSettingsWithKey, settingsClose, settingsDialog } from './helpers/settings'
+import {
+  chooseSetting,
+  openSettingsWithKey,
+  settingsButton,
+  settingsClose,
+  settingsDialog
+} from './helpers/settings'
 import { openBookAt } from './helpers/text-highlighter'
 import { THEME_NAMES, tokenValue } from './helpers/themes'
 
@@ -336,6 +342,9 @@ test.describe('Back after a jump', () => {
       expect((await getOpenBook(window))?.currentPage).toBe(6)
       await expectHistory(window, [2])
       await settingsClose(window).click()
+      // the dialog hides before its close event clears modalOpen; the focus return is in that
+      // handler, so wait for it or Alt+Left can still be ignored under load
+      await expect(settingsButton(window)).toBeFocused()
       await blur(window)
       expect((await altLeft(window)).prevented).toBe(true)
       await expectCurrentPage(window, 2)
@@ -405,6 +414,16 @@ test.describe('Back after a jump', () => {
     await expectHistory(window, [2])
     await window.keyboard.press('Control+l')
     await expect.poll(async () => (await libraryState(window)).shown).toBe(false)
+    await expectBackButton(window, 'Back to page i')
+
+    // back through the open book's own card (it opens nothing): the history is kept
+    await window.keyboard.press('Control+l')
+    await expect.poll(async () => (await libraryState(window)).shown).toBe(true)
+    await expectNoBackButton(window)
+    await recentCard(window, 'outline').click()
+    await expect.poll(async () => (await libraryState(window)).shown).toBe(false)
+    expect((await getOpenBook(window))?.currentPage).toBe(6)
+    await expectHistory(window, [2])
     await expectBackButton(window, 'Back to page i')
 
     // another book: empty history, no button, the key does nothing

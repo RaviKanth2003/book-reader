@@ -47,8 +47,7 @@ ${ATTRIBUTION}
 
 Never push; there is no remote.`
 const ATTRIBUTION =
-  'Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n' +
-  'Claude-Session: https://claude.ai/code/session_01EBxpUNbmuTGc1fjqa7aoMB'
+  'Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>'
 
 // Every agent works only inside the team's worktree, follows its agent file there, and never
 // touches the main folder or another team's worktree.

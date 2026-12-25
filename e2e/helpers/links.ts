@@ -301,7 +301,7 @@ export async function scrollPointIntoView(
 export function linkAt(
   window: Page,
   point: { x: number; y: number }
-): Promise<{ target: string | null; title: string | null; cursor: string } | null> {
+): Promise<{ target: string | null; title: string | null; label: string | null; cursor: string } | null> {
   return window.evaluate(`(() => {
     const el = document.elementFromPoint(${point.x}, ${point.y})
     const link = el && el.closest('[data-testid="page-link"]')
@@ -309,9 +309,10 @@ export function linkAt(
     return {
       target: link.getAttribute('data-target'),
       title: link.getAttribute('title'),
+      label: link.getAttribute('aria-label'),
       cursor: getComputedStyle(link).cursor
     }
-  })()`) as Promise<{ target: string | null; title: string | null; cursor: string } | null>
+  })()`) as Promise<{ target: string | null; title: string | null; label: string | null; cursor: string } | null>
 }
 
 /** Waits until the open book's current page is `page`. */

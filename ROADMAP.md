@@ -179,7 +179,7 @@ Build order:
 - [ ] F-041 Fullscreen reading: `F11` and a toolbar button; in fullscreen the toolbar, indicator row and arrows step back and return at the screen edges (ready; Team A 1st)
 - [ ] F-042 Facing-pages shift: a per-book switch that pairs pages 1-2, 3-4 instead of cover alone; D17 has the line since 2026-12-20 (ready; Team A 2nd)
 - [x] F-043 Evening theme by the clock: Sepia or Dark between two times of this PC's clock; a manual pick wins until the evening ends (done (review), merged 2026-12-20; Gate 2 product acceptance: Accept, product-owner 2026-12-20)
-- [ ] F-045 Link peek: rest on a link inside the book, or `Alt` + click, for a small preview of the target page; a click still jumps (ready; Team B 2nd)
+- [x] F-045 Link peek: rest on a link inside the book, or `Alt` + click, for a small preview of the target page; a click still jumps (done (review), merged 2026-12-23 as `6ec7f56`; Gate 2 product acceptance: Accept, product-owner 2026-12-23; the full e2e runs at the end of this merge wave)
 - [ ] F-046 Turn a page, step 2: the `Turn page` button on each page, and a turned scanned page is read again by OCR, and every OCR result records its turn (ready; last, alone)
 
 ### v0.11 Study

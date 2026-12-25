@@ -39,10 +39,13 @@ Out (goes to docs/backlog.md):
 | `Ctrl` + wheel, pinch | Zoom one step per 100 of accumulated delta (`deltaY` < 0 → in); prevented in every state | Same |
 | `Ctrl+=`, `Ctrl++` / `Ctrl+-` / `Ctrl+0` | Zoom in / zoom out / fit spread (F-006) | Same |
 | Click on a link area | Follow the link (F-025); a click outside every link area does nothing | Same |
+| Pointer rests 500 ms on a link to another page (it moved onto the link; no button down) | Shows a preview of that page beside the link (F-045; not for a web link or a link to a page now shown; nothing while `modalOpen` or the link question is open) (changed by F-045, 2026-12-23: new row) | Same; the preview's placement mirrors |
+| `Alt` + click on such a link | Shows the preview at once without jumping (F-045; with `Ctrl`, `Shift` or `Meta` also held: nothing; on a link that cannot preview: a plain click) (changed by F-045, 2026-12-23: new row) | Same |
 | `Ctrl+,` | Open settings (F-022), any state, also in a text input | Same |
 | `Ctrl+G` | Open go-to-page | Open go-to-page |
 | `Alt+Left` | Back to the page you came from (F-037; nothing without a Back target; works in a text input and on a button; nothing while `modalOpen`, the link question or the library is open; not with `Shift`, `Ctrl` or `Meta`; a repeat does nothing; the browser default is always prevented, also for `Alt+Right`, also with no book open) (changed by F-037, 2026-12-21: new row) | Same key, same result (not mirrored) |
 | `Escape` (in go-to-page) | Close go-to-page | Close go-to-page |
+| `Escape` (link preview open) | Closes the link preview only (F-045): after "closes go-to-page" and "closes the meaning popup", before every later `Escape` step (`docs/releases/v0.2.md`) (changed by F-045, 2026-12-23: new row) | Same |
 | `Ctrl+O` | Open a book (F-001) | Open a book |
 | `Tab` / `Enter` / `Space` on a button | Focus / press that button only (other keys still work) | Same |
 | "Next spread" button | Right edge, arrow points right | Left edge, arrow points left |

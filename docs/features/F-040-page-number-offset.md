@@ -89,7 +89,9 @@ Out:
 - AC-4 (everything follows): Given the offset 2 and a text highlight on PDF page 3 with the
   panel open, then its row reads `1 · page 3`; when I export to Markdown, the heading is
   `## 1 · page 3`. Given `links.pdf` (5 pages, no labels) with `pageOffset: 2` written before
-  launch, F-025's tooltip of page 1's link to PDF page 3 uses the label `1`. After I clear
+  launch, F-025's tooltip of page 1's link to PDF page 3 uses the label `1` (changed by F-045,
+  2026-12-23: this link can peek, so it has no tooltip; its name, `aria-label`, reads
+  `Go to page 1`, and F-045's preview says `Page 1`). After I clear
   the offset ("Use PDF page numbers"), the row reads `Page 3`, the export heading `## Page 3`, the
   indicator on [2, 3] `2–3 of 4`, and the offset is `0` in the file.
 - AC-5 (books with labels): Given `outline.pdf` (labels "Cover", "i", "ii", "1"-"5") open, when I
