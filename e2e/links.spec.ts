@@ -77,13 +77,15 @@ test.describe('links in PDFs', () => {
     const { window, app } = launched
     const { view, links } = await linkRects(generated(LINKS_PDF), 1)
 
-    // Page 3's link: pointer cursor and "Go to page 3" (links.pdf has no page labels).
+    // Page 3's link: pointer cursor and the name "Go to page 3" (links.pdf has no page labels). F-045: it
+    // can peek, so it has no title (the browser tooltip would cover the preview).
     const toPage3 = await scrollPointIntoView(window, 1, view, links[0].rect)
     await expect.poll(() => linkAt(window, toPage3), { timeout: 15_000 }).not.toBeNull()
     await window.mouse.move(toPage3.x, toPage3.y)
     expect(await linkAt(window, toPage3)).toEqual({
       target: 'page',
-      title: 'Go to page 3',
+      title: null,
+      label: 'Go to page 3',
       cursor: 'pointer'
     })
 
@@ -93,6 +95,7 @@ test.describe('links in PDFs', () => {
     expect(await linkAt(window, toWeb)).toEqual({
       target: 'web',
       title: 'https://example.com/',
+      label: expect.stringContaining('example.com'),
       cursor: 'pointer'
     })
 

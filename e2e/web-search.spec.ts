@@ -27,7 +27,13 @@ import { goToInput } from './helpers/navigation'
 import { sentences, waitOcrDone } from './helpers/ocr'
 import { waitOcrLayer, waitOcrLayerBoxes } from './helpers/ocr-text'
 import { openPath, toastTexts } from './helpers/open-book'
-import { readSettingsBytes, readSettingsFile, settingsDialog, writeSettingsFile } from './helpers/settings'
+import {
+  readSettingsBytes,
+  readSettingsFile,
+  settingsButton,
+  settingsDialog,
+  writeSettingsFile
+} from './helpers/settings'
 import {
   deleteButton,
   dragAcross,
@@ -55,8 +61,20 @@ const PREFIX = {
   wikipedia: 'https://en.wikipedia.org/w/index.php?search='
 } as const
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
-/** Past main's 1,000 ms rate limit. */
-const pastRateLimit = () => sleep(1150)
+/**
+ * Waits until main's 1,000 ms rate limit is over. The window starts when main has finished an open, which
+ * its "opened" log line shows; only from then on does the wait count. The rest is the rule's own time.
+ */
+async function pastRateLimit(launched: LaunchedApp): Promise<void> {
+  const sent = (await openedUrls(launched.app)).length
+  await expect
+    .poll(async () => (await logLines(launched, '[search]')).filter((line) => line.includes(': opened (')).length, {
+      timeout: 10_000,
+      message: 'main finished every open'
+    })
+    .toBe(sent)
+  await sleep(1150)
+}
 
 /** The spec's text rule, written out here on purpose (the tests must not import the code they test). */
 const normalize = (text: string): string => text.replace(/­/g, '').replace(/\s+/g, ' ').trim()
@@ -94,6 +112,9 @@ async function openSettings(window: Page): Promise<void> {
 async function closeSettings(window: Page): Promise<void> {
   await window.keyboard.press('Escape')
   await expect(settingsDialog(window)).toBeHidden()
+  // The dialog is hidden before its `close` event has run. The app marks the panel closed in that event and
+  // then focuses the gear button: a Ctrl+, sent before it would be lost.
+  await expect(settingsButton(window)).toBeFocused()
 }
 
 test.describe('search the web', () => {
@@ -149,13 +170,13 @@ test.describe('search the web', () => {
     expect((await requests(app)).blocked, '0 blocked requests').toEqual([])
 
     // The key does the same (a second search, past the rate limit).
-    await pastRateLimit()
+    await pastRateLimit(launched)
     await window.keyboard.press('s')
     await expectOpened(launched, [expected, expected])
     expect((await getHighlightSelection(window)).selection).toBe('text')
 
     // A browser that can't be opened: the toast, and nothing else changes.
-    await pastRateLimit()
+    await pastRateLimit(launched)
     await setOpenExternalReject(app, true)
     await searchButton(window).click()
     await expect.poll(() => toastTexts(window), { timeout: 10_000 }).toContain(TOAST_BROWSER)
@@ -197,7 +218,7 @@ test.describe('search the web', () => {
     await expectOpened(launched, [expected])
     expect((await getHighlightSelection(window)).selectedId, 'the highlight stays selected').toBe(id)
     expect(await toastTexts(window)).toEqual([])
-    await pastRateLimit()
+    await pastRateLimit(launched)
     await window.keyboard.press('S')
     await expectOpened(launched, [expected, expected])
     expect((await getHighlightSelection(window)).selectedId).toBe(id)
@@ -375,7 +396,7 @@ test.describe('search the web', () => {
     expect((await highlightBoxes(window, 2)).length, 'S did not press the focused Highlight button').toBe(1)
 
     // Focus on a row of the highlights panel: S searches the selected highlight.
-    await pastRateLimit()
+    await pastRateLimit(launched)
     await window.keyboard.press('Escape')
     await openPanel(window, 'button', 1)
     await selectHighlight(window, 2, id)
@@ -426,7 +447,7 @@ test.describe('search the web', () => {
       await expect
         .poll(async () => (await readSettingsFile(first.userDataDir))?.['searchSite'], { timeout: 10_000 })
         .toBe(site)
-      await pastRateLimit()
+      await pastRateLimit(first)
       if ((await getHighlightSelection(window)).selection !== 'text') await selectWords(window, 2, 'quick brown fox')
       await searchButton(window).click()
       urls.push(PREFIX[site] + encodeURIComponent(words))
@@ -498,7 +519,7 @@ test.describe('search the web', () => {
     await searchSiteSelect(window).selectOption({ label: 'DuckDuckGo' })
     await expect(searchSiteSelect(window).locator('option:checked')).toHaveText('DuckDuckGo')
     await closeSettings(window)
-    await pastRateLimit()
+    await pastRateLimit(launched)
     if ((await getHighlightSelection(window)).selection !== 'text') await selectWords(window, 2, 'quick brown fox')
     await searchButton(window).click()
     await expectOpened(launched, [bingUrl, PREFIX.duckduckgo + encodeURIComponent(words)])
@@ -540,7 +561,7 @@ test.describe('search the web', () => {
     await expect.poll(() => toastTexts(window), { timeout: 10_000 }).toContain(TOAST_CUT)
 
     // Only spaces and punctuation: disabled, titled, and S does nothing.
-    await pastRateLimit()
+    await pastRateLimit(launched)
     await window.keyboard.press('Escape')
     await selectHighlight(window, 2, await idOf(punctuation))
     await expect(searchButton(window)).toBeDisabled()
@@ -605,7 +626,7 @@ test.describe('search the web', () => {
       .poll(async () => (await logLines(launched, '[search] rejected (rate: too soon)')).length, { timeout: 10_000 })
       .toBe(1)
     expect(await toastTexts(window)).toEqual([])
-    await pastRateLimit()
+    await pastRateLimit(launched)
     expect(await call('another phrase', 'wikipedia')).toEqual({ ok: 'opened' })
     await finish(launched)
   })

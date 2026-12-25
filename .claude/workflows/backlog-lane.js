@@ -22,8 +22,7 @@ const TEAM = A.team || '?'
 const BATCH = A.batch || 'batch'
 const MAX_ITEMS = A.maxItems || 15
 const ATTRIBUTION =
-  'Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n' +
-  'Claude-Session: https://claude.ai/code/session_01EBxpUNbmuTGc1fjqa7aoMB'
+  'Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>'
 const selfCommit = (message) =>
   ` When you are done, run \`git add -A\` and commit with this exact message (subject, blank line, attribution lines):\n\n` +
   `${message}\n\n${ATTRIBUTION}\n\nNever push; there is no remote.`

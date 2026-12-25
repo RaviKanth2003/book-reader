@@ -17,6 +17,7 @@ import { watchOpenBook } from './features/highlights/load-on-open'
 import { bookOpener } from './features/open-book'
 import { pageDrawingIn } from './features/book-spread/page-drawing'
 import { renderedPagesIn } from './features/book-spread/rendered-pages'
+import { peekTestState, setPeekDelay } from './features/link-peek'
 import { notebookHook } from './features/notebook'
 import { installTestHook } from './features/open-book/test-hook'
 import { toggleContents } from './features/contents-panel/contents-button'
@@ -109,6 +110,8 @@ async function start(): Promise<void> {
       setOcrFailure,
       holdOcr,
       jumpHistory,
+      peek: peekTestState,
+      setPeekDelay,
       meaning: { state: () => meaningTestState(meaningStore) },
       notebook: notebookHook
     })

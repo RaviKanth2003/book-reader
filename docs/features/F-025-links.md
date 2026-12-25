@@ -57,7 +57,12 @@ Out (goes to docs/backlog.md):
   pointer and the tooltip is "Go to page <label>" (the page's label, or its number when the book
   has no labels; (changed by F-040, 2026-12-20: F-040's offset label when the book has a saved page
   offset, e.g. "Go to page 1" for PDF page 3 with offset 2) or the web address; clicking a part of the page outside every link area does
-  nothing.
+  nothing. (Changed by F-045, 2026-12-23: a link to a page that is not on screen has **no tooltip**
+  (no `title`): the browser tooltip would cover F-045's preview, which names the page in its
+  caption. Its accessible name (`aria-label`) is still "Go to page <label>". Web links, `other`
+  links and links to a page now shown keep their tooltip. Resting on such a link for 500 ms, or
+  `Alt` + click, shows F-045's preview without jumping; a plain click jumps as before; `Alt` +
+  click on a link that cannot preview is a plain click.)
 
 ## Data and interfaces
 - **Hardening (main):** `app.on('web-contents-created', (_, contents) => guardWebContents(contents))`

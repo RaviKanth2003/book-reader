@@ -25,8 +25,10 @@ import {
   stubOpenExternal,
   type DialogSnapshot
 } from './helpers/links'
+import { meaningOpens, meaningState, popupOf, selectByDrag } from './helpers/meaning'
 import { getOpenBook, openPath } from './helpers/open-book'
 import { readSettingsFile, settingsButton, settingsDialog } from './helpers/settings'
+import { waitTextLayers } from './helpers/text-highlighter'
 import { chooseTheme, type ThemeName } from './helpers/themes'
 import { getZoom, scrollState } from './helpers/zoom'
 
@@ -345,6 +347,32 @@ test.describe('in-app link question', () => {
     })
     await sendLinkDialogInput(app, 'click-cancel')
     await expectDialogClosed(app)
+
+    // F-036: `D` (the meaning key) with a word selected, so it has something to act on.
+    await waitTextLayers(window, [1])
+    await selectByDrag(window, 1, 'Contents')
+    expect(await pageOpenExternal(window, URL_EXAMPLE)).toBe('shown')
+    await expectDialogOpen(app, URL_EXAMPLE)
+    await window.keyboard.press('d')
+    await window.keyboard.press('Shift+D')
+    await app.evaluate(({ BrowserWindow }) => {
+      const contents = BrowserWindow.getAllWindows()[0].webContents
+      contents.sendInputEvent({ type: 'keyDown', keyCode: 'D' })
+      contents.sendInputEvent({ type: 'keyUp', keyCode: 'D' })
+    })
+    await sleep(500)
+    await expect(popupOf(window), 'D opened no meaning popup').toHaveCount(0)
+    expect((await meaningState(window)).open).toBe(false)
+    expect(await meaningOpens(app), 'D did not read the dictionary').toBe(0)
+    await sendLinkDialogInput(app, 'click-cancel')
+    await expectDialogClosed(app)
+    // With the question closed the same key works on the same word.
+    await selectByDrag(window, 1, 'Contents')
+    await window.keyboard.press('d')
+    await expect(popupOf(window)).toBeVisible({ timeout: 15_000 })
+    await window.keyboard.press('Escape') // the popup
+    await expect(popupOf(window)).toHaveCount(0)
+    await window.keyboard.press('Escape') // the selection
 
     // Something that does happen: with the question closed the same keys work.
     await window.keyboard.press('Control+o')
