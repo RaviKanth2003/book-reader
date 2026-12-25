@@ -2,7 +2,7 @@
 id: F-038
 title: Page scrubber
 release: v0.9
-status: ready
+status: done (review)
 depends_on: [F-003, F-004, F-007, F-010, F-013, F-024, F-032, F-033, F-037, F-040]
 ---
 
@@ -10,6 +10,11 @@ Drafted 2026-12-20 from ideas 1 and 4 of `docs/reviews/feature-ideas-2026-11-29.
 "Chapter progress in the page indicator", is folded in).
 Gate 1: decided by Fable (product-owner agent) in the learner's place on 2026-12-20; the learner
 answered the Questions with "accept all" (`docs/reviews/po-decisions-v0.9.md`).
+Changed 2026-12-23 after the plan and the failing tests (Decisions 10 to 13, same decisions file):
+`java precisely.pdf` has chapters; the spread's lowest page decides the chapter; an arrow key with
+no further chapter leaves the preview; three more older tests are listed.
+Gate 2 (2026-12-25): **Accept**, merged as `8f8ca0d` (`docs/reviews/po-decisions-v0.9.md`,
+"F-038 Gate 2"). The spec below reads as built: see Decision 14.
 
 ## User story
 As a reader of long books (100 to 1,300+ pages), I want a bar that shows the whole book with my
@@ -77,13 +82,19 @@ Out:
 - The chapters are the page entries of that level, sorted by page; for two on the same page the
   first in document order wins. Chapter *k* starts at its page and **ends** at the page before
   chapter *k+1* starts; the last chapter ends at the book's last page.
-- The **current chapter** is the one holding the shown spread's first page (`currentPage`, D16).
-  Pages before the first chapter have none.
-- **Pages left** = the chapter's end − the shown spread's last page. 0 or less → `ends here`; 1 →
-  `1 page left`; n → `n pages left`.
+- The **current chapter** is the one holding the **lowest page number of the shown spread**, in both
+  reading directions. It is not `currentPage`: `currentPage` (D16) can be either page of the spread
+  (go-to `xii` in Effective Java gives 13, shown in spread 12–13), and the chapter must not change
+  while the same two pages are shown. Pages before the first chapter have none. (The position mark
+  and `aria-valuenow` do use `currentPage`: AC-3, AC-5.)
+- **Pages left** = the chapter's end − the highest page number of the shown spread. 0 or less →
+  `ends here`; 1 → `1 page left`; n → `n pages left`.
 - The separator in every text below is ` · `: U+00B7 with one space on each side.
 - Example, `outline.pdf` (top level: Preface → 2, Part One → 4, Broken entry, Website, Part Two →
   8): chapters Preface 2–3, Part One 4–7, Part Two 8–8.
+- Example, `java precisely.pdf`: one root entry ("Table of Contents", page 3) with 24 page entries
+  below it, the first on page 4. The root level has 1 page entry, so the chapter level is the one
+  below: the book has chapters, the first starts on page 4, and pages 1–3 have none.
 
 ## Acceptance criteria
 - AC-1 (chapter progress): Given `outline.pdf` in left-to-right, two-page mode, when [4, 5] is
@@ -91,8 +102,11 @@ Out:
   `Part One · ends here · 3–4 (6–7 of 8)`; at [2, 3] `Preface · ends here · i–ii (2–3 of 8)`; at [1]
   (before the first chapter) it reads `Cover (1 of 8)` exactly as before F-038. In single-page mode
   at page 4 it reads `Part One · 3 pages left · 1 (4 of 8)`. Given `buffalo-nationalism-1.pdf` (no
-  outline) and `java precisely.pdf` (1 outline entry: no chapter level), the indicator text equals
-  `formatIndicator`'s, unchanged. Clicking the indicator still opens go-to-page (`Ctrl+G` unchanged).
+  outline), the indicator text equals `formatIndicator`'s, unchanged (`4–5 of 239` at [4, 5]). Given
+  `java precisely.pdf` (one root entry, chapters on the level below, the first on page 4), at [1] and
+  [2, 3] (before the first chapter) the indicator reads `1 of 119` and `2–3 of 119`; at [4, 5] it
+  has a chapter part: the text ends with ` · 4–5 of 119` and its page part is `4–5 of 119`.
+  Clicking the indicator still opens go-to-page (`Ctrl+G` unchanged).
 - AC-2 (small window): Given `Build+Your+API+with+Spring.pdf` (69 outline entries) and `outline.pdf`,
   in a 640 × 480 window, on every chapter of the book (jumped to through go-to-page), then the
   indicator stays inside its row between the two 80 px arrow strips on one line; the page part
@@ -127,7 +141,9 @@ Out:
   gets focus, is shown with the focus ring (`--focus-ring`) and has `role="slider"`,
   `aria-valuemin=1`, `aria-valuemax=8`, `aria-valuenow=2` and `aria-valuetext` equal to the
   indicator's text. When I press `→` (left-to-right book), then a preview moves to the next chapter
-  start (page 4) and the label shows `Part One · 1 (4 of 8)` while the book stays at [2, 3]; `Home` and
+  start (page 4) and the label shows `Part One · 1 (4 of 8)` while the book stays at [2, 3]; with
+  no further chapter start in that direction the preview stays where it is (`→` at 8, `←` at 2 or
+  at 1: unchanged; no wrap, no step to the first or last page); `Home` and
   `End` preview pages 1 and 8; `Enter` jumps to the preview as one jump; `Escape` drops the preview
   (focus stays) and a second `Escape` goes to the global handler as today. In a right-to-left book
   `←` moves the preview forward and `→` back. Given `buffalo-nationalism-1.pdf` (no chapters), `→`
@@ -177,6 +193,9 @@ Out:
     pageCount, direction): Mark[]` — merges marks of one kind that fall into the same CSS pixel column
     (F-039 adds `'bookmark'` sources here)
   - `stepPreview(from, key, chapters, pageCount, direction): number` — the keyboard preview rule
+    (next chapter start `> from` or previous start `< from`; none in that direction → `from`)
+- **Indicator parts:** the page part (`formatIndicator`'s text) is its own element,
+  `data-testid="indicator-page"`, so older tests can keep asserting it exactly.
 - **Outline:** read through F-013's `requestOutline(doc)` when a book's spreads are ready; F-038 reads
   `contentsStore` (`status === 'ok'` → `entries`). A failed read is not retried by F-038 (Contents
   retries it, as today).
@@ -194,7 +213,7 @@ Out:
 - **Input map (F-004 table, updated at Gate 2):** new rows: "Pointer on the scrubber track: press,
   drag, release → jump once on release to the page under the pointer; `Escape` during a drag cancels"
   and "Focused scrubber: `←` / `→` move the preview to the previous / next chapter start (no chapters:
-  5% of the pages), following the reading direction; `Home` / `End` preview first / last page;
+  5% of the pages), following the reading direction, and with no further chapter start the preview stays; `Home` / `End` preview first / last page;
   `Enter` jumps; `Escape` drops the preview". The wheel over the bar keeps F-004's wheel rows. Checked:
   no clash with F-004, F-006, F-010, F-016, F-022, `docs/releases/v0.2.md`, F-035 (`S`), F-036 (`D`),
   F-037 (`Alt+Left`; the bar's plain `←` is a different row) and F-039 (`B`, `Ctrl+Shift+B`; with
@@ -206,7 +225,10 @@ Out:
   strips). The track runs the row's full width along its bottom: 4 px thick, 8 px while hovered,
   dragged or focused; its pointer area is the bottom 12 px of the row. The indicator pill stays
   centered above it and keeps its own clicks where the two overlap. The reading area does not change
-  size (F-003's layout is untouched).
+  size (F-003's layout is untouched). **As built (Gate 2, Decision 14):** the row takes pointer
+  events only while the bar is in it (a book with more than one spread, Library closed). With no
+  bar the row lets the pointer through as before F-038: only the pill and the Back button take
+  clicks. The page area ends above the row, so the row never covers a page.
 - **Shown** while the pointer is in the indicator row, while dragging, and while the bar has focus;
   hidden 1,500 ms after the pointer leaves (a fade of 150 ms; none with reduced motion). Hidden it
   still takes `Tab` focus, which shows it.
@@ -251,6 +273,9 @@ Out:
 - Library open, settings or link question open: no bar input; the Library hides it (D20).
 
 ## Specs and files updated at Gate 2
+Done on 2026-12-25 (F-004, F-013 and F-040 each carry a "changed by F-038" note). No spec-reviewer
+pass was run for the older tests: the product owner read the diffs of the five tests against the
+lines below (they match, none is weaker) and the code review found no weakened test in any round.
 - `docs/features/F-004-navigation.md` "Input map": the two scrubber rows above (owner F-038).
 - `e2e/contents-panel.spec.ts`, two tests change because the outline is now read when the book
   opens. The hooks stay one-shot; no product rule changes. The spec-reviewer confirms at Gate 2 that
@@ -266,6 +291,21 @@ Out:
     assertions are unchanged. The log count changes from exactly 1 to **exactly 2** (two failed
     reads, one line each), with the new "exactly 1" check before the panel opens. This is stricter
     than before (it proves one line per failed read and the retry), approved at Gate 1.
+- Three older tests change because AC-1 puts a chapter part in front of the indicator text of every
+  book with chapters (Decisions 12). No product rule of F-004 or F-040 changes: the page part is
+  still `formatIndicator`'s text, byte for byte. The spec-reviewer confirms at Gate 2 that no check
+  is weaker.
+  - `e2e/page-offset.spec.ts` `F040_AC5_booksWithLabelsIgnoreOffset`: `outline.pdf` at page 4 now
+    reads `Part One · 2 pages left · 1–2 (4–5 of 8)` (whole text asserted). The three
+    `Cover (1 of 8)` checks are unchanged.
+  - `e2e/navigation.spec.ts` `F004_AC6_goToLabelsAndIndicator_bothDirections` (Effective Java) and
+    `F004_AC6_labelEdgeCases` (Java SE 17): the same strings are asserted exactly on the page part
+    (`indicator-page`, helper `expectPageText`). The chapter part is proven by F-038's own tests
+    on `outline.pdf`, not on real books whose titles the fixtures file doesn't record.
+- `docs/features/F-004-navigation.md` "Indicator format" and AC-6: "the indicator reads exactly"
+  becomes "the indicator's page part reads exactly", with a note that F-038 puts the chapter part
+  in front in a book with chapters. `docs/features/F-040-page-number-offset.md` AC-5: the
+  `outline.pdf` text at page 4 with its chapter part.
 - `docs/features/F-013-table-of-contents.md`: AC-4 "one log line has the error name" becomes "each
   failed read writes one log line with the error name"; Test plan, AC-3/AC-4 rows: "the outline is
   read when the book opens (F-038); the tests fail that first read and measure the panel's retry".
@@ -273,11 +313,11 @@ Out:
 ## Test plan
 | AC | Test type | Fixture |
 |---|---|---|
-| AC-1 | unit (`chapterList`, `chapterAt`, `chapterProgressText` incl. one root level, out-of-order and same-page entries) + e2e (indicator text per spread, single-page mode) | `outline.pdf`, `buffalo-nationalism-1.pdf`, `java precisely.pdf` |
+| AC-1 | unit (`chapterList`, `chapterAt`, `chapterProgressText` incl. one root level, out-of-order and same-page entries, a spread listed highest page first) + e2e (indicator text per spread, single-page mode; `java precisely.pdf` before and at its first chapter) | `outline.pdf`, `buffalo-nationalism-1.pdf`, `java precisely.pdf` |
 | AC-2 | e2e (640 × 480 window, every chapter: box and `scrollWidth` checks, `title`) | `Build+Your+API+with+Spring.pdf`, `outline.pdf` |
 | AC-3 | unit (`offsetOfPage`, `scrubberMarks` in both directions) + e2e (hover, marks via `scrubber()`, RTL, delete a highlight, hide timer, hidden states) | `outline.pdf`, `one-page.pdf` |
 | AC-4 | unit (`pageAtOffset` both directions, clamping) + e2e (40-step drag, `renderedPages()` per step, release, Escape, click, release on shown spread, F-037 history) | `Atomic Habits by James Clear.pdf` |
-| AC-5 | unit (`stepPreview` both directions, no chapters) + e2e (Tab, aria values, keys, Enter, Escape order, other keys global, `modalOpen`, link question) | `outline.pdf`, `buffalo-nationalism-1.pdf`, `links.pdf` |
+| AC-5 | unit (`stepPreview` both directions, no further chapter, no chapters) + e2e (Tab, aria values, keys, Enter, Escape order, other keys global, `modalOpen`, link question) | `outline.pdf`, `buffalo-nationalism-1.pdf`, `links.pdf` |
 | AC-6 | e2e (outline fail once: plain indicator, then Contents retry fills it; fail twice: error state; delay set before open; highlights load fail) | `outline.pdf`, `highlight-text.pdf` |
 | AC-7 | unit (contrast of the eight named pairs over the token values of the 3 themes × 2 looks) + e2e (reduced motion; marks per pixel column; drag with `renderedPages()`) | `outline.pdf`, `javabook.pdf` |
 
@@ -302,6 +342,23 @@ product-owner agent (`docs/reviews/po-decisions-v0.9.md`).
    darker one so it's visible in every theme"; lowest contrast on the track 8.3:1).
 8. F-039 adds the bookmark marks; F-038 ships without them.
 9. Build order: third in v0.9, after F-040 and F-037.
+
+Decided 2026-12-23 by the product-owner agent, after the plan's "Spec problems" and the tester's
+finding (`docs/reviews/po-decisions-v0.9.md`, "F-038 after the plan and the tests"):
+
+10. `java precisely.pdf` **has chapters** (one root entry, 24 page entries below, the first on page
+    4). The Chapters rule stands; AC-1's "no chapter level" was a wrong reading of the fixture.
+11. The current chapter comes from the **lowest page of the shown spread**, pages left from the
+    highest; the position mark and `aria-valuenow` keep `currentPage`.
+12. Older tests touched by the new indicator text: `F040_AC5_booksWithLabelsIgnoreOffset` asserts the
+    new whole text; the two F-004 AC-6 tests assert the same strings on the page part.
+13. An arrow key with no further chapter start in its direction leaves the preview where it is.
+
+Decided 2026-12-25 at Gate 2 by the product-owner agent (`po-decisions-v0.9.md`, "F-038 Gate 2"):
+
+14. The indicator row takes pointer events **only while the bar is in it** (more than one spread,
+    Library closed); the plan gave them to the row always. Accepted as built: where there is no
+    bar, nothing about the row changes for the reader.
 
 ## Open questions
 None.

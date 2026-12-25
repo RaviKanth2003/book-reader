@@ -46,6 +46,8 @@ Out (goes to docs/backlog.md):
 | `Alt+Left` | Back to the page you came from (F-037; nothing without a Back target; works in a text input and on a button; nothing while `modalOpen`, the link question or the library is open; not with `Shift`, `Ctrl` or `Meta`; a repeat does nothing; the browser default is always prevented, also for `Alt+Right`, also with no book open) (changed by F-037, 2026-12-21: new row) | Same key, same result (not mirrored) |
 | `Escape` (in go-to-page) | Close go-to-page | Close go-to-page |
 | `Escape` (link preview open) | Closes the link preview only (F-045): after "closes go-to-page" and "closes the meaning popup", before every later `Escape` step (`docs/releases/v0.2.md`) (changed by F-045, 2026-12-23: new row) | Same |
+| Pointer on the scrubber track (F-038): press, drag, release | Jumps once, on release, to the page under the pointer (one F-037 jump; nothing when that page is already shown); the page does not move during the drag; `Escape` during a drag cancels it and is consumed; a click is a press and release in one place (changed by F-038, 2026-12-25: new row) | Same; the track runs right to left (page 1 at the right) |
+| Focused scrubber (F-038; reached with `Tab` after the page indicator): `←` / `→`, `Home` / `End`, `Enter`, `Escape` | `→` / `←` move a preview to the next / previous chapter start (a book without chapters: 5% of the pages, at least 1); with no further chapter start the preview stays; `Home` / `End` preview the first / last page; `Enter` jumps to the preview (one F-037 jump); `Escape` drops the preview, a second `Escape` acts as everywhere. Every other key acts as in this table. Nothing while `modalOpen` or the link question is open (changed by F-038, 2026-12-25: new row) | `←` moves the preview forward, `→` back; the rest is the same |
 | `Ctrl+O` | Open a book (F-001) | Open a book |
 | `Tab` / `Enter` / `Space` on a button | Focus / press that button only (other keys still work) | Same |
 | "Next spread" button | Right edge, arrow points right | Left edge, arrow points left |
@@ -57,6 +59,11 @@ Out (goes to docs/backlog.md):
   the reading-start side of the indicator when there is a Back target. Page keys, the wheel,
   `Home` and `End` are not jumps. `Alt+Right` is reserved (always prevented, does nothing): no
   later feature may take `Alt+Left` or `Alt+Right`.
+- **Scrubber (changed by F-038, 2026-12-25):** the indicator row also holds F-038's bar along its
+  bottom edge, for a book with more than one spread while the Library is closed; only then does
+  the row itself take pointer events (the pill and the Back button always do). A scrub is a jump
+  (`jumpToPage(page, 'scrubber')`). The wheel over the bar keeps the wheel rows above. The focused
+  bar keeps only the six keys of its row, the same pattern as go-to-page's text input.
 - **Highlight inputs (v0.2, same in both directions):** drag on a text or scanned page, `H`,
   click on a highlight, `Delete`/`Backspace`, the `Escape` order, `Ctrl+A`, `Ctrl+C` and
   `Ctrl+Shift+H` (highlights panel) are in `docs/releases/v0.2.md` "Input map additions" (F-008,
@@ -103,9 +110,11 @@ Out (goes to docs/backlog.md):
   and the view doesn't move; `Escape` closes it.
 - AC-6: Given `Effective Java (2017, Addison-Wesley).pdf` (413 pages, labels "Cover", "i" to "xx",
   then "1" to "392"), when I enter "xii" or "XII", then page 13 is shown in spread [12, 13] and the
-  indicator reads exactly "xi–xii (12–13 of 413)"; when I enter "1", then the page labelled 1
-  (page 22) is shown and the indicator reads "1–2 (22–23 of 413)"; when I enter "zzz", then the
-  message is "Enter a printed page number or a page from 1 to 413.".
+  indicator's page part reads exactly "xi–xii (12–13 of 413)"; when I enter "1", then the page labelled 1
+  (page 22) is shown and the page part reads "1–2 (22–23 of 413)"; when I enter "zzz", then the
+  message is "Enter a printed page number or a page from 1 to 413.". (Changed by F-038,
+  2026-12-25: "the indicator reads" became "the page part reads"; in a book with chapters F-038
+  puts a chapter part in front, see "Indicator format".)
 - AC-7: Given any book, when the view changes by any route (key, wheel, button, go-to, resize into
   single-page mode), then the indicator matches the pages shown; with `Tab` I can reach "Previous
   spread" and "Next spread", and `Enter` or `Space` on a focused button moves exactly one spread;
@@ -121,6 +130,12 @@ Out (goes to docs/backlog.md):
   has a saved page offset above 0, F-040's offset labels (`i`, `ii`, ... for the pages before the
   first numbered page, then `1`, `2`, ...): with offset 2, `highlight-text.pdf` reads
   `ii–1 (2–3 of 4)`. With no offset the plain form is unchanged
+- **Page part and chapter part (changed by F-038, 2026-12-25):** the text above is the
+  indicator's **page part** (its own element, `indicator-page`; still `formatIndicator`'s text,
+  byte for byte). In a book with chapters, on a spread inside a chapter, F-038 puts
+  `<chapter title> · <pages left> · ` in front: `Part One · 2 pages left · 1–2 (4–5 of 8)`. Only
+  the chapter title is shortened in a narrow window; the page part never is. The button's `title`
+  is then `<chapter title> — Go to page (Ctrl+G)`. Rules: F-038 "Chapters"
 
 ## Go-to rule
 1. Trim spaces.

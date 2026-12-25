@@ -197,6 +197,65 @@ v0.9 that stays away from `features/navigation/`, `book-state.ts`, `src/shared/i
 | F-011 Library | The library over an open book hides the Back button and stops `Alt+Left`; the history is kept |
 | F-038, F-039, F-041, F-042, F-045, F-047, F-049, F-051 (not built yet) | Checked, nothing to change: they name `jumpToPage(page, source)` in `features/navigation/jump.ts`, the seven sources, `getJumpHistory()` and `Alt+Left` as built. F-040: its Back-label promise holds (AC-7 with `pageOffset: 2`) |
 
+## F-038 after the plan and the tests (2026-12-23)
+
+Open spec questions from the plan ("Spec problems" 1 to 3) and the tester, decided before the build.
+The spec stays `ready`. No advice asked: each answer follows from the user story or from an AC that
+already stands. Failing tests read: commit `4db17ee`.
+
+| # | Question | Decision | Reason |
+|---|---|---|---|
+| 1 | Tester: AC-1 says `java precisely.pdf` has "1 outline entry: no chapter level", but its one root entry ("Table of Contents", page 3) has 24 page entries below it, the first on page 4. The Chapters rule gives it chapters | **The rule stands; AC-1 changes.** The book has chapters from page 4. AC-1 now says: `1 of 119` and `2–3 of 119` before the first chapter, and a chapter part at [4, 5] (text ends with ` · 4–5 of 119`). F-038 Decision 10 | The mistake was mine at Gate 1: I read the fixtures table's "1" (root entries) as the whole outline. The rule's own words ("one root Contents entry uses the level below") were written for exactly this shape, and the story is "how much of the chapter is left": a reader of this book has 24 real chapters. Bending the rule to keep a wrong sentence would take them away |
+| 2 | Plan 2: "the shown spread's first page (`currentPage`, D16)" is two different things; `currentPage` can be the spread's second page (go-to `xii` gives 13 in spread 12–13) | **The lowest page of the shown spread** decides the chapter, in both directions; pages left count from the highest page. The position mark and `aria-valuenow` keep `currentPage` (AC-3, AC-5). Decision 11 | The indicator describes what is on screen. With `currentPage` the chapter name could differ for the same two pages depending on how the reader got there, and could contradict the "pages left" beside it. D16 is untouched: the position is still a page number |
+| 3 | Plan 3: what `→` / `←` do with no further chapter start in that direction | **The preview stays where it is.** No wrap, no step to page 1 or the last page. Decision 13 | The calmer option: a key that sometimes means "next chapter" and sometimes "end of book" surprises; `Home` and `End` already give the ends |
+| 4 | Plan 1: more older tests change than the spec listed | **Accepted as proposed** and listed in the spec. `F040_AC5_booksWithLabelsIgnoreOffset` asserts the new whole text on `outline.pdf`. The two F-004 AC-6 tests assert the same strings, byte for byte, on the page part (`indicator-page`, `expectPageText`). F-004 and F-040 wording follows at Gate 2. Decision 12 | F-004 owns the page part and it is unchanged, so nothing F-004 promises is checked less. The chapter titles of the real books are not in `FIXTURES.md`, so a whole-text assertion there would pin text nobody specified. The spec-reviewer confirms at Gate 2 that no check is weaker |
+
+**Tests against these decisions** (read, not run):
+
+| Test | Matches? |
+|---|---|
+| `scrubber.test.ts` `F038_AC1_chaptersAndProgressText` | Yes: one root level, lowest page for the chapter, highest for pages left (`spread(5, 4)`) |
+| `scrubber.test.ts` `F038_AC5_stepPreviewAndKeys` | Yes: `→` at 8, `←` at 2 and at 1 stay |
+| `page-offset.spec.ts`, `navigation.spec.ts`, `helpers/navigation.ts` | Yes: as decision 4 |
+| `scrubber.spec.ts` `F038_AC1_indicatorPerSpread` | Passes as written (pages 1 and 2–3 of `java precisely.pdf`), but **one check is missing**: at [4, 5] the page part is `4–5 of 119` and the whole text ends with ` · 4–5 of 119` (longer than the page part). Its comment "Books without a chapter level" should name only the buffalo book. For the tester |
+
+**Plan lines that no longer hold:** §5 `F038_AC1_indicatorPerSpread` "unchanged books" counts
+`java precisely.pdf` (it is unchanged only on pages 1–3). The three "Spec problems" are closed as
+proposed; nothing else in the plan moves.
+
+## F-038 Gate 2 (product acceptance, 2026-12-25)
+
+**Accept.** Merged as `8f8ca0d`.
+
+| Checked | Result |
+|---|---|
+| User story (a bar with my place, the chapters and my highlights; the indicator says how much of the chapter is left; move far in one gesture) | Met: AC-1 to AC-7 each have a passing test (`check-ac F-038`, 7 of 7). AC-1 proves the chapter part per spread, AC-3 the marks in both directions, AC-4 one jump on release with one Back entry and no page render on the way |
+| Code review | `code-review-F-038.md`: three rounds, every blocker a test gap, **no defect found in the product code**; after round 3 the last gap (hide delay limited from both sides) was closed and the main session approved (the two fix rounds were used up). Mutation checks: each broken rule now fails its own test |
+| Tests | Unit 1,352; feature and neighbour e2e 62/62. **Full e2e of the merge wave, on this code (F-045 and F-038 together):** 459 of 461 ordinary tests with two workers; 29 of 29 timing tests alone; the 5 `@package` tests left out. The 2 failures are not the scrubber: `F031_AC1_backsUpEverything` passed alone 3/3 (backlog, fast lane); `F014_AC4` on `javabook.pdf` passed alone, failed once more in a 3-times run, then passed 16 of 16, and its first search result takes about 0.37 s with and without the scrubber (it now runs `@serial`; backlog, watch) |
+| Older tests | Five changed, as listed in the spec. Read by me against the spec lines: none checks less (`F013_AC4` is stricter: exactly 1 line, then exactly 2). The spec promised a spec-reviewer confirmation; none was run, the code review's "no test weakened" in each round and this reading stand in for it |
+| Click-through | Not walked yet. Three F-038 lines added to `docs/click-through.md` (v0.9): the indicator, the bar, and "judge in use"; not a condition of this acceptance, as for earlier features |
+| Rules kept | D16 (the bar counts pages; position is `currentPage`), D20 (no bar on the Library), D10 (no log line of its own), F-033 AC-4 (no token added), no saved data, no IPC, nothing in `src/main` |
+
+| # | Question | Decision | Reason |
+|---|---|---|---|
+| 1 | Builder's deviation: the plan gave the indicator row pointer events always; as built the row takes them only while the bar is in it (more than one spread, Library closed) | **Accepted as built**; written into the spec (Decision 14) and F-004 | The smaller, calmer option: where there is no bar (a one-spread book, the Library) the row behaves exactly as before F-038, so nothing can be caught by an empty strip. Nothing the reader was promised is lost: the row needs the pointer only to show the bar. The page area ends above the row (`bottom-12`), so the row never covers page content either way |
+| 2 | Review round 1, non-blocking 1: a pointer brushing over and off the **focused** bar drops the keyboard preview, though AC-5 says only moving focus away (or `Escape`) drops it | Does not hold acceptance; **fast-lane fix**, failing test first | A rule bent by accident is fixed, not documented away. It is rare (keyboard and pointer on the bar at once) and costs one key press |
+| 3 | Non-blocking 2 and 3: no test for "never shown while a book loads"; `F038_AC6_highlightsLoadFails` failed once in a modified copy | Backlog: a test line (fast lane) and a watch line | Tests only; the product behaves as specified |
+| 4 | The 2 full-e2e failures | Do not hold acceptance | Neither test touches the bar, both pass alone, and the search time is the same with and without the scrubber |
+| 5 | F-045's acceptance waited for this full e2e | **Closed: it stands.** No failure names the peek; noted in `po-decisions-v0.10.md` and the ROADMAP line | The condition I set on 2026-12-23 is met |
+
+**Older specs brought up to date (job 6).** No rule changed by accident; each note says "changed by F-038, 2026-12-25".
+
+| Spec | What now reads true |
+|---|---|
+| F-038 | `done (review)`; the row's pointer rule as built (Decision 14); the Gate 2 list marked done |
+| F-004 Navigation | Input map: the two scrubber rows; the indicator row holds the bar; AC-6 and "Indicator format": the exact text is the **page part**, with the chapter part in front in a book with chapters |
+| F-013 Contents | The outline is read when the book opens, once, shared with the panel; AC-4: one log line per failed read; test plan rows for AC-3 and AC-4 |
+| F-040 Page number offset | AC-5: `outline.pdf` at page 4 reads with its chapter part |
+| F-037, F-039, F-041, F-045, F-048 | Checked, nothing to change: `'scrubber'` is one of F-037's jump sources as built; F-039 and F-048 name `scrubberMarks`, `chapterList` and `chapterAt` as built |
+
+**Backlog lines added:** the spec's Out items, the fast-lane fix of row 2, the two test lines of row 3, and the `F014_AC4` watch line.
+
 ## Questions left for the learner
 
 None.

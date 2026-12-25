@@ -163,6 +163,17 @@ export interface BookReaderTestHook {
   peek(): { open: boolean; page: number | null; canvases: number; released: number; cancelled: number }
   /** F-045: holds every preview drawing back by `ms` (0: none). */
   setPeekDelay(ms: number): void
+  /**
+   * F-038: the page scrubber: trackBox in window CSS px; marks' x and `position` (the knob) in CSS
+   * px from the track's left edge; `preview` is the hovered, dragged or keyboard-chosen page.
+   */
+  scrubber(): {
+    visible: boolean
+    trackBox: HookBox | null
+    marks: { kind: string; page: number; x: number }[]
+    position: number
+    preview: { page: number; label: string } | null
+  }
   /** F-013: delays the NEXT outline load by `ms` (like setHighlightsLoadDelay). */
   setOutlineDelay(ms: number): void
   /** F-013: the NEXT outline load rejects with an error named FormatError. */

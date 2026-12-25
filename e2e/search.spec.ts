@@ -442,7 +442,8 @@ test.describe('search in book', () => {
     await expectNoPageErrors(launched)
   })
 
-  test('F014_AC4_javabookSmoothAndCancels', async () => {
+  // @serial: it measures time (the first count within 1 s).
+  test('F014_AC4_javabookSmoothAndCancels', SERIAL, async () => {
     test.setTimeout(240_000)
     const { window } = launched
     expect(BOOK_PAGES[JAVABOOK]).toBe(1313)

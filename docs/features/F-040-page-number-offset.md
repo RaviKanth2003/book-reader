@@ -95,7 +95,10 @@ Out:
   the offset ("Use PDF page numbers"), the row reads `Page 3`, the export heading `## Page 3`, the
   indicator on [2, 3] `2–3 of 4`, and the offset is `0` in the file.
 - AC-5 (books with labels): Given `outline.pdf` (labels "Cover", "i", "ii", "1"-"5") open, when I
-  press `Ctrl+G`, then the go-to panel has no offset control and the indicator is unchanged. Given a
+  press `Ctrl+G`, then the go-to panel has no offset control and the indicator is unchanged (changed by F-038,
+  2026-12-25: `outline.pdf` has chapters, so at page 4 the indicator reads
+  `Part One · 2 pages left · 1–2 (4–5 of 8)`; the page part `1–2 (4–5 of 8)` and `Cover (1 of 8)`
+  on page 1 are as before). Given a
   `books\<key>.json` for `outline.pdf` with `pageOffset: 3` written before launch, then every label
   is still the PDF's (the saved number is ignored, not deleted, and the file is not rewritten on
   open).

@@ -279,7 +279,7 @@ test.describe('F-040 page number offset', () => {
     await openBookAt(launched, OUTLINE, { page: 1 })
     await expectIndicator(window, 'Cover (1 of 8)')
     await setCurrentPage(window, 4)
-    await expectIndicator(window, '1–2 (4–5 of 8)')
+    await expectIndicator(window, 'Part One · 2 pages left · 1–2 (4–5 of 8)')
     await openGoTo(window)
     await expect(setPrintedButton(window)).toHaveCount(0)
     await expect(useNumbersButton(window)).toHaveCount(0)

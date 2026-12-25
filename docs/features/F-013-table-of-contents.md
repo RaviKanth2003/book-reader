@@ -53,8 +53,9 @@ Out (goes to docs/backlog.md):
   disabled with the tooltip "This entry doesn't point to a page", and clicking it changes nothing;
   clicking "Website" shows F-025's "Open in your browser?" box with `https://example.com/` and
   opens nothing on "Cancel"; given an outline that PDF.js fails to read, the panel shows `Couldn't
-  read the table of contents of "<file name>".` with a `--danger` icon and one log line has the
-  error name; given an outline of 6,000 entries, 20 levels deep, with a 1,000-character title, the
+  read the table of contents of "<file name>".` with a `--danger` icon and each failed read writes one log
+  line with the error name (changed by F-038, 2026-12-25: the outline is first read when the book
+  opens, so a failed read at the open and a failed retry by the panel give two lines); given an outline of 6,000 entries, 20 levels deep, with a 1,000-character title, the
   panel shows the first 5,000 entries, at most 16 levels, and the title cut to 300 characters
   with "…"; after these steps `main.log` doesn't contain "Lantern" (an outline title, D10).
 
@@ -85,6 +86,11 @@ Out (goes to docs/backlog.md):
   is disabled
 - **Long lists:** rows outside the panel's scroll view aren't mounted (F-010's windowing over a
   fixed row height), so 5,000 entries open within the time F-010 AC-6 allows (1 s)
+- **When the outline is read (changed by F-038, 2026-12-25):** once per book, through
+  `requestOutline(doc)`, when the book's spreads are ready (F-038 needs the chapters for the page
+  indicator and the scrubber); the panel uses the same result and does not read it twice. A
+  failed read is tried again only when Contents is opened. The hooks `failNextOutline` and
+  `setOutlineDelay` are one-shot: they act on the next read, which is now the one at the open
 - **Test hooks:** `__bookReaderTest.contentsRows() → { title, level, label, current, disabled
   }[]` and `setOutlineDelay(ms)`; outline failures and limits are tested with F-002's fake engine
 - **Fixture** `outline.pdf` (added to `scripts/generate-fixtures.mjs`, `fixture-spec.mjs`, the
@@ -133,8 +139,8 @@ Out (goes to docs/backlog.md):
 |---|---|---|
 | AC-1 | unit (`flattenOutline` with collapsed sets) + e2e (button and shortcut; rows via `contentsRows()`; collapse and expand; one panel at a time; entry count vs PDF.js `getOutline` read in the test through `scripts/lib/pdfjs-node.mjs`; 640 × 480 toolbar) | outline.pdf (new), Build+Your+API+with+Spring.pdf |
 | AC-2 | unit (`currentEntryId` table incl. out-of-order entries) + e2e (click and `Enter`; current page; current mark follows go-to-page (and `→` in single-page mode); named destination; both directions; 800 px window) | outline.pdf (new) |
-| AC-3 | e2e (no outline; slow load via `setOutlineDelay`; no book; `Escape` and focus return) | buffalo-nationalism-1.pdf, outline.pdf (new) |
-| AC-4 | unit (`getOutline` with the fake engine: failure, limits, long title, unresolvable destination, other URL schemes) + e2e (broken entry; "Website" with F-025's dialog recorder; search `main.log` for "Lantern") | outline.pdf (new) |
+| AC-3 | e2e (no outline; slow load via `setOutlineDelay`; no book; `Escape` and focus return). Changed by F-038, 2026-12-25: the outline is read when the book opens, so the test fails that first read and measures the panel's retry | buffalo-nationalism-1.pdf, outline.pdf (new) |
+| AC-4 | unit (`getOutline` with the fake engine: failure, limits, long title, unresolvable destination, other URL schemes) + e2e (broken entry; "Website" with F-025's dialog recorder; search `main.log` for "Lantern"). Changed by F-038, 2026-12-25: the read at the open and the panel's retry both fail; exactly 1 log line before the panel opens, exactly 2 after | outline.pdf (new) |
 
 ## Open questions
 (none; release doc open question 4 decides the dock)

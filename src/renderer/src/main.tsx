@@ -37,6 +37,7 @@ import { modalStore, zoomStore } from './features/zoom'
 import { meaningStore, meaningTestState } from './features/meaning'
 import { startZoomReset } from './features/zoom/reset-on-open'
 import { jumpHistory, startJump, startJumpKeys } from './features/navigation/jump-app'
+import { scrubberSnapshot } from './features/navigation/scrubber-hook'
 import { Root } from './root'
 import { noticesStore } from './stores/notices-store'
 import { openBookStore } from './stores/open-book-store'
@@ -112,6 +113,7 @@ async function start(): Promise<void> {
       jumpHistory,
       peek: peekTestState,
       setPeekDelay,
+      scrubber: scrubberSnapshot,
       meaning: { state: () => meaningTestState(meaningStore) },
       notebook: notebookHook
     })

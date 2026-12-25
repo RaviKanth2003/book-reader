@@ -24,6 +24,7 @@ import {
   dispatchMixed,
   dispatchWheel,
   expectIndicator,
+  expectPageText,
   focusByTab,
   focusedLabel,
   forwardKey,
@@ -398,23 +399,23 @@ test.describe('navigation', () => {
     for (const direction of DIRECTIONS) {
       await setDirection(window, direction)
       await setCurrentPage(window, 1)
-      await expectIndicator(window, 'Cover (1 of 413)')
+      await expectPageText(window, 'Cover (1 of 413)')
 
       await goTo(window, 'xii')
       await expectShown(window, [12, 13])
       expect(await currentPageOf(window), direction).toBe(13)
-      await expectIndicator(window, 'xi–xii (12–13 of 413)')
+      await expectPageText(window, 'xi–xii (12–13 of 413)')
 
       await window.keyboard.press('Home')
       await expectShown(window, [1])
       await goTo(window, 'XII')
       await expectShown(window, [12, 13])
-      await expectIndicator(window, 'xi–xii (12–13 of 413)')
+      await expectPageText(window, 'xi–xii (12–13 of 413)')
 
       await goTo(window, '1')
       await expectShown(window, [22, 23])
       expect(await currentPageOf(window), direction).toBe(22)
-      await expectIndicator(window, '1–2 (22–23 of 413)')
+      await expectPageText(window, '1–2 (22–23 of 413)')
 
       await goTo(window, 'zzz')
       await expect(goToMessage(window)).toHaveText(
@@ -444,7 +445,7 @@ test.describe('navigation', () => {
     await goTo(window, '1')
     await expectShown(window, [1])
     expect(await currentPageOf(window)).toBe(1)
-    await expectIndicator(window, 'Cover (1 of 243)')
+    await expectPageText(window, 'Cover (1 of 243)')
   })
 
   test('F004_AC7_indicatorFollowsEveryRoute_bothDirections', async () => {
