@@ -103,6 +103,8 @@ Out (goes to docs/backlog.md):
 - Nothing else is saved
 
 ## UI
+(Changed by F-061, 2026-12-25: in the Margin look `Light | Sepia | Dark` is a group in the rail's View menu, shown with a book open; the chosen one has a frame. Same function and saved value as the toolbar control; Settings has the theme as before.)
+
 - Toolbar, right end, before the reading-direction toggle: a three-button group labelled
   "Theme", buttons "Light" (Sun icon), "Sepia" (Coffee icon), "Dark" (Moon icon); icon-only with
   `aria-label` and a tooltip with the same text; the active one highlighted like the direction

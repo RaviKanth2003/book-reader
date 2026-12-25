@@ -2,7 +2,7 @@
 id: F-069
 title: Library in piles (Reading now, then the shelves)
 release: v0.12
-status: ready
+status: done (review)
 depends_on: [F-011, F-012, F-027, F-058, F-060, F-062]
 ---
 
@@ -55,8 +55,8 @@ Out:
 ## Acceptance criteria
 - AC-1 (grid and flow): Given two library folders of 30 and 3 books in Margin, then the rows stand
   on one grid: 4 columns in a 1280 px window, 3 at 860, 2 at 640 (`columns = max(1, floor((W + 24)
-  / 260))`, `W` the width inside the 40 px side padding, 20 px below 900 px; unit-tested, also 6
-  at 1920 and 3 at 1280 with the record open). Each shelf takes as many columns as it has piles; a
+  / 260))`, `W` the width inside the 40 px side padding, 20 px below 900 px; unit-tested on widths, also 3 at 1280 with the record open; a 1920 px window gives 7 today and 6
+  once F-061's 56 px rail is there: the formula decides, Gate 2 note 1; with the rail and the scrollbar, 3 columns start at 862 px). Each shelf takes as many columns as it has piles; a
   shelf that does not fit starts the next row; the last shelf of a row runs to the right edge
   (within 1 px). All boards of a row are at one height (within 1 px). Under each shelf: a 2 px ink
   line on a 9 px plank, and under that, 36 px high, the name (15/600) and the count (13 px,
@@ -64,9 +64,13 @@ Out:
   hover and focus of the name. `Remove folder` stands after the count, on hover and focus of the
   shelf, always reachable with `Tab`.
 - AC-2 (piles): Unit tests of the pure `piles(books)`: it keeps the order, loses no book, gives at
-  most 8 books a pile and 5 to 8 for every pile but the last; adding one book to a fixed list of
-  112 file names changes at most 3 piles (the notes' rule, part 2: the next pile starts at the
-  book with the lowest mixed hash of its file name among places 6 to 9 of what is left). In the
+  most 8 books a pile and 5 to 8 for every pile but the last; the next pile starts at the book
+  with the lowest mixed hash of its file name among places 6 to 9 of what is left (the notes' rule,
+  part 2); and one fixed case: adding `Book 010a.pdf` to the list `Book 001.pdf` to `Book 112.pdf`
+  changes at most 3 piles. That case guards against "simply 8 each", where every pile after the
+  new book changes; it is not a limit for every addition (the notes: 2.2 piles on average, 9 or
+  more in one case in a hundred, for example `Book 000.pdf` at the front of this list: 8 of 17).
+  No book is lost or reordered in any case. In the
   app: books lie top to bottom in a pile, then the next pile to the right, in the scan's order
   (F-011); no pile is higher than 8; after a resize from 1280 to 860 px the same books share a
   pile.
@@ -84,8 +88,8 @@ Out:
   `DeepWork.pdf` on page 95 of 190, `two-pages.pdf` (read to its end) and a book whose file is
   gone, when the Library shows at 1280 x 800, then `Reading now` · `2 books` is the first board,
   the full width. On it, `outline.pdf` lies open: two sheets of 176 x 248 px with 6 px of the
-  book's cloth around them and its foot on the shelf line; the sheet at the reading side carries
-  the book's title, 16/600, centred (until F-070 puts the pages there). Beside it: the title
+  book's cloth around them and its foot on the shelf line; the sheet at the reading side (the side of the saved page: an even page left, an odd page right;
+  Gate 2 note 3) carries the book's title, 16/600, centred (until F-070 puts the pages there). Beside it: the title
   (32/600, at most two lines), `Page 4 of 8` (Mono), a 6 px progress line, and the one filled
   44 px button `Continue reading`, which has the focus when the Library shows and opens the book
   at its saved page on a click or `Enter`. `DeepWork.pdf` lies in the last column as a pile (at
@@ -132,7 +136,9 @@ Out:
   titles.
 - `lib/piles.ts`, pure and unit-tested: `gridColumns(width)`, `piles(books)` (mixed FNV-1a of the
   file name, the notes' part 2), `flowShelves(shelves, columns)` (rows, boards, `continued`),
-  `readingNow(recent, columns)` → `{ current, pile, rest, count }`.
+  `readingNow(recent, columns, unreadable)` → `{ current, pile, rest, count }` (the third argument,
+  the paths known to be unreadable, was added in the build: Gate 2 note 4), `isBeingRead`,
+  `moveInShelf` (the arrow keys).
 - `lib/spine.ts`: `spineColour` picks from eight cloths; new `bookLook(title, pageCount?)` →
   thickness, length step, indent, binding. F-060's `spineWidth`, `bandHeight` and `titleLines`
   are no longer used in Margin.
@@ -151,7 +157,9 @@ notes' part 6.
 
 ## Edge cases
 - A book of one or two pages counts as finished once opened: it lies on `Recent`, never open.
-- The current book is the one open under the Library: `Continue reading` returns to it.
+- The current book is the one open under the Library: `Continue reading` returns to it. (If the
+  book under the Library is on its last spread it is finished and lies on `Recent`; another book
+  lies open then, and `Back to book` is the way back. Gate 2 note 2.)
 - A book being read also lies on its folder's shelf.
 - Eight cloths in place of five: every book's colour may change once, at the update.
 - A title that is Hebrew, Chinese or Japanese lies as a normal line; a Hebrew one starts at the
@@ -186,7 +194,22 @@ Click-through line (added at Gate 2): "Hold the app's Library in Margin beside t
 `piles-final/Piles.png` (and Dark beside `PilesDark.png`): books lie in piles on the boards, the
 book you read lies open, names are under the shelves."
 
-## Specs updated at Gate 2
+## Gate 2 (2026-12-25)
+Product acceptance **Accept**, product-owner agent (`docs/reviews/po-decisions-margin.md`, "F-069
+Gate 2"). Results on the final app code (builder and verifier): unit 1,469 of 1,469, typecheck,
+lint, pins, check-ac 8 of 8, regression 94 of 94, `margin-piles` and `margin-library` 14 of 14
+each after four test faults were fixed by the tester. Pictures of the app were held beside the
+drawings in Light and Dark by the main session: matching, except what F-061 (rail, header) and
+F-070 (pages, chapter) bring.
+1. Columns: the formula decides. "6 at 1920" holds with the rail; 7 without it.
+2. `Continue reading` goes to the book that lies open; a book on its last spread is not that book.
+3. "Reading side" is the saved page's side: even left, odd right (page 1 right).
+4. `readingNow` takes the unreadable paths as a third argument.
+- The review's note (focus on the heading after `Remove from recent` on the open book) is a
+  backlog fix, fast lane.
+- The plan's gaps are in `docs/accepted-gaps.md`, two of them as backlog lines `→ QA team`.
+
+## Specs updated at Gate 2 (done 2026-12-25)
 Not touched before then (F-062 is merging as built):
 - F-060: the upright spine, its width and band, the label column and AC-1 to AC-5's looks are
   replaced by the lying book; its words and its scan fields stay.

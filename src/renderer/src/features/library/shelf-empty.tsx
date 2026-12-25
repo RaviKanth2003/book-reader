@@ -19,7 +19,7 @@ export function ShelfEmpty({
 
   return (
     <div className="flex h-full flex-col items-center justify-center gap-4 bg-reading-bg p-8 text-center">
-      <div aria-hidden="true" className="h-37.5 w-full max-w-md border-b border-(--hairline)" />
+      <div data-board-line="" aria-hidden="true" className="w-full max-w-md" />
       <h2 className="text-xl font-semibold text-text">Your shelf is empty.</h2>
       <Button ref={openButton} variant="primary" size="lg" onClick={onOpen}>
         Open a file

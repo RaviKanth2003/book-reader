@@ -13,7 +13,7 @@ const OPTIONS: ReadonlyArray<{ value: ReadingDirection; label: string; Icon: Luc
   { value: 'rtl', label: 'Right to left', Icon: ArrowLeft }
 ]
 
-const setBookDirection = createDirectionSetter({
+export const setBookDirection = createDirectionSetter({
   store: readingDirectionStore,
   save: (bookKey, direction) => window.bookReader.setBookDirection(bookKey, direction),
   warn

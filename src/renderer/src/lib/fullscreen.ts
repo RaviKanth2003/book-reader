@@ -37,10 +37,17 @@ export function pointerZones(
   }
 }
 
+/** F-061: the Margin rail's zone, at the left edge, in place of the toolbar's top one. */
+export function railZone(point: { x: number; y: number } | null): boolean {
+  return point !== null && point.x < EDGE_PX
+}
+
 export interface ControlsState {
   /** Fullscreen with a book shown: only then are controls hidden. */
   reading: boolean
   zones: PointerZones
+  /** F-061: set in Margin, where `toolbar` is the rail; undefined: the top zone rules. */
+  railZone?: boolean
   /** The control that has keyboard focus. */
   focused: Control | null
   /** Go-to-page, search, a panel, a popup or a dialog is open. */
@@ -53,7 +60,7 @@ export function controlsShown(state: ControlsState): ControlsShown {
   const { reading, zones, focused, somethingOpen, direction } = state
   const ltr = direction === 'ltr'
   return {
-    toolbar: !reading || zones.top || focused === 'toolbar' || somethingOpen,
+    toolbar: !reading || (state.railZone ?? zones.top) || focused === 'toolbar' || somethingOpen,
     indicator: !reading || zones.bottom || focused === 'indicator' || somethingOpen,
     arrowStart: !reading || (ltr ? zones.left : zones.right) || focused === 'arrowStart',
     arrowEnd: !reading || (ltr ? zones.right : zones.left) || focused === 'arrowEnd'

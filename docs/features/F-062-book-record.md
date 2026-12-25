@@ -177,6 +177,12 @@ F-060's regression case becomes "a double-click opens the book".
 
 Light only in e2e. Regression case: AC-1's select-then-open test.
 
+## Changed by F-069 (2026-12-25)
+The ring is on a lying book or on the open book. `Show all <n>` counts boards, not lines: a shelf
+shows two boards, then the button (AC-6). When the record opens and the columns get fewer, the
+page scrolls so that the selected book keeps its height in the window. The record itself, the
+double-click rule and the narrow window are unchanged.
+
 ## Gate 2 (2026-12-25)
 Product acceptance **Accept**, product-owner agent (`docs/reviews/po-decisions-margin.md`, "F-062
 Gate 2"). The merge is the main session's, once this feature's app tests pass on the branch with

@@ -10,6 +10,10 @@ export interface MarginBarProps {
   direction: ReadingDirection
   arrows: Omit<PageArrowsProps, 'direction' | 'children' | 'bar'>
   back: React.ReactNode
+  /** F-061: the book's title, the page's heading. */
+  title: string
+  /** F-061: the Library covers the book. */
+  hidden: boolean
   chapter: string | null
   progress: string | null
   /** null while the labels are pending: the arrows only. */
@@ -25,6 +29,8 @@ export function MarginBar({
   direction,
   arrows,
   back,
+  title,
+  hidden,
   chapter,
   progress,
   pages,
@@ -41,16 +47,20 @@ export function MarginBar({
       data-shown={shown}
       data-margin-bar=""
       data-testid="margin-bar"
-      className={`absolute inset-x-0 bottom-0 flex h-12 items-center gap-3 border-t border-border bg-surface px-2 ${direction === 'rtl' ? 'flex-row-reverse' : ''}`}
+      className={`absolute inset-x-0 bottom-0 flex h-12 items-center gap-3 border-t border-border bg-surface px-2 ${direction === 'rtl' ? 'flex-row-reverse' : ''} ${hidden ? 'invisible' : ''}`}
     >
       <PageArrows direction={direction} {...arrows} bar>
+        {pages !== null && back}
+        {/* F-061 AC-4: the first to shorten, so it gives up width long before the chapter line. */}
+        <h1 data-testid="bar-title" title={title} className="min-w-8 shrink-[9999] truncate text-[15px] font-semibold text-text">
+          {title}
+        </h1>
         {pages === null ? (
           <div className="flex-1" />
         ) : (
           <>
-            {back}
             {chapter !== null && (
-              <div data-testid="bar-chapter" className="flex min-w-0 text-sm text-text">
+              <div data-testid="bar-chapter" className="flex min-w-0 overflow-hidden text-sm text-text">
                 <span className="min-w-0 truncate">{chapter}</span>
                 <span className="shrink-0 whitespace-pre" data-numbers="">{` · ${progress}`}</span>
               </div>

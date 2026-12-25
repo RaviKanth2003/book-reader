@@ -2,7 +2,7 @@
 id: F-061
 title: Rail and View menu
 release: v0.12
-status: ready
+status: done (review)
 depends_on: [F-001, F-005, F-006, F-011, F-021, F-022, F-041, F-043, F-050, F-058, F-059, F-060]
 ---
 
@@ -102,13 +102,15 @@ Out (comes in the named feature; not backlog):
   returns to `View` (while reading in fullscreen: to the page, as F-041 Decision 9). With the keyboard: `Enter` on `View` opens it with focus on its first control,
   `Tab` and the arrow keys move inside it, and the page does not turn while it is open.
 - AC-4 (title on the bar): Given `outline.pdf` open in Margin, then the book's title (F-027) stands
-  on the bar before the chapter line, in the muted colour, and it is the page's `h1` (the toolbar's
+  on the bar before the chapter line, in ink 600, and it is the page's `h1` (the toolbar's
   title was; on the Library and the Notebook, where the bar is hidden, the heading `Library` or
   `Notebook` is the `h1`, so each screen has one). In a 900 px wide window the title is the first thing on the bar to shorten, with an
   ellipsis, and the chapter line the second; the full title shows on hover. **This replaces F-059
   AC-7's order** ("the chapter line is the first to shorten"), which held while the bar had no
   title. Tested with a copy of `outline.pdf` under a long file name, made by the test (it has
-  chapters; the builder checks it has no Info title, so the file name is the title).
+  chapters). `outline.pdf` has an Info title of its own, "Outline", so the test removes the Info
+  title from its copy: then the file name is the title (F-027) and it is long enough to shorten.
+  The fixture itself is not changed (PO, 2026-12-25, during the build).
 - AC-5 (Library and Notebook): Given `outline.pdf` open in Margin, when I click `Library` (or press
   `Ctrl+L`), then the Library covers the reading view, its header starts with `Back to <title>` and
   then the heading `Library`, the rail shows only `Library` (framed), `Notebook` and `Settings`,
@@ -143,8 +145,8 @@ Out (comes in the named feature; not backlog):
 ## UI
 Follows `docs/design/margin/` and the `ui-design` skill's Margin part.
 - Rail: paper colour, a 1 px hairline at its right; icons muted until hover or focus, ink when on;
-  on = 2 px ink frame (never a filled block: filled means "do it"); 8 px between buttons.
-- Menu: paper, 1 px ink edge, no shadow, 4 px corners; controls 36 px; groups divided by hairlines;
+  on = 2 px ink frame (never a filled block: filled means "do it"); 4 px between buttons.
+- Menu: paper, 1 px ink edge, no shadow, 4 px corners; controls 36 px; a hairline above the last block;
   numbers in the Mono font.
 - States: no book (three buttons); Library over a book (three buttons, `Back to <title>`); a book
   loading (the reader buttons show once the book is shown, as the toolbar's do today); read-only
@@ -165,7 +167,8 @@ plan's "Accepted gaps". The Classic toolbar tests stay unedited. **F-058's, F-05
 Margin tests change where this feature changes the rule** (the toolbar on top and `Tab` through it,
 F-058 AC-5 and AC-7; the `Books / Notebook` tabs in the header, F-060; the shortening order, F-059
 AC-7): the tester moves or rewrites those steps for Margin, weakens nothing for Classic or Japanese,
-and names each in the report. The builder edits no test. A helper that a Margin test needs
+and names each in the report. `e2e/margin-library.spec.ts` has no step on the `Books / Notebook`
+tabs or on the heading, so that file stays as it is (PO, 2026-12-25, during the build). The builder edits no test. A helper that a Margin test needs
 (open a panel, open Settings) is made to work in both looks when it is first touched.
 
 | AC | Test type (unit / e2e / manual) | Fixture from test-fixtures/FIXTURES.md |
@@ -173,14 +176,31 @@ and names each in the report. The builder edits no test. A helper that a Margin 
 | AC-1 | e2e (rail box, order, names, label on hover and focus, fit size, 640 x 480) | `outline.pdf` |
 | AC-2 | e2e (five buttons and their keys, frame, `Tab` order) | `outline.pdf` |
 | AC-3 | e2e (menu order; one action a group; stays open; `Escape` and focus) + unit (the menu component: open, close, focus return) | `outline.pdf` |
-| AC-4 | e2e (title on the bar, `h1`; at 900 px the title shortens before the chapter line) | `outline.pdf`, and a copy of it under a long file name |
+| AC-4 | e2e (title on the bar, `h1`; at 900 px the title shortens before the chapter line) | `outline.pdf`, and a copy of it under a long file name with its Info title removed |
 | AC-5 | e2e (Library over a book, Back, Notebook and back, second clicks, no book with an empty Library) | `outline.pdf` |
 | AC-6 | unit (`controlsShown`: the left zone in Margin, the top zone elsewhere) + e2e (hidden after 1,500 ms, left zone, `Tab`, menu holds it, page boxes, a click on the bar's left arrow) | `outline.pdf` |
 | AC-7 | e2e (back in Classic: toolbar there, no rail) | `outline.pdf` |
 
 Light only in e2e. Regression case: AC-2's test.
 
-## Specs updated at Gate 2
+## Gate 2 (2026-12-25)
+Product acceptance **Accept**, product-owner agent (`docs/reviews/po-decisions-margin.md`, "F-061
+Gate 2"). The merge is the main session's, once the feature's e2e specs, `margin-record` and the
+regression suite pass on `22ae462`. No full e2e during the migration.
+- As built and accepted: `showNotebook()` also shows the Library screen (the rail opens the
+  Notebook over an open book); a chosen control's frame uses `--focus-ring` (white in Dark); the
+  menu's keys and focus rule are pure functions in `lib/menu.ts` with unit tests, its drawing is
+  proven by e2e; the empty first screen has an `h1` `Library` for screen readers only; the View
+  menu has a small label over each group.
+- **Where the drawings differ** (`DetailReading`, `DetailView`): the bar's title is drawn in ink
+  600 (built muted, as AC-4 said), the rail's buttons 4 px apart (built 8, as "UI" said), a
+  hairline only above the menu's last block (built between all groups). The drawings win
+  (`plan.md` rule 4): done before the merge, with the review's 6 px gap under 1180 px. Only the
+  rail icons' colour at rest is left (backlog, ui-designer).
+- The plan's gaps are in `docs/accepted-gaps.md`, two of them as backlog lines `→ QA team`.
+- Specs brought up to date ("changed by F-061, 2026-12-25"): the list below, and F-004's input map.
+
+## Specs updated at Gate 2 (done 2026-12-25)
 F-001 (Open), F-005, F-006, F-021 (their controls in Margin), F-011 (AC-3, the header), F-022,
 F-041 (the rail and its left zone), F-043 (`until`), F-050 (tabs), F-058 (AC-5, AC-7: no toolbar),
 F-059 (the title; AC-7's shortening order), F-060 (the header without tabs).
@@ -189,7 +209,7 @@ F-059 (the title; AC-7's shortening order), F-060 (the header without tabs).
 Decided by the product-owner agent. Spec review: `docs/reviews/spec-review-margin-2.md`, round 1,
 all findings applied. Checked against `docs/process.md` §4: passes; every dependency is done.
 1. The menu stays open after a choice, except `Fullscreen` (zoom is pressed several times).
-2. The title stands on the bar before the chapter line, muted, and is the first to shorten.
+2. The title stands on the bar before the chapter line, in ink, and is the first to shorten.
 3. Fullscreen without a book is `F11` only: `View` shows with a book.
 4. One run; the planner may split off the View menu before the build.
 5. The builder does not wait for F-062: the store members are fixed by F-062's plan (Build order).
@@ -209,8 +229,9 @@ all findings applied. Checked against `docs/process.md` §4: passes; every depen
      becomes visible (`Library`, 24/600) and the tabs are not drawn.
    - Tests on `main` that this feature changes, all Margin: `F058_AC5_stitchedFocusRing` and
      `F058_AC7_nothingMoves` (`e2e/margin-look.spec.ts`), `F059_AC7_messagesAboveAndNarrow`
-     (`e2e/margin-bar.spec.ts`), the tab steps of `e2e/margin-library.spec.ts`. The tester changes
-     them (Test plan); the builder does not.
+     (`e2e/margin-bar.spec.ts`). The tester changes them (Test plan); the builder does not.
+     `e2e/margin-library.spec.ts` was listed here for its tab steps; it has none (its `Tab` steps
+     are the key, on spines and cards), so it is unchanged (PO, 2026-12-25, during the build).
 
 ## Open questions
 None.

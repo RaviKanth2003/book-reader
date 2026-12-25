@@ -116,6 +116,16 @@ Regression case: AC-1's test. At Gate 2 the ui-designer holds a picture of the o
 F-060 (the scan's third field), F-021 (a second, read-only reader of `direction`), F-038 (a third
 user of the chapter rule), F-069 (the sheets' title is the fallback).
 
+## As built in F-069 (2026-12-25)
+- The open book is `features/library/reading-now.tsx`. Its two sheets exist already; the title
+  lies on the saved page's side (even page left, odd right), which is the side AC-2's rule gives
+  that page, so the pictures replace the sheets without a move.
+- `readingNow(recent, columns, unreadable)` and `isBeingRead` are in `lib/piles.ts`; the current
+  book is `readingNow(...).current`.
+- The thin page-edge lines are drawn left to right today; AC-3 mirrors them.
+- A book open in this session may show the last scan's page in Reading now (accepted gap of
+  F-069): the pictures use the same page as the text, so the two never disagree.
+
 ## Decisions (Gate 1, 2026-12-25)
 1. The page pictures, the chapter and the direction are one feature because they share one
    document load; apart from F-069 because they are the only part that loads a document and

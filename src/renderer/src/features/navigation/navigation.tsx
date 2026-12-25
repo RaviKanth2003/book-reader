@@ -4,6 +4,7 @@
 // so every book gets fresh labels and a closed go-to-page.
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { warn } from '../../app-log'
+import { displayTitle } from '../../lib/book-title'
 import { nextPage, pageFor, previousPage, type MoveAction } from '../../lib/navigation'
 import { chapterList, chapterProgressParts, chapterProgressText } from '../../lib/scrubber'
 import { spreadIndexForPage, type Spread } from '../../lib/spreads'
@@ -65,6 +66,10 @@ export function Navigation({
   const pdfLabels = usePdfLabels(doc)
   const shownLabels = useOffsetLabels(doc, pdfLabels)
   const pageOffset = useOpenBook((state) => state.pageOffset)
+  // F-027's title, on the Margin bar (F-061).
+  const bookTitle = useOpenBook((state) =>
+    state.book === null ? '' : displayTitle(state.metaTitle, state.book.fileName)
+  )
   /** 'pending' until known; null when the book has none. */
   const labels = shownLabels === undefined ? 'pending' : shownLabels
   const [goToOpen, setGoToOpen] = useState(false)
@@ -168,6 +173,8 @@ export function Navigation({
           direction={direction}
           arrows={arrows}
           back={back}
+          title={bookTitle}
+          hidden={libraryShown}
           chapter={parts.title}
           progress={parts.progress}
           pages={labels === 'pending' ? null : parts.pages}

@@ -248,6 +248,16 @@ branch; this acceptance does not claim that run.
 
 **For the learner (nothing to decide).**
 
+## F-061: answers during the build (2026-12-25)
+
+Asked by the tester after the failing tests (1541c46). Neither answer changes what the builder
+builds or what a committed test asserts.
+
+| # | Question | Decision | Reason |
+|---|---|---|---|
+| 1 | AC-4 and the plan (test table, `F061_AC4_titleOnBar`) assume `outline.pdf` has no Info title; it has "Outline" | The test is right, the spec was wrong. AC-4 and the Test plan row now say: the test removes the Info title from its long-named copy, so the file name is the title. The fixture is not changed | The AC is about a long title shortening before the chapter line; a file-name title (F-027) is the way a reader meets a long one, and a temp copy touches no shared fixture. The test already checks the copy has no title of its own. The plan's "check it has no Info title" is replaced by this row; the plan file is the planner's and stays as written |
+| 2 | The spec's Test plan and Decisions list, and plan section 5, name "tab steps" of `e2e/margin-library.spec.ts` to rewrite; there are none | `e2e/margin-library.spec.ts` stays unchanged. The spec now says so in both places | Checked: its only `Tab` steps are the key, on spines and cards; nothing in it uses the `Books / Notebook` tabs or the heading. Nothing to rewrite is not a gap. The tabs not being drawn in Margin is covered by `F061_AC5` in `e2e/margin-rail.spec.ts` |
+
 ## F-062 Gate 2 (product acceptance, 2026-12-25)
 
 **Accept.** Decided on the feature branch with `main` (F-059 included) merged in. The merge is the
@@ -278,3 +288,73 @@ second reader), F-060 (AC-4, AC-5, its regression case). ROADMAP: F-062's own li
 
 **For the learner (nothing to decide).** F-069 carries a note that it is not built as it stands:
 the Piles look comes first.
+
+## F-061 Gate 2 (product acceptance, 2026-12-25)
+
+**Accept.** Decided on the feature branch with `main` (F-062 included) merged in (`22ae462`). The
+merge is the main session's and happens only if the feature's e2e specs, `margin-record` and the
+regression suite pass on that code; this acceptance does not claim that run.
+
+| Checked | Result |
+|---|---|
+| User story (every tool in one rail, every view choice in one menu, no toolbar over the pages) | Met: AC-1 to AC-7 each have a test (`check-ac`, 7 of 7): the rail; its buttons and keys; the View menu with keys and focus; the title on the bar; Library and Notebook; fullscreen with the left zone; Classic's toolbar back |
+| Code review | `code-review-F-061.md`: approved in round 1, 0 blocking, 1 cosmetic. No saved data, IPC or main change; the two saved choices in the menu use the toolbar's own functions and the test asserts both saved files |
+| Tests on `22ae462` (pipeline) | typecheck, lint, pins pass; unit 1,465 of 1,465. e2e: running, the main session's merge condition |
+| Older tests | The builder's commits change no test file; the tester's changes are for Margin only, and `F058_AC7_nothingMoves` still compares Classic before and after (review) |
+| A fault found by a test | A chosen frame was ink on black in Dark; fixed (`dcc0a43`): frames use `--focus-ring` |
+
+| # | Question | Decision | Reason |
+|---|---|---|---|
+| 1 | The bar's title: muted (spec, built) or ink 600 (`DetailReading`)? | **The drawing: ink 600. Backlog, fast lane, style only** | `plan.md` rule 4: drawings win over words for sizes and colours. My AC-4 said muted; the title is the page's heading and should read as one. Harmless today, so it does not hold the merge |
+| 2 | Rail gap: 8 px (spec, built) or 4 px (drawn)? | **4 px, same backlog line** | Same rule |
+| 3 | Menu: labels over the groups and hairlines between all (built), or a hairline only above the last block (`DetailView`)? | **Labels stay; hairlines as drawn, same backlog line** | Same rule; the labels are in the drawing |
+| 4 | Rail icons muted at rest | **As built for now; the ui-designer decides in that batch** | `reading.md` says muted until hover or focus, the drawings show ink: the designer owns that call |
+| 5 | The menu's logic is unit-tested as pure functions only | **Accepted** | Vitest has no DOM here and no package is added for it; the drawing and focus are proven by `F061_AC3_*` e2e |
+| 6 | A hidden `h1` `Library` on the empty first screen | **Accepted** | Every screen keeps one heading; the first-start screen needs no visible one |
+| 7 | `showNotebook()` also sets `shown: true` | **Accepted** | AC-5 needs the Notebook from the rail over an open book; F-062's record line calls it from the Library, where it changes nothing |
+| 8 | Review finding 1: the 6 px gap under 1180 px | **Backlog, same line** | Cosmetic |
+| 9 | The plan's 13 gaps | 11 accepted (three lines); two to the QA team (the search box holding the fullscreen rail; the clipped chapter line at 640 px) | Those two a reader can meet in normal use |
+
+**Older specs brought up to date:** F-001, F-005, F-006, F-021, F-022, F-043 (where their controls
+are in Margin), F-011 and F-060 (the header), F-041 (the rail and the left zone), F-050 (tabs and
+`showNotebook`), F-058 (AC-5, AC-7), F-059 (the title; AC-7's order), F-004 and `v0.2.md` (two
+input-map rows, the `Escape` step). Carried forward: F-057 has a short "As merged in F-061" note;
+F-069 is not touched here (it merges first, from its own branch). ROADMAP: F-061's own lines only.
+
+**For the learner (nothing to decide).**
+
+## F-069: answers during the build (product owner, 2026-12-25)
+
+| # | Question (tester) | Decision | Reason |
+|---|---|---|---|
+| 1 | AC-2 says adding one book to a fixed list of 112 names changes at most 3 piles, but with the specified rule adding `Book 000.pdf` changes 8 of 17; the test uses `Book 010a.pdf` (changes 1). Is the AC meant for a fixed case only? | Yes, one fixed case: `Book 010a.pdf` added to `Book 001.pdf` to `Book 112.pdf` changes at most 3 piles. AC-2 now names the list and the book and says it is not a limit for every addition. The rule itself stays as specified; the committed test already asserts exactly this, so nothing in the build or the tests changes | The notes (`library-piles.md` part 2) never promised a limit: 2.2 piles on average, 9 or more in one case in a hundred. The case is there to catch "simply 8 each", where every pile after the new book changes. A worse case only regroups books on the shelf: order kept, no book lost, nothing saved. Rare and harmless for one reader (learner, 2026-12-25: "lighter testing"), so no stronger rule and no new test. The notes' test line 7 ("at most 3 piles") is read the same way |
+
+No advice asked: the notes' own numbers settle it. affectsBuild: no.
+
+## F-069 Gate 2 (product acceptance, 2026-12-25)
+
+**Accept.** Decided on the feature branch; `main` has only a docs commit since. F-069 merges before
+F-061, so these docs describe the app without the rail.
+
+| Checked | Result |
+|---|---|
+| User story (books lying in piles on shelves, the book I read open on top, one button to go on) | Met: AC-1 to AC-8 each have a test (`check-ac`, 8 of 8): grid and flow; piles; the lying book; Reading now with `Continue reading`; Recent and the states; select, open and keyboard; `Show all` by boards; the saved pictures |
+| The look (AC-8) | The main session held real pictures of the app beside `Piles` and `PilesDark`: matching, except the rail and header (F-061) and the real pages and chapter line (F-070). No difference to decide |
+| Code review | `code-review-F-069.md`: approved in round 1, 0 blocking, 1 non-blocking (below). No main, IPC or saved data |
+| Tests (builder and verifier, final app code) | unit 1,469 of 1,469; typecheck, lint, pins; regression 94 of 94; of the 44 listed e2e 40 passed, the other 4 were test faults the tester fixed; `margin-piles` and `margin-library` then 14 of 14 each |
+
+| # | Item | Decision | Reason |
+|---|---|---|---|
+| 1 | "6 columns at 1920" assumes the rail (7 without) | The formula decides; the spec says so | My example counted F-061's rail; the unit test passes widths |
+| 2 | `Continue reading` and a book under the Library on its last spread | As built: it opens the book that lies open; the edge case is corrected | AC-4's rule is the rule; `Back to book` returns to the other one |
+| 3 | "Reading side" undefined | The saved page's side: even left, odd right | It is where F-070 puts that page, so nothing moves later |
+| 4 | `readingNow` needs the unreadable paths | Accepted: a third argument | "Readable" is known only after a title was tried |
+| 5 | Review finding 1: focus on the heading after `Remove from recent` on the open book | Backlog, fast lane, a failing test first | Nothing is lost; a keyboard reader meets it rarely |
+| 6 | The plan's 15 gaps | 13 accepted (three lines); two to the QA team (a damaged current book; `Tab` after the record's `Close`) | Those two a reader can meet in normal use |
+
+**Older specs brought up to date:** F-004 (two input-map rows), F-011, F-012, F-027, F-060 (what
+piles replace), F-062 (ring, boards, scroll). Carried forward: F-070 and F-057 each have an "As
+built in F-069" note. ROADMAP: F-069's own lines only.
+
+**For the learner (nothing to decide).** Every book's colour changed once, because there are eight
+cloths now.

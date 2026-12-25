@@ -11,8 +11,16 @@ import { expectFullscreen } from './helpers/fullscreen'
 import { highlightsListing, readHighlightsFile, sampleHighlight, writeHighlightsFile } from './helpers/highlights-file'
 import { makeUserDataDir } from './helpers/launch'
 import { bookKey, coverFiles, coverStats, libraryScope, libraryState } from './helpers/library'
-import { areaHl, notebookBody, notebookTab, textHl } from './helpers/notebook'
+import { areaHl, notebookBody, textHl } from './helpers/notebook'
 import { getOpenBook, toastTexts } from './helpers/open-book'
+import {
+  box,
+  css,
+  folderShelves as folderRows,
+  openBookButton,
+  recentShelf as recentRow,
+  stemSelector as stem
+} from './helpers/piles'
 import {
   closeRecord,
   doubleClickAt,
@@ -60,26 +68,8 @@ async function marginData(folders: string[], recent: string[] = [], userDataDir?
   return dir
 }
 
-const recentRow = (window: Page): Locator => window.locator('[data-shelf-row][data-recent-books]')
-const folderRows = (window: Page): Locator => window.locator('[data-shelf-row]:not([data-recent-books])')
-const stem = (name: string): string => `[data-spine][data-file-stem=${JSON.stringify(name)}]`
 const recentSpine = (window: Page, name: string): Locator => recentRow(window).locator(stem(name))
 const folderSpine = (window: Page, name: string): Locator => folderRows(window).locator(stem(name))
-
-async function box(locator: Locator): Promise<{ x: number; y: number; width: number; height: number }> {
-  const found = await locator.boundingBox()
-  if (found === null) throw new Error('element has no box')
-  return found
-}
-
-const css = (locator: Locator, property: string): Promise<string> =>
-  locator.evaluate(
-    (el, name) =>
-      (
-        globalThis as unknown as { getComputedStyle(e: unknown): { getPropertyValue(n: string): string } }
-      ).getComputedStyle(el).getPropertyValue(name),
-    property
-  )
 
 /** The 2 px ink outline, on the spine's button or its wrapper. */
 const hasRing = (spine: Locator): Promise<boolean> =>
@@ -149,8 +139,8 @@ test.describe('Margin library: the book record', () => {
     const panel = await box(record(window))
     expect(Math.abs(panel.width - 360)).toBeLessThanOrEqual(1)
     expect(panel.x + panel.width).toBeGreaterThan(1200 - 20)
-    const after = await box(outline)
-    expect([after.x, after.y]).toEqual([before.x, before.y])
+    // F-069: fewer columns may move a pile sideways; the selected book keeps its height
+    await expect.poll(async () => Math.abs((await box(outline)).y - before.y)).toBeLessThanOrEqual(2)
     expect(await getOpenBook(window)).toBeNull()
 
     await two.click()
@@ -358,7 +348,10 @@ test.describe('Margin library: the book record', () => {
 
     await folderSpine(window, 'highlight-text').click()
     await allLine.click()
-    await expect(notebookTab(window)).toHaveAttribute('aria-selected', 'true')
+    // F-061: the rail's button says which page is shown; Margin has no tabs
+    await expect(
+      window.locator('nav[aria-label="Tools"]').getByRole('button', { name: 'Notebook', exact: true })
+    ).toHaveAttribute('aria-pressed', 'true')
     await expect(notebookBody(window)).toBeVisible()
     await expect(record(window)).toHaveCount(0)
   })
@@ -450,12 +443,12 @@ test.describe('Margin library: the book record', () => {
     expect((await readFile(moved.newPath)).length).toBeGreaterThan(0)
   })
 
-  // Catches: no button, a third line, a button on a short row, a row that doesn't collapse again,
-  // focus lost on the click.
+  // Catches: no button, a third board, a button on a short shelf, a shelf that doesn't collapse
+  // again, focus lost on the click.
   test('F062_AC6_showAll', async () => {
     test.setTimeout(120_000)
     const many = Object.fromEntries(
-      Array.from({ length: 40 }, (_, i) => [`b${String(i + 1).padStart(2, '0')}.pdf`, ONE])
+      Array.from({ length: 112 }, (_, i) => [`b${String(i + 1).padStart(3, '0')}.pdf`, ONE])
     )
     const big = await scope.folder(many)
     const small = await scope.folder({ 'two-pages.pdf': TWO })
@@ -465,49 +458,24 @@ test.describe('Margin library: the book record', () => {
     const row = folderRows(window).nth(0)
     await expect(row.locator('[data-spine]').first()).toBeVisible()
 
-    /** The spines a reader can see (not hidden, not clipped away): how many, on how many lines. */
-    const seen = (): Promise<{ count: number; lines: number }> =>
-      row.evaluate((el) => {
-        interface Rect {
-          top: number
-          bottom: number
-        }
-        interface Node {
-          parentElement: Node | null
-          getBoundingClientRect(): Rect
-          checkVisibility(o: object): boolean
-          querySelectorAll(s: string): ArrayLike<Node>
-        }
-        const style = (globalThis as unknown as { getComputedStyle(e: unknown): { overflowY: string } })
-          .getComputedStyle
-        const root = el as unknown as Node
-        const tops: number[] = []
-        for (const spine of Array.from(root.querySelectorAll('[data-spine]'))) {
-          if (!spine.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true })) continue
-          const rect = spine.getBoundingClientRect()
-          let clipped = false
-          for (let node = spine.parentElement; node !== null && node !== root.parentElement; node = node.parentElement) {
-            if (style(node).overflowY !== 'visible' && rect.top >= node.getBoundingClientRect().bottom - 1) clipped = true
-          }
-          if (!clipped) tops.push(Math.round(rect.top))
-        }
-        return { count: tops.length, lines: new Set(tops).size }
-      })
-
-    const all = row.getByRole('button', { name: 'Show all 40', exact: true })
+    const boards = row.locator('[data-board]')
+    const count = (): Promise<number> => row.locator('[data-spine]').count()
+    const all = row.getByRole('button', { name: 'Show all 112', exact: true })
     await expect(all).toBeVisible()
-    const collapsed = await seen()
-    expect(collapsed.lines).toBe(2)
-    expect(collapsed.count).toBeLessThan(40)
+    await expect(boards).toHaveCount(2)
+    const collapsed = await count()
+    expect(collapsed).toBeLessThan(112)
     await expect(folderRows(window).nth(1).getByRole('button', { name: /^Show / })).toHaveCount(0)
 
     await all.click()
     const fewer = row.getByRole('button', { name: 'Show fewer', exact: true })
     await expect(fewer).toBeFocused()
-    await expect.poll(async () => (await seen()).count).toBe(40)
+    await expect.poll(count).toBe(112)
+    expect(await boards.count()).toBeGreaterThan(2)
     await fewer.click()
     await expect(all).toBeFocused()
-    await expect.poll(seen).toEqual(collapsed)
+    await expect.poll(count).toBe(collapsed)
+    await expect(boards).toHaveCount(2)
   })
 
   // Catches: a narrow record beside the rows or without Close in view; rows that still take Tab
@@ -518,8 +486,15 @@ test.describe('Margin library: the book record', () => {
     const a = await scope.folder({ 'two-pages.pdf': TWO })
     const b = await scope.folder({ 'one-page.pdf': ONE })
     const c = await scope.folder({ 'outline.pdf': OUTLINE })
-    // Recent: two books, so a Recent spine has a next spine right after it
-    const userDataDir = await marginData([a.dir, b.dir, c.dir], [a.path('two-pages.pdf'), b.path('one-page.pdf')])
+    // enough books above outline that the Library has to scroll at 640 x 480
+    const tall = await scope.folder(
+      Object.fromEntries(Array.from({ length: 16 }, (_, i) => [`t${String(i + 1).padStart(2, '0')}.pdf`, ONE]))
+    )
+    // Recent: two books beside the one being read later
+    const userDataDir = await marginData(
+      [a.dir, b.dir, tall.dir, c.dir],
+      [a.path('two-pages.pdf'), b.path('one-page.pdf')]
+    )
     const { app, window } = await scope.launch({ userDataDir })
     await setContentSize(app, 640, 480)
     await expectInnerSize(window, 640, 480)
@@ -539,8 +514,9 @@ test.describe('Margin library: the book record', () => {
     await outline.click()
     await expect(record(window)).toBeVisible()
     const panel = await box(record(window))
-    expect(panel.x).toBeLessThanOrEqual(1)
-    expect(panel.width).toBeGreaterThanOrEqual(620)
+    // F-061: the record covers everything beside the 56 px rail, never the rail
+    expect(Math.abs(panel.x - 56)).toBeLessThanOrEqual(1)
+    expect(panel.width).toBeGreaterThanOrEqual(564)
     const close = await box(closeRecord(window))
     expect(close.y).toBeGreaterThanOrEqual(0)
     expect(close.y + close.height).toBeLessThanOrEqual(480)
@@ -576,7 +552,9 @@ test.describe('Margin library: the book record', () => {
     await setContentSize(app, 1280, 720)
     await expectInnerSize(window, 1280, 720)
     await showLibrary(window)
-    const recent = recentSpine(window, 'outline')
+    // F-069: outline is now being read, so it lies open in Reading now, not on Recent
+    const recent = openBookButton(window)
+    await expect(recent).toHaveAttribute('data-file-stem', 'outline')
     await recent.focus()
     await window.keyboard.press('Enter')
     await expect(record(window)).toBeVisible()

@@ -6,6 +6,7 @@ import {
   controlsShown,
   HIDE_AFTER_MS,
   pointerZones,
+  railZone,
   type Control,
   type ControlsShown
 } from '../../lib/fullscreen'
@@ -17,6 +18,7 @@ import { panelStore } from '../highlights-panel'
 import { libraryStore } from '../library'
 import { meaningStore } from '../meaning'
 import { searchStore } from '../search'
+import { settingsStore } from '../themes'
 import { modalStore } from '../zoom'
 
 const CONTROLS: readonly Control[] = ['toolbar', 'indicator', 'arrowStart', 'arrowEnd']
@@ -89,6 +91,8 @@ function startControls(): () => void {
     const next = controlsShown({
       reading,
       zones,
+      // F-061: in Margin the rail takes the toolbar's place, shown from the left edge.
+      railZone: settingsStore.getState().settings.look === 'margin' ? railZone(point) : undefined,
       focused,
       somethingOpen: open,
       direction: readingDirectionStore.getState().direction
@@ -180,7 +184,8 @@ function startControls(): () => void {
     meaningStore,
     highlightsStore,
     modalStore,
-    readingDirectionStore
+    readingDirectionStore,
+    settingsStore
   ].map((store) => (store as { subscribe(listener: () => void): () => void }).subscribe(update))
   update()
 

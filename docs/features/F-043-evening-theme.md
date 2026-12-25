@@ -161,6 +161,8 @@ One pure function in `src/shared/themes.ts`, used by main and by the page:
 - No IPC, no preload change, no input-map key.
 
 ## UI
+(Changed by F-061, 2026-12-25: in the Margin look the View menu's theme group shows `until 07:00` after a manual pick during the evening, where the toolbar control's tooltip shows it.)
+
 - **Settings**, directly under the Theme row: a radio group `Evening theme`: `Off`, `Sepia`,
   `Dark` (the existing `RadioRow`), help text `Switches by this PC's clock. Nothing is looked up
   online.` When not Off, one line with two labelled time fields, `From` and `To` (native

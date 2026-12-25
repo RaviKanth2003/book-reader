@@ -157,4 +157,24 @@ describe('library store: titles (F-027)', () => {
     store.getState().setRecent([recentBook('D:\\Books\\new.pdf')])
     expect(store.getState().recent[0]?.title).toBeUndefined()
   })
+
+  // Catches: a Library that reopens on the Notebook, and a showNotebook that doesn't show it.
+  it('F061_AC5_tabResetsOnShowAndHide', () => {
+    const store = createLibraryStore()
+    expect(store.getState().tab).toBe('books')
+
+    store.getState().hide()
+    store.getState().showNotebook()
+    expect(store.getState()).toMatchObject({ shown: true, tab: 'notebook' })
+    store.getState().hide()
+    expect(store.getState()).toMatchObject({ shown: false, tab: 'books' })
+
+    store.getState().setTab('notebook')
+    expect(store.getState().tab).toBe('notebook')
+    store.getState().show()
+    expect(store.getState()).toMatchObject({ shown: true, tab: 'books' })
+    store.getState().setTab('notebook')
+    store.getState().setTab('books')
+    expect(store.getState().tab).toBe('books')
+  })
 })

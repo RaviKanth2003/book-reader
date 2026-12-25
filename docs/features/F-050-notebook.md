@@ -243,6 +243,8 @@ The tests write `highlights\<key>.json` (and `books\<key>.json` where said) befo
   are unit-tested on the handler (Decision 14).
 
 ## UI
+(Changed by F-061, 2026-12-25: in the Margin look the `Books | Notebook` tabs are not drawn: the rail has a `Library` and a `Notebook` button, and the heading of the screen is `Library` or `Notebook`. `showNotebook()` in the library store also shows the Library screen, so the rail opens the Notebook over an open book. Classic and Japanese keep the tabs.)
+
 - **Switch:** two tabs, `Books` and `Notebook`, **in the place of the Library's heading**
   (advisor: the tabs are the heading; the active one is filled), pinned at the top of the
   Library's scroll area so they stay in view (the whole header row is pinned). The `Library`

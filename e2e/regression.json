@@ -192,9 +192,19 @@
     "F060_AC3_openedSpineBandSurvivesRemove": "a book's saved page still shows on its spine after Remove from recent and a rescan",
     "F060_AC5_missingAndDamaged": "missing and damaged books are marked, and Relocate and Remove update the saved recent list"
   },
+  "F-061": {
+    "F061_AC2_railButtons": "the rail's buttons and their keys open and close the same panels, with the frame on the one that is open",
+    "F061_AC3_viewMenu": "the View menu zooms, changes theme and reading direction, and the theme and the book's direction are saved",
+    "F061_AC5_libraryAndNotebook": "from the rail, the Library and Notebook open over a book and Back returns to the same page"
+  },
   "F-062": {
     "F062_AC4_recentMissingUnreadable": "removing from recent keeps the saved page and highlights; missing and damaged books are told apart and a moved book can be found again",
     "F062_AC3_latestThreeHighlights": "the book record shows the latest highlights and leaves a damaged highlights file untouched",
     "F062_AC2_recordShowsTheBook": "the book record shows the right book and Continue opens at the saved page"
+  },
+  "F-069": {
+    "F069_AC4_readingNowContinues": "Reading now shows the book being read and Continue reading returns to the saved page",
+    "F069_AC2_pilesInScanOrder": "piles keep every book of a folder in order, also after the window is resized",
+    "F069_AC5_recentAndSheets": "a missing or damaged book stays listed and marked in the Library, nothing is dropped"
   }
 }

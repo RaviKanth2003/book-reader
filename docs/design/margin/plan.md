@@ -164,7 +164,7 @@ Paths are under `src/renderer/src/`, `f/` = `features/`. Sizes are estimates fro
 - **Specs that change:** F-011, F-012, F-030, F-031, F-060, F-062, F-069; F-056 (v0.13) is
   revised to fit.
 
-### F-063 Panels on the left, one Search panel · M · outline
+### F-063 Panels on the left, one Search panel · M · spec: ready (2026-12-25)
 - **Reader sees:** Contents, Highlights and Bookmarks open beside the rail, on the left, one at a
   time, each with the same header. Highlights keeps F-048's chapter headers and five colour squares.
   Search is one panel: the field on top, the results under it; the floating box is gone. On the page
@@ -177,7 +177,7 @@ Paths are under `src/renderer/src/`, `f/` = `features/`. Sizes are estimates fro
 - **Needs:** F-061; F-048 and F-049 merged.
 - **Specs that change:** F-010, F-013, F-014, F-039, F-048, F-049.
 
-### F-064 Notebook and Settings as screens · M · outline
+### F-064 Notebook and Settings as screens · M · spec: ready (2026-12-25)
 - **Reader sees:** the Notebook as a white 720 px column with a spine-coloured block before each
   book's name. Settings is a screen, not a dialog: one column of blocks, `Esc` or the rail leaves.
 - **In:** both screens and their states; the Look group stays, three choices, until F-067.
@@ -242,6 +242,7 @@ Paths are under `src/renderer/src/`, `f/` = `features/`. Sizes are estimates fro
 | 3b | | F-069, then F-070 | Rewritten 2026-12-25 for the Piles look (`library-piles.md`), split in two: F-069 needs no document load and no main change; F-070 adds the page pictures, chapter and direction. Right after F-062, same team. Neither needs F-061 |
 | 3c | | F-057 | Moved here from v0.13 on 2026-12-25; revised for Piles (`PilesDrag`). After F-070, same team; **needs F-061 merged** (the header holds `New shelf` and the drop place). Writes saved data: no accepted gaps there |
 | 4 | F-063 | F-064 | Panels and search; Notebook and Settings. Both touch `app.tsx` in different places: the plans confirm, else one after the other |
+| | | | **Changed 2026-12-25:** one after the other in Team B, F-063 then F-064: both change `app.tsx` and `rail.tsx`. Team C builds F-070 and F-057 beside them (shared: `styles.css` only) |
 | 5 | F-065 | | Changes page size and `book-view.tsx`; nothing beside it |
 | 6 | F-066 | | Stands on F-065 |
 | 7 | F-067 | | Touches the whole test suite |

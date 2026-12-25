@@ -84,6 +84,8 @@ Out (goes to docs/backlog.md):
   decision 2026-11-21, spec-review-F-022 finding 1)
 
 ## UI
+(Changed by F-061, 2026-12-25: in the Margin look `Settings` is the button at the foot of the rail, with the same dialog and `Ctrl+,`; its frame shows while the dialog is open.)
+
 - Toolbar: a "Settings" icon button (Settings/gear icon) at the right end, `aria-label` and tooltip
   "Settings (Ctrl+,)"
   (changed by F-041, 2026-12-25: the `Fullscreen (F11)` button sits just before it, on every

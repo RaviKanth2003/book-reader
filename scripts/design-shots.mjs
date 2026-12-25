@@ -51,13 +51,18 @@ async function app(out, theme) {
     await mkdir(join(data, 'BookReader'), { recursive: true })
     for (const name of ['outline', 'long-title', 'two-pages', 'highlight-text', 'links', 'rtl', 'corrupt'])
       await copyFile(join(ROOT, 'test-fixtures/generated', `${name}.pdf`), join(books, `${name}.pdf`))
+    // F-069: enough books for piles on a second shelf.
+    const more = join(temp, 'More')
+    await mkdir(more)
+    for (let i = 1; i <= 30; i++)
+      await copyFile(join(ROOT, 'test-fixtures/generated/one-page.pdf'), join(more, `Book ${String(i).padStart(2, '0')}.pdf`))
     const recent = ['outline', 'highlight-text', 'gone', 'two-pages'].map((name, i) => ({
       path: join(books, `${name}.pdf`),
       openedAt: `2026-11-${28 - i}T10:00:00.000Z`
     }))
     const save = (name, value) =>
       writeFile(join(data, 'BookReader', name), JSON.stringify({ schemaVersion: 1, ...value }))
-    await save('settings.json', { look: 'margin', theme, ocr: 'off', libraryFolders: [books] })
+    await save('settings.json', { look: 'margin', theme, ocr: 'off', libraryFolders: [books, more] })
     await save('session.json', { lastBook: null, recentBooks: recent })
     const running = await _electron.launch({
       args: [ROOT, `--user-data-dir=${data}`, '--force-device-scale-factor=1'],
@@ -80,6 +85,13 @@ async function app(out, theme) {
       await window.keyboard.press('ArrowRight')
       await window.waitForTimeout(2500)
       await shoot('reading')
+      // F-069: the book just read lies open in Reading now.
+      await window.keyboard.press('ArrowRight')
+      await window.waitForTimeout(1500)
+      await window.keyboard.press('Control+l')
+      await window.locator('[data-continue]').waitFor()
+      await window.waitForTimeout(2000)
+      await shoot('library-reading')
     } finally {
       await running.close()
     }

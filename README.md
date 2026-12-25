@@ -78,15 +78,17 @@ browser.
 ### Looks
 - **Light, Sepia and Dark** reading themes. Dark is completely black, scanned pages included.
 - An **evening theme** that switches to Sepia or Dark between two times you choose.
-- **Margin (preview)**, the new look: ink on paper, with one bar under the pages for the arrows,
-  chapter, marks and page number. Its Library shows your books as cloth spines, and one click opens a
-  book's record with its cover, your page and your latest highlights. Choose it in Settings.
+- **Margin (preview)**, the new look: ink on paper. A narrow rail on the left holds every tool, one
+  **View** menu holds zoom, fit, theme, reading direction and fullscreen, and one bar under the pages
+  has the arrows, title, chapter, marks and page number. In its Library your books lie in piles on
+  shelves, the book you are reading lies open on top with **Continue reading**, and one click on a
+  book opens its record: cover, page and latest highlights. Choose it in Settings.
 - The older **Classic** and **Japanese** looks, which Margin will replace when it is finished.
 
 ### Coming next
-Still being built for Margin, in no fixed order: a Library where your books lie in piles on shelves,
-your own named shelves that you drag books onto, a tool rail on the left, and notes shown in the
-margin beside their lines. [`ROADMAP.md`](ROADMAP.md) has the full plan.
+Still being built for Margin: the open book showing its two real pages, your own named shelves that
+you drag books onto, the panels moved beside the rail, the Notebook and Settings as full screens, and
+notes shown in the margin beside their lines. [`ROADMAP.md`](ROADMAP.md) has the full plan.
 
 ---
 
