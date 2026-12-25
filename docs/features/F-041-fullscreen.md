@@ -200,6 +200,8 @@ Out (goes to `docs/backlog.md`):
   accelerator because there is no native menu (D18), and the page prevents the default anyway.
 
 ## UI
+(Changed by F-061, 2026-12-25: in the Margin look the rail is the `toolbar` control: it steps back while reading and returns when the pointer is within 48 px of the **left** edge (`x < 48`), on `Tab` onto a rail button, and while the View menu, a panel, the search box or Settings is open. It ends above the bar, so the bar's left arrow stays clickable. `Fullscreen` / `Leave fullscreen` is the last item of the View menu; without a book it is `F11` only. Classic and Japanese keep the top zone and the toolbar button.)
+
 - **Toolbar button:** a 32 px IconButton at the right end of the toolbar, before Settings: lucide
   `Maximize` with `aria-label` and tooltip `Fullscreen (F11)`; in fullscreen lucide `Minimize` with
   `Leave fullscreen (F11)`; `aria-pressed`. Shown on every screen (it is not a reading control, so

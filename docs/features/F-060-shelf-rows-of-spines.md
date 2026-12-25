@@ -124,6 +124,8 @@ Out:
 - In Margin the cover queue makes no covers (none is shown); it reads titles only.
 
 ## UI
+(Changed by F-061, 2026-12-25: the Library header in Margin starts with `Back to <title>` over an open book, then the visible heading `Library` (24/600, the `h1`); the `Books / Notebook` tabs are not drawn there. On the empty first screen the `h1` is there for screen readers only.)
+
 Follows `docs/design/margin/` and the `ui-design` skill's Margin part.
 - Spine: 150 px tall, 4 px between spines, 4 px corners; title from 18 px below the stamped double
   line at the head, 13 px text on 16 px lines: two lines from 32 px width, one line under it;
@@ -176,6 +178,14 @@ unedited.
 Light only in e2e. The Classic card grid is proven by the existing suite and is not checked again.
 
 Regression case: AC-4's click-opens-the-book test.
+
+## Changed by F-069 (2026-12-25)
+The upright spine, its width and band, the 150 px label column, one row a folder and `Recent`
+first (AC-1 to AC-3 and "UI") are replaced in Margin by F-069's piles: books lie flat on boards,
+`Reading now` is on top, the name stands under each board, and there are eight cloth colours.
+What stays: the scan's `page` and `pageCount`, titles read without covers, the words of every
+state, missing and unreadable books as white sheets (now lying), the empty Library, the drop
+frame. This spec's Margin tests were rewritten by the tester; their saved-data checks are kept.
 
 ## Changed by F-062 (2026-12-25)
 A click or `Enter` on a spine selects the book and opens its record; a double-click, or `Enter`

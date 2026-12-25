@@ -30,6 +30,8 @@ import { FullscreenButton } from './features/fullscreen/fullscreen-button'
 import { useFullscreenControls } from './features/fullscreen/use-controls'
 import { useControls } from './stores/fullscreen-store'
 import { useOpenBook } from './stores/open-book-store'
+import { Rail } from './features/rail/rail'
+import { useSettings } from './features/themes'
 
 const openWithDialog = (): void => {
   void bookOpener.openWithDialog()
@@ -65,6 +67,8 @@ export function App(): React.JSX.Element {
   // F-041: fullscreen with a book shown: the controls are overlays that step back.
   useFullscreenControls()
   const reading = useControls((state) => state.reading)
+  // F-061: the Margin look has a rail at the left in the toolbar's place.
+  const margin = useSettings((state) => state.settings.look) === 'margin'
 
   // F-026: while the start flow may still reopen a book, the reading area stays plain (AC-2).
   const showEmpty = doc === null && loading === null && !starting
@@ -82,7 +86,10 @@ export function App(): React.JSX.Element {
   }
 
   return (
-    <div className="relative flex h-full flex-col" data-reading={reading || undefined}>
+    <div className={`relative flex h-full ${margin ? 'flex-row' : 'flex-col'}`} data-reading={reading || undefined}>
+      {margin ? (
+        <Rail />
+      ) : (
       <Toolbar
         // The book's name hides while the library is shown: it would read as if that book were open.
         title={book === null || libraryShown ? 'Book Reader' : shownTitle}
@@ -105,9 +112,10 @@ export function App(): React.JSX.Element {
         <FullscreenButton />
         <SettingsButton />
       </Toolbar>
+      )}
       {/* F-010: the reading area and the highlights panel side by side; the panel stays on the
           right in both reading directions (app chrome, not reading order). */}
-      <div data-testid="reading-row" className="relative flex min-h-0 flex-1">
+      <div data-testid="reading-row" className="relative flex min-h-0 min-w-0 flex-1">
         <main aria-label="Reading area" className="relative min-w-0 flex-1 overflow-hidden bg-reading-bg">
           {/* With no book open, the indicator takes the empty state's place rather than
               covering its heading; with a book open, it sits over the page. While the start flow

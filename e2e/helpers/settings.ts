@@ -6,9 +6,9 @@ import { join } from 'node:path'
 import { storageFolder } from './launch'
 import { writeStorageFile } from './saved'
 
-/** The toolbar's gear button: `aria-label` "Settings (Ctrl+,)". */
+/** The toolbar's gear button: `aria-label` "Settings (Ctrl+,)"; in the Margin rail (F-061) "Settings". */
 export const settingsButton = (window: Page): Locator =>
-  window.getByRole('button', { name: 'Settings (Ctrl+,)', exact: true })
+  window.getByRole('button', { name: /^Settings( \(Ctrl\+,\))?$/ })
 
 /** The modal dialog titled "Settings" (a closed one is out of the accessibility tree). */
 export const settingsDialog = (window: Page): Locator =>

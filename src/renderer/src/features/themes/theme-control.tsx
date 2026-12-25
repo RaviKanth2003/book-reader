@@ -7,17 +7,23 @@ import type { Theme } from '../../../../shared/themes'
 import { eveningActiveOf, eveningOf, shownThemeOf } from '../../stores/settings-store'
 import { settingsStore, useSettings } from './index'
 
-const OPTIONS: ReadonlyArray<{ value: Theme; label: string; Icon: LucideIcon }> = [
+export const THEME_OPTIONS: ReadonlyArray<{ value: Theme; label: string; Icon: LucideIcon }> = [
   { value: 'light', label: 'Light', Icon: Sun },
   { value: 'sepia', label: 'Sepia', Icon: Coffee },
   { value: 'dark', label: 'Dark', Icon: Moon }
 ]
 
-export function ThemeControl(): React.JSX.Element {
+/** The shown theme, and when the evening theme returns (null unless a pick overrides it). */
+export function useThemeChoice(): { theme: Theme; until: string | null } {
   const theme = useSettings(shownThemeOf)
   // F-043: after a manual pick in the evening, the tooltip says when the evening theme returns.
   const overridden = useSettings((state) => eveningActiveOf(state) && state.themeOverride !== null)
-  const until = useSettings((state) => eveningOf(state.settings).to)
+  const to = useSettings((state) => eveningOf(state.settings).to)
+  return { theme, until: overridden ? to : null }
+}
+
+export function ThemeControl(): React.JSX.Element {
+  const { theme, until } = useThemeChoice()
   return (
     <div
       role="group"
@@ -25,7 +31,7 @@ export function ThemeControl(): React.JSX.Element {
       // F-013 (learner decision, spike R1): below 800 px the group leaves the toolbar (Theme stays in Settings).
       className="flex shrink-0 items-center gap-1 rounded-md border border-border p-0.5 max-[800px]:hidden"
     >
-      {OPTIONS.map(({ value, label, Icon }) => {
+      {THEME_OPTIONS.map(({ value, label, Icon }) => {
         const active = value === theme
         return (
           <Button
@@ -34,7 +40,7 @@ export function ThemeControl(): React.JSX.Element {
             variant={active ? 'selected' : 'ghost'}
             aria-pressed={active}
             aria-label={label}
-            title={overridden ? `${label} (until ${until})` : label}
+            title={until !== null ? `${label} (until ${until})` : label}
             onClick={() => settingsStore.getState().pickTheme(value)}
             // F-010 (spike R1, learner decision): below 800 px every toolbar icon button is 32 px.
             className="max-[800px]:px-2"

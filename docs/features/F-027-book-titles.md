@@ -113,6 +113,10 @@ Out (goes to docs/backlog.md):
   list can grow later
 
 ## UI
+(Changed by F-069, 2026-12-25: in the Margin look a title lies on one line along its book, in its
+own direction; a book's cloth, length and binding follow the shown title, so they may change once
+when the PDF's title is first read.)
+
 - Card: title in `--text-sm` 600 as in F-011 with a two-line clamp (`-webkit-line-clamp: 2`),
   `overflow-wrap: break-word` so only an overlong word breaks; the `title` attribute holds the
   file name with extension. F-012's "Page 120 of 190" line is unchanged. Error cards use the same

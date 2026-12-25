@@ -52,7 +52,7 @@ const selectedSpine = (): HTMLElement | null => document.querySelector('[data-sp
 
 /** The next or previous spine of the Recent row, taken before the selected one is removed. */
 function recentNeighbour(): HTMLElement | undefined {
-  const spines = [...document.querySelectorAll<HTMLElement>('[data-recent-books] [data-spine]')]
+  const spines = [...document.querySelectorAll<HTMLElement>('[data-recent-card] [data-spine]')]
   const index = spines.findIndex((spine) => spine.getAttribute('aria-pressed') === 'true')
   return spines[index + 1] ?? spines[index - 1]
 }
@@ -61,7 +61,12 @@ function closeRecord(): void {
   const spine = selectedSpine()
   libraryStore.getState().closeRecord()
   // After the render: in a narrow window the rows are inert until then.
-  window.setTimeout(() => spine?.focus({ preventScroll: true }), 0)
+  const key = spine?.dataset.key
+  // F-069: the columns change as the record goes, so the book may be drawn anew: found by its key.
+  window.setTimeout(() => {
+    const now = key === undefined ? null : document.querySelector<HTMLElement>(`[data-key="${CSS.escape(key)}"]`)
+    now?.focus({ preventScroll: true })
+  }, 0)
 }
 
 /** The cover's object URL: the queue's fresh bytes, else the saved one, else asked from the queue. */

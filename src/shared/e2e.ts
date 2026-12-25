@@ -21,6 +21,8 @@ export interface OpenBookSnapshot {
 }
 export type OpenOutcome = 'opened' | 'unchanged' | 'failed' | 'superseded'
 export interface BookReaderTestHook {
+  /** F-069: the Margin Library's shelves as drawn: file stems, a pile top to bottom (Reading now: the open book first). */
+  libraryShelves(): { name: string; boards: number; piles: string[][] }[]
   /** F-041: whether the page is fullscreen. */
   fullscreen(): boolean
   /** F-041: which controls are shown; arrowStart is the previous-page arrow, arrowEnd the next-page one. */

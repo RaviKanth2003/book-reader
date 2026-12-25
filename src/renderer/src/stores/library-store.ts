@@ -41,6 +41,7 @@ export interface LibraryState {
   select(selection: Selection): void
   closeRecord(): void
   setTab(tab: LibraryTab): void
+  /** Shows the Library on the Notebook, also over an open book (F-061's rail). */
   showNotebook(): void
   show(): void
   hide(): void
@@ -68,7 +69,7 @@ export function createLibraryStore(): LibraryStore {
     select: (selected) => set({ selected }),
     closeRecord: () => set({ selected: null }),
     setTab: (tab) => set({ tab, selected: null }),
-    showNotebook: () => set({ tab: 'notebook', selected: null }),
+    showNotebook: () => set({ shown: true, tab: 'notebook', selected: null }),
     show: () => set({ shown: true, selected: null, tab: 'books' }),
     hide: () => set({ shown: false, selected: null, tab: 'books' }),
     setScan: (scan) =>

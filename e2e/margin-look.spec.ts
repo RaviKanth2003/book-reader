@@ -165,14 +165,15 @@ test.describe('Margin look', () => {
     await openContents(window)
     const body = await styles(window, 'document.body')
     expect(body.fontSize).toBe('15px')
-    const open = `Array.from(document.querySelectorAll('header button')).find((b) => b.textContent.trim() === 'Open')`
+    // F-061: no toolbar in Margin; a Contents row is a button in the text font.
+    const open = q('[data-testid="contents-row-button"]')
     expect((await styles(window, open)).fontFamily).toContain(NEXT)
     expect((await styles(window, q('[data-testid="indicator-page"]'))).fontFamily).toContain(MONO)
     for (const family of [NEXT, MONO]) {
       await expect.poll(() => window.evaluate(fontLoaded(family)), { message: `${family} is loaded` }).toBe(true)
     }
 
-    for (const element of [open, q('[data-testid="page-indicator"]')]) {
+    for (const element of [q('nav[aria-label="Tools"] button[aria-label="Search"]'), q('[data-testid="page-indicator"]')]) {
       const button = await styles(window, element)
       expect(button.borderRadius, element).toBe('4px')
       expect(button.boxShadow, element).toBe('none')
@@ -267,12 +268,13 @@ test.describe('Margin look', () => {
     const { window } = await launchMargin()
     expect(await openPath(window, outlinePdf())).toBe('opened')
 
-    const inToolbar = `!!document.activeElement.closest('header') && document.activeElement.tagName === 'BUTTON'`
+    // F-061: the Margin look's buttons are in the rail, the first stop of Tab.
+    const inToolbar = `!!document.activeElement.closest('nav[aria-label="Tools"]') && document.activeElement.tagName === 'BUTTON'`
     for (let i = 0; i < 10; i++) {
       await window.keyboard.press('Tab')
       if (await window.evaluate(inToolbar)) break
     }
-    expect(await window.evaluate(inToolbar), 'Tab reaches a toolbar button').toBe(true)
+    expect(await window.evaluate(inToolbar), 'Tab reaches a rail button').toBe(true)
     const button = await styles(window, 'document.activeElement')
     expect(button.outlineStyle).toBe('dashed')
     expect(button.outlineWidth).toBe('2px')
@@ -355,9 +357,10 @@ test.describe('Margin look', () => {
     await expectBlocked(app)
   })
 
-  // Catches: Margin changing the toolbar's or the panel's box, Classic not getting its boxes back,
-  // and wider text pushing a toolbar button out of the window or over its neighbour. Since F-059 the
-  // indicator row and the pages differ in Margin by design (F059_AC1 proves their fit size).
+  // Catches: Margin changing the panel's box, Classic not getting its boxes back, and a toolbar left
+  // in Margin or a rail button out of the window or over its neighbour. Since F-059 the indicator row
+  // and the pages differ in Margin by design (F059_AC1 proves their fit size); since F-061 the toolbar
+  // is the rail, and the panel starts at the top.
   test('F058_AC7_nothingMoves', async () => {
     test.setTimeout(180_000)
     const { app, window } = await launch(await seeded({ theme: 'light' }))
@@ -369,8 +372,10 @@ test.describe('Margin look', () => {
     async function boxes() {
       const read = async () => ({
         frame: (await window.evaluate(`['header', '[data-overlay="indicator"]', '[data-testid="contents-panel"]',
-          '[data-testid="book-view"]'].map((s) => { const r = document.querySelector(s).getBoundingClientRect()
-          return [r.x, r.y, r.width, r.height].map(Math.round) })`)) as number[][],
+          '[data-testid="book-view"]'].map((s) => { const el = document.querySelector(s)
+          if (!el) return null
+          const r = el.getBoundingClientRect()
+          return [r.x, r.y, r.width, r.height].map(Math.round) })`)) as Array<number[] | null>,
         pages: (await shownPages(window)).map((p) => [p.page, ...[p.box.x, p.box.y, p.box.width, p.box.height].map(Math.round)])
       })
       await waitRendered(window, (await shownPages(window)).length)
@@ -415,27 +420,40 @@ test.describe('Margin look', () => {
     await choose('Margin (preview)', 'margin')
     // frame: header, indicator row, Contents panel, reading area.
     const { frame } = await boxes()
-    expect([frame[0], frame[2]], 'the header and the panel').toEqual([classic.frame[0], classic.frame[2]])
+    expect(frame[0], 'no toolbar in Margin').toBeNull()
+    expect([frame[2]![0], frame[2]![1], frame[2]![2]], 'the panel: same x and width, from the top').toEqual([
+      classic.frame[2]![0],
+      0,
+      classic.frame[2]![2]
+    ])
 
-    const marginBars = await toolbars()
-    marginBars.forEach(({ header, items }, index) => {
-      const at = `at ${widths[index]} px`
-      const buttons = items.filter((item) => item.tag === 'button')
-      expect(buttons.map((b) => b.label), `${at}: every control is there`).toEqual(
-        classicBars[index]!.items.filter((item) => item.tag === 'button').map((b) => b.label)
+    for (const width of widths) {
+      await setContentSize(app, width, 800)
+      await expectInnerSize(window, width, 800)
+      const at = `at ${width} px`
+      const rail = (await window.evaluate(`Array.from(document.querySelectorAll('nav[aria-label="Tools"] button'))
+        .map((b) => { const r = b.getBoundingClientRect()
+          return { label: b.getAttribute('aria-label'), left: r.left, right: r.right, top: r.top, bottom: r.bottom } })`)) as Array<{
+        label: string
+        left: number
+        right: number
+        top: number
+        bottom: number
+      }>
+      expect(rail.map((b) => b.label), `${at}: every rail button`).toEqual(
+        ['Library', 'Notebook', 'Search', 'Contents', 'Highlights', 'Bookmarks', 'View', 'Settings']
       )
-      expect(header.scrollWidth, `${at}: the bar doesn't scroll`).toBeLessThanOrEqual(header.clientWidth)
-      buttons.forEach((a, i) => {
-        expect(a.left, `${at}: ${a.label}`).toBeGreaterThanOrEqual(header.left - 0.5)
-        expect(a.right, `${at}: ${a.label}`).toBeLessThanOrEqual(header.right + 0.5)
-        for (const b of buttons.slice(i + 1)) {
-          const overlap =
-            Math.min(a.right, b.right) - Math.max(a.left, b.left) > 0.5 &&
-            Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 0.5
-          expect(overlap, `${at}: ${a.label} and ${b.label}`).toBe(false)
+      rail.forEach((a, i) => {
+        expect(a.left, `${at}: ${a.label}`).toBeGreaterThanOrEqual(0)
+        expect(a.right, `${at}: ${a.label}`).toBeLessThanOrEqual(56)
+        expect(a.bottom, `${at}: ${a.label}`).toBeLessThanOrEqual(800)
+        for (const b of rail.slice(i + 1)) {
+          expect(a.bottom, `${at}: ${a.label} and ${b.label}`).toBeLessThanOrEqual(b.top + 0.5)
         }
       })
-    })
+    }
+    await setContentSize(app, 1280, 800)
+    await expectInnerSize(window, 1280, 800)
 
     await choose('Classic', 'classic')
     expect(await boxes()).toEqual(classic)

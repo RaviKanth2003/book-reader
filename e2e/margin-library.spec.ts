@@ -1,13 +1,9 @@
-// F-060: the Library as shelf rows of spines, in the Margin look. e2e code has no DOM types:
-// page-side code is a string.
-//
-// Test contract beyond the plan's card attributes: `data-shelf-row` on every row (Recent too),
-// `data-shelf-label` on its 150 px label column; on a spine's button (`data-spine`) the spine colour
-// and the dashed edge; inside its wrapper `data-spine-title`, `data-spine-band`, `data-spine-tip`;
-// `data-testid="spine-blank"` for the grey blanks.
+// F-060: the Library as shelves of books, in the Margin look. e2e code has no DOM types: page-side
+// code is a string. F-069 laid the books flat in piles: the element names are in helpers/piles.ts.
 import { expect, test, type Locator, type Page } from '@playwright/test'
 import { rm } from 'node:fs/promises'
 import { basename, join } from 'node:path'
+import { expectInnerSize, setContentSize } from './helpers/book-spread'
 import { expectCurrentPage, writeBookState } from './helpers/book-state'
 import { stubOpenDialog } from './helpers/dialog'
 import { cancelDrag, dragFiles } from './helpers/drop'
@@ -20,6 +16,19 @@ import {
   removeFolderButtons,
   setFolderDialogResult
 } from './helpers/library'
+import {
+  CLOTH_COLOURS,
+  box,
+  continueButton,
+  css,
+  folderShelves as folderRows,
+  openBookButton,
+  readingNowSection,
+  recentShelf as recentRow,
+  spineBlanks as blanks,
+  stemSelector as stem,
+  stemsOf
+} from './helpers/piles'
 import { getOpenBook, openPath, toastTexts } from './helpers/open-book'
 import { readSession } from './helpers/reopen'
 import { SUCCESS_TOAST, makeMovedBook, relocateButton } from './helpers/relocate'
@@ -35,15 +44,6 @@ const LONG = generated('long-title.pdf')
 
 const WHITE = 'rgb(255, 255, 255)'
 const INK = 'rgb(20, 23, 26)'
-/** The spec's table: spine colour → band colour. */
-const BAND_OF: Record<string, string> = {
-  'rgb(47, 74, 92)': 'rgb(80, 103, 118)',
-  'rgb(122, 46, 58)': 'rgb(143, 79, 90)',
-  'rgb(61, 90, 58)': 'rgb(92, 116, 90)',
-  'rgb(107, 78, 46)': 'rgb(131, 106, 79)',
-  'rgb(75, 63, 114)': 'rgb(104, 94, 137)'
-}
-
 const scope = libraryScope()
 const tempDirs: string[] = []
 test.afterEach(async () => {
@@ -69,35 +69,10 @@ async function marginData(folders: string[], recent: string[] = [], userDataDir?
   return dir
 }
 
-const rows = (window: Page): Locator => window.locator('[data-shelf-row]')
-const recentRow = (window: Page): Locator => window.locator('[data-shelf-row][data-recent-books]')
-const folderRows = (window: Page): Locator => window.locator('[data-shelf-row]:not([data-recent-books])')
-const blanks = (window: Page): Locator => window.getByTestId('spine-blank')
-const stem = (name: string): string => `[data-spine][data-file-stem=${JSON.stringify(name)}]`
 const recentSpine = (window: Page, name: string): Locator => recentRow(window).locator(stem(name))
 const folderSpine = (window: Page, name: string): Locator => folderRows(window).locator(stem(name))
-const recentWrap = (window: Page, name: string): Locator =>
-  window.locator('[data-recent-card]').filter({ has: window.locator(stem(name)) })
 /** The wrapper of a folder spine: its button's parent. */
 const wrapOf = (spine: Locator): Locator => spine.locator('xpath=..')
-
-const stemsOf = (row: Locator): Promise<string[]> =>
-  row.locator('[data-spine]').evaluateAll((all) => all.map((el) => el.getAttribute('data-file-stem') ?? ''))
-
-const css = (locator: Locator, property: string): Promise<string> =>
-  locator.evaluate(
-    (el, name) =>
-      (
-        globalThis as unknown as { getComputedStyle(e: unknown): { getPropertyValue(n: string): string } }
-      ).getComputedStyle(el).getPropertyValue(name),
-    property
-  )
-
-async function box(locator: Locator): Promise<{ x: number; y: number; width: number; height: number }> {
-  const found = await locator.boundingBox()
-  if (found === null) throw new Error('element has no box')
-  return found
-}
 
 /** Presses Tab until `target` has the focus (keyboard focus, so `:focus-visible` rules apply). */
 async function tabTo(window: Page, target: Locator): Promise<void> {
@@ -110,14 +85,14 @@ async function tabTo(window: Page, target: Locator): Promise<void> {
 
 async function showLibrary(window: Page): Promise<void> {
   await window.keyboard.press('Control+l')
-  await expect(recentRow(window)).toBeVisible()
+  await expect(folderRows(window).first()).toBeVisible()
 }
 
 const openFileName = (window: Page) => async (): Promise<string | undefined> => (await getOpenBook(window))?.fileName
 
-test.describe('Margin library: shelf rows of spines', () => {
-  // Catches: folders sorted by name, no Recent row or Recent books missing from their folder row,
-  // covers or folder pills still drawn, no label column, no way left to remove a folder.
+test.describe('Margin library: shelves of books', () => {
+  // Catches: folders sorted by name, no Recent shelf or Recent books missing from their folder shelf,
+  // covers or folder pills still drawn, no name under the board, no way left to remove a folder.
   test('F060_AC1_recentThenFolderRows', async () => {
     test.setTimeout(90_000)
     const one = await scope.folder({ 'one-page.pdf': ONE, 'two-pages.pdf': TWO })
@@ -128,38 +103,41 @@ test.describe('Margin library: shelf rows of spines', () => {
       [first!.dir, second!.dir],
       [two.path('outline.pdf'), one.path('one-page.pdf')]
     )
-    const { window } = await scope.launch({ userDataDir })
+    const { app, window } = await scope.launch({ userDataDir })
+    await setContentSize(app, 1280, 800)
+    await expectInnerSize(window, 1280, 800)
+    const rows = window.locator('[data-shelf-row]')
 
-    await expect(rows(window)).toHaveCount(3)
-    await expect(rows(window).first()).toHaveAttribute('data-recent-books', '')
-    expect(await stemsOf(rows(window).nth(0))).toEqual(['outline', 'one-page'])
+    await expect(rows).toHaveCount(3)
+    await expect(rows.first()).toHaveAttribute('data-recent-books', '')
+    await expect.poll(() => stemsOf(rows.nth(0))).toEqual(['outline', 'one-page'])
     for (const [index, folder] of [first!, second!].entries()) {
-      const row = rows(window).nth(index + 1)
-      expect(await stemsOf(row)).toEqual(folder === one ? ['one-page', 'two-pages'] : ['outline'])
+      const row = rows.nth(index + 1)
+      await expect.poll(() => stemsOf(row)).toEqual(folder === one ? ['one-page', 'two-pages'] : ['outline'])
       const label = row.locator('[data-shelf-label]')
-      expect(Math.abs((await box(label)).width - 150)).toBeLessThanOrEqual(1)
-      await expect(label).toContainText(basename(folder.dir))
-      const path = folder.dir.length <= 48 ? folder.dir : `${folder.dir.slice(0, 20)}…${folder.dir.slice(-24)}`
-      await expect(label).toContainText(`Folder · ${path}`)
-      await expect(label.locator(`[title=${JSON.stringify(folder.dir)}]`)).toHaveCount(1)
+      expect(Math.abs((await box(label)).height - 36)).toBeLessThanOrEqual(1)
+      expect((await box(label)).y).toBeGreaterThan((await box(row.locator('[data-board-line]'))).y)
+      await expect(label.locator('h3')).toHaveText(basename(folder.dir))
+      // on one column the path shows on hover of the name, on more it is written there
+      await label.locator('h3').hover()
+      await expect(row.getByText(new RegExp(`\\\\${basename(folder.dir)}`)).filter({ visible: true })).toHaveCount(1)
     }
     const recentLabel = recentRow(window).locator('[data-shelf-label]')
     await expect(recentLabel).toContainText('Recent')
-    expect(Math.abs((await box(recentLabel)).width - 150)).toBeLessThanOrEqual(1)
     await expect(window.locator('img')).toHaveCount(0)
     await expect(window.getByRole('list', { name: 'Library folders' })).toHaveCount(0)
     await expect(window.getByText(/All books/)).toHaveCount(0)
 
-    // "Remove folder" sits by the folder's label, with today's Undo
+    // "Remove folder" sits by the folder's name, with today's Undo
     await expect(removeFolderButtons(window)).toHaveCount(2)
-    await rows(window).nth(1).getByRole('button', { name: 'Remove folder', exact: true }).click()
+    await rows.nth(1).getByRole('button', { name: 'Remove folder', exact: true }).click()
     await expect(folderRows(window)).toHaveCount(1)
     await window.getByRole('button', { name: 'Undo', exact: true }).click()
     await expect(folderRows(window)).toHaveCount(2)
-    expect(await stemsOf(rows(window).nth(1))).toEqual(first === one ? ['one-page', 'two-pages'] : ['outline'])
+    await expect.poll(() => stemsOf(rows.nth(1))).toEqual(first === one ? ['one-page', 'two-pages'] : ['outline'])
   })
 
-  // Catches: a wrong size, a band on an unread book, a title on one line or unclipped, covers still
+  // Catches: a wrong size, progress on an unread book, a title upright or unclipped, covers still
   // made (titles read by making covers), titles never read, a colour by file name, no tip.
   test('F060_AC2_neverOpenedSpine', async () => {
     test.setTimeout(90_000)
@@ -181,22 +159,19 @@ test.describe('Margin library: shelf rows of spines', () => {
     await expect(title).toHaveText(longTitle)
     await expect(spine).toHaveAccessibleName(`${longTitle}, not started`)
     const size = await box(spine)
-    expect(Math.abs(size.width - 40)).toBeLessThanOrEqual(1)
-    expect(Math.abs(size.height - 150)).toBeLessThanOrEqual(1)
-    await expect(wrapOf(spine).locator('[data-spine-band]')).toHaveCount(0)
+    expect([32, 34, 36]).toContain(Math.round(size.height))
+    expect(size.width).toBeGreaterThan(180)
+    await expect(wrapOf(spine).locator('[data-spine-progress]')).toHaveCount(0)
 
-    expect(await css(title, 'color')).toBe(WHITE)
-    expect(await css(title, 'font-size')).toBe('13px')
-    expect(await css(title, 'writing-mode')).toBe('vertical-rl')
+    expect([WHITE, INK]).toContain(await css(title, 'color'))
+    expect(await css(title, 'font-size')).toBe('14px')
+    expect(await css(title, 'writing-mode')).toBe('horizontal-tb')
     const titleBox = await box(title)
-    // two 16 px lines across the spine, clipped with an ellipsis
-    expect(titleBox.width).toBeGreaterThan(17)
-    expect(titleBox.width).toBeLessThanOrEqual(34)
-    expect(Math.abs(titleBox.y - size.y - 18)).toBeLessThanOrEqual(3)
-    expect(titleBox.y + titleBox.height).toBeLessThanOrEqual(size.y + size.height + 1)
-    expect(
-      (await css(title, '-webkit-line-clamp')) === '2' || (await css(title, 'text-overflow')) === 'ellipsis'
-    ).toBe(true)
+    // one line from 20 px inside the left edge, clipped with an ellipsis
+    expect(titleBox.height).toBeLessThanOrEqual(19)
+    expect(Math.abs(titleBox.x - size.x - 20)).toBeLessThanOrEqual(3)
+    expect(titleBox.x + titleBox.width).toBeLessThanOrEqual(size.x + size.width - 17)
+    expect(await css(title, 'text-overflow')).toBe('ellipsis')
 
     const bad = folderSpine(window, 'bad-title')
     const badTitle = await expectedTitleOf(generated('bad-title.pdf'))
@@ -208,10 +183,12 @@ test.describe('Margin library: shelf rows of spines', () => {
     expect((await coverStats(window)).made).toBe(0)
 
     const colour = await css(spine, 'background-color')
-    expect(Object.keys(BAND_OF)).toContain(colour)
+    expect(CLOTH_COLOURS).toContain(colour)
     for (const name of ['long-b', 'long-c']) {
       await expect(folderSpine(window, name)).toHaveAccessibleName(`${longTitle}, not started`)
       expect(await css(folderSpine(window, name), 'background-color')).toBe(colour)
+      expect((await box(folderSpine(window, name))).height).toBe(size.height)
+      expect((await box(folderSpine(window, name))).width).toBe(size.width)
     }
     const badColour = await css(bad, 'background-color')
 
@@ -223,6 +200,10 @@ test.describe('Margin library: shelf rows of spines', () => {
     await expect(tip).toContainText('long-a.pdf')
     await window.mouse.move(0, 0)
     await expect(tip).toBeHidden()
+    // one Tab stop a shelf (F-069 AC-6): the one last focused there. Leave the shelf, Tab back in.
+    await spine.focus()
+    await window.keyboard.press('Shift+Tab')
+    await expect(tip).toBeHidden()
     await tabTo(window, spine)
     await expect(tip).toBeVisible()
 
@@ -233,7 +214,7 @@ test.describe('Margin library: shelf rows of spines', () => {
     expect(await css(folderSpine(second.window, 'bad-title'), 'background-color')).toBe(badColour)
   })
 
-  // Catches: width or band not from the saved page, folder spines that only know Recent's data.
+  // Catches: thickness or progress not from the saved page, folder books that only know Recent's data.
   test('F060_AC3_openedSpineBandSurvivesRemove', async () => {
     test.setTimeout(90_000)
     const folder = await scope.folder({ 'outline.pdf': OUTLINE })
@@ -242,28 +223,26 @@ test.describe('Margin library: shelf rows of spines', () => {
     const { window } = await scope.launch({ userDataDir })
 
     const checkOpened = async (spine: Locator): Promise<void> => {
-      await expect(wrapOf(spine).locator('[data-spine-band]')).toHaveCount(1)
+      const line = wrapOf(spine).locator('[data-spine-progress]')
+      await expect(line).toHaveCount(1)
       const size = await box(spine)
-      // 28 + 8 / 36, rounded; page 4 of 8 is the lower half
-      expect(Math.abs(size.width - 28)).toBeLessThanOrEqual(1)
-      expect(Math.abs(size.height - 150)).toBeLessThanOrEqual(1)
-      const band = wrapOf(spine).locator('[data-spine-band]')
-      const bandBox = await box(band)
-      expect(Math.abs(bandBox.height - 75)).toBeLessThanOrEqual(2)
-      expect(Math.abs(bandBox.y + bandBox.height - (size.y + size.height))).toBeLessThanOrEqual(2)
-      expect(await css(band, 'background-color')).toBe(BAND_OF[await css(spine, 'background-color')])
-      // under 32 px: the title on one line
-      expect((await box(wrapOf(spine).locator('[data-spine-title]'))).width).toBeLessThanOrEqual(18)
+      // 32 + 8 / 100, rounded; page 4 of 8 is half
+      expect(Math.abs(size.height - 32)).toBeLessThanOrEqual(1)
+      const lineBox = await box(line)
+      expect(Math.abs((await box(line.locator('[data-spine-fill]'))).width / lineBox.width - 0.5)).toBeLessThanOrEqual(0.03)
+      expect(Math.abs(lineBox.y + lineBox.height - (size.y + size.height))).toBeLessThanOrEqual(2)
     }
-    await checkOpened(recentSpine(window, 'outline'))
+    // being read: the open book, not a lying one on Recent
+    const open = readingNowSection(window).locator('[data-open-book]')
+    await expect(open).toHaveAccessibleName(/, page 4 of 8$/)
+    await expect(recentRow(window)).toHaveCount(0)
     await checkOpened(folderSpine(window, 'outline'))
 
-    const wrapper = recentWrap(window, 'outline')
-    await expect(recentSpine(window, 'outline')).toBeVisible()
-    // F-062: removing is in the book's record; no spine carries the button any more
-    await expect(wrapper.getByRole('button', { name: 'Remove from recent', exact: true })).toHaveCount(0)
-    await recentSpine(window, 'outline').click()
+    // F-062: removing is in the book's record; no book carries the button
+    await expect(readingNowSection(window).getByRole('button', { name: 'Remove from recent', exact: true })).toHaveCount(0)
+    await open.click()
     await recordButton(window, 'Remove from recent').click()
+    await expect(readingNowSection(window)).toHaveCount(0)
     await expect(recentRow(window)).toHaveCount(0)
     await checkOpened(folderSpine(window, 'outline'))
     // a new scan still knows the page, without Recent
@@ -284,8 +263,8 @@ test.describe('Margin library: shelf rows of spines', () => {
     const { window } = await scope.launch({ userDataDir })
     const outlineName = `${await expectedTitleOf(OUTLINE)}, page 4 of 8`
 
-    const first = recentSpine(window, 'outline')
-    await expect(first).toBeFocused()
+    const first = openBookButton(window)
+    await expect(continueButton(window)).toBeFocused()
     await expect(first).toHaveRole('button')
     await expect(first).toHaveAccessibleName(outlineName)
     await expect(folderSpine(window, 'outline')).toHaveAccessibleName(outlineName)
@@ -300,14 +279,21 @@ test.describe('Margin library: shelf rows of spines', () => {
       order.push(
         (await window.evaluate(`(() => {
           const el = document.activeElement
+          if (el.hasAttribute('data-continue')) return 'continue'
+          if (el.hasAttribute('data-open-book')) return 'open:' + el.getAttribute('data-file-stem')
           if (el.hasAttribute('data-spine'))
             return (el.closest('[data-recent-books]') ? 'recent:' : 'folder:') + el.getAttribute('data-file-stem')
           return (el.getAttribute('aria-label') || el.textContent || '').trim()
         })()`)) as string
       )
     }
-    const wanted = ['Rescan', 'Open a file', 'recent:outline', 'folder:outline', 'folder:two-pages']
+    const wanted = ['Rescan', 'Open a file', 'continue', 'open:outline', 'folder:outline', 'Remove folder']
     expect(order.filter((item) => wanted.includes(item)).slice(0, wanted.length)).toEqual(wanted)
+    // one stop a shelf: the next book is reached with an arrow
+    expect(order).not.toContain('folder:two-pages')
+    await folderSpine(window, 'outline').focus()
+    await window.keyboard.press('ArrowDown')
+    await expect(folderSpine(window, 'two-pages')).toBeFocused()
 
     // F-062: Enter selects (focus stays), Enter again opens
     const enterTwice = async (spine: Locator): Promise<void> => {
@@ -318,7 +304,7 @@ test.describe('Margin library: shelf rows of spines', () => {
       await window.keyboard.press('Enter')
     }
 
-    // Enter twice on a Recent spine
+    // Enter twice on the open book
     await enterTwice(first)
     await expect.poll(openFileName(window), { timeout: 10_000 }).toBe('outline.pdf')
     await expectCurrentPage(window, 4)
@@ -334,10 +320,13 @@ test.describe('Margin library: shelf rows of spines', () => {
     await expect.poll(openFileName(window), { timeout: 10_000 }).toBe('outline.pdf')
     await expectCurrentPage(window, 4)
 
-    // a double-click on a Recent spine
+    // a double-click on a Recent book, and on the open book
     await showLibrary(window)
     await doubleClickAt(window, recentSpine(window, 'two-pages'))
     await expect.poll(openFileName(window), { timeout: 10_000 }).toBe('two-pages.pdf')
+    await showLibrary(window)
+    await doubleClickAt(window, openBookButton(window))
+    await expect.poll(openFileName(window), { timeout: 10_000 }).toBe('outline.pdf')
   })
 
   // Catches: a missing or damaged book drawn as a normal spine (band, colour), Relocate or Remove
@@ -358,10 +347,11 @@ test.describe('Margin library: shelf rows of spines', () => {
     const white = async (spine: Locator): Promise<void> => {
       expect(await css(spine, 'background-color')).toBe(WHITE)
       expect(await css(spine, 'border-top-style')).toBe('dashed')
-      await expect(wrapOf(spine).locator('[data-spine-band]')).toHaveCount(0)
+      await expect(wrapOf(spine).locator('[data-spine-progress]')).toHaveCount(0)
       const size = await box(spine)
+      expect(Math.abs(size.height - 34)).toBeLessThanOrEqual(1)
       const icon = await box(spine.locator('svg').last())
-      expect(icon.y).toBeGreaterThan(size.y + size.height / 2)
+      expect(Math.abs(icon.y + icon.height / 2 - (size.y + size.height / 2))).toBeLessThanOrEqual(4)
     }
     const missing = recentSpine(window, 'book')
     await expect(missing).toHaveAccessibleName('book, page 3 of 4, missing', { timeout: 15_000 })
@@ -423,10 +413,13 @@ test.describe('Margin library: shelf rows of spines', () => {
       userDataDir: await marginData([folder.dir]),
       env: { BOOK_READER_E2E_SCAN_DELAY: '8000' }
     })
+    await setContentSize(slow.app, 1280, 800)
+    await expectInnerSize(slow.window, 1280, 800)
     await expect(blanks(slow.window)).toHaveCount(0)
     expect(await openPath(slow.window, ONE)).toBe('opened')
     await slow.window.keyboard.press('Control+l')
-    await expect(blanks(slow.window)).toHaveCount(6)
+    // three grey sheets in each of the four columns
+    await expect(blanks(slow.window)).toHaveCount(12)
     await expect(folderSpine(slow.window, 'outline')).toBeVisible({ timeout: 25_000 })
     await expect(blanks(slow.window)).toHaveCount(0)
 

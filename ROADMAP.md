@@ -165,11 +165,11 @@ order" parts of the release sections below.
 | | **The current version closes here.** Full e2e: approved by the learner on 2026-12-25 ("after 49 you can do the e2e"); the main session runs it right after F-049's merge, alone. Then F-058 starts. Release gate when the learner says | |
 | 4 (F-058 merged 2026-12-25) | F-058 Margin look (preview), alone | |
 | 5 | F-059 Bottom bar (merged 2026-12-25) | F-060 Shelf rows of spines (merged 2026-12-25) |
-| 6 | F-061 Rail and View menu (`ready`; next in Team B, beside F-062) | F-062 Book record (merged 2026-12-25) |
-| 6b | | F-069 Library in piles (`ready`; next in Team C) |
+| 6 | F-061 Rail and View menu (accepted 2026-12-25; merged 1680df8) | F-062 Book record (merged 2026-12-25) |
+| 6b | | F-069 Library in piles (accepted 2026-12-25; merged 8f23879, before F-061) |
 | 6c | | F-070 The open book shows its pages (`ready`; right after F-069, same team). F-069 is now "Library in piles" (learner 2026-12-25: "piles looks awesome"; `docs/design/margin/library-piles.md`) |
 | 6d | | F-057 Shelves of my own, with dragging (`ready`, revised for Piles; after F-070, same team; needs F-061 merged) |
-| 7 | F-063 Panels on the left, one Search panel | F-064 Notebook and Settings as screens |
+| 7 | F-063 Panels on the left, one Search panel (`ready`; Team B, starts now, beside F-070 and F-057) | F-064 Notebook and Settings as screens (`ready`; Team B after F-063 merges, not beside it) |
 | 8 | F-065 Margin notes, alone | |
 | 9 | F-066 Write in the margin, alone | |
 | 10 | F-067 Margin for everyone, alone; full e2e and release gate when the learner says | |
@@ -280,13 +280,13 @@ recommended answers in `docs/design/margin/screens.md` section 9 and texture A (
 - [x] F-058 Margin look (preview): a third look in Settings: ink on paper, the new font, square corners, the new buttons, on today's layout (done (review), built by Team B; code review approved in round 1; Gate 2 product acceptance: Accept, product-owner 2026-12-25; merged 2026-12-25 as `5eefe47`; specs 45/45, regression 85/85; no full e2e during the migration)
 - [x] F-059 Bottom bar: page arrows, Back, chapter, coloured marks and page numbers on one bar that is always there; the pages get the arrows' space (done (review), built by Team B; code review approved in round 1; Gate 2 product acceptance: Accept, product-owner 2026-12-25; merged 2026-12-25 as `0e00328`; specs 96/96, regression 91/91; no full e2e during the migration)
 - [x] F-060 Shelf rows of spines: the Library as rows of cloth spines, Recent and one row a folder; width and band show how far I am (done (review), built by Team C at `110d502`, merged 2026-12-25 as `3ec3d4e`; code review approved in round 1; Gate 2 product acceptance: Accept, product-owner 2026-12-25; no full e2e during the migration)
-- [ ] F-061 Rail and View menu: the toolbar goes; a left rail holds every tool, one View menu holds zoom, fit, theme, direction and fullscreen (ready, Gate 1 by the product owner 2026-12-25 after a last check against `main` with F-059 merged; starts now, beside F-062)
-- [ ] F-069 Library in piles: books lie flat in piles on shelf boards that flow along the row; the book being read lies open on top with `Continue reading`; `Recent` and one shelf a folder; one Tab stop a shelf with arrow keys (ready, rewritten for the Piles look by the product owner 2026-12-25; learner: "piles looks awesome"; `docs/design/margin/library-piles.md`; Team C right after F-062; no main change)
+- [x] F-061 Rail and View menu: the toolbar goes; a left rail holds every tool, one View menu holds zoom, fit, theme, direction and fullscreen (done (review), built by Team B; code review approved in round 1; Gate 2 product acceptance: Accept, product-owner 2026-12-25; merged by the main session once its e2e specs and the regression suite pass; no full e2e during the migration)
+- [x] F-069 Library in piles: books lie flat in piles on shelf boards that flow along the row; the book being read lies open on top with `Continue reading`; `Recent` and one shelf a folder; one Tab stop a shelf with arrow keys (done (review), built by Team C; code review approved in round 1; Gate 2 product acceptance: Accept, product-owner 2026-12-25; pictures compared with the Piles drawings in Light and Dark; no full e2e during the migration)
 - [ ] F-070 The open book shows its pages: the two pages I stopped at and the chapter on the open book in the Library; the scan carries the book's direction (ready, 2026-12-25; split from F-069; Team C right after it)
 - [ ] F-057 Shelves of my own: make, name, rename and delete shelves (up to 30); drag a book onto a shelf or tick it in the book's record; a book on several; a folder's shelf keeps the books not sorted yet; carried by backup, restore and relocate (ready, revised for Margin by the product owner 2026-12-25; learner the same day: "yes add my own shelves with dragging to this version"; Team C right after F-069; the spec lists what is checked again before the build)
 - [x] F-062 Book record: one click on a spine shows its cover, page, last highlights, Continue, Relocate (done (review), built by Team C; code review approved in round 1; Gate 2 product acceptance: Accept, product-owner 2026-12-25; merged 2026-12-25 as `94fce0a`; specs 98/98, regression 94/94; no full e2e during the migration)
-- [ ] F-063 Panels on the left, one Search panel: Contents, Highlights, Bookmarks beside the rail; search field and results in one panel (outline)
-- [ ] F-064 Notebook and Settings as screens (outline)
+- [ ] F-063 Panels on the left, one Search panel: Contents, Highlights, Bookmarks beside the rail; search field and results in one panel (ready, Gate 1 by the product owner 2026-12-25; kept whole; Team B)
+- [ ] F-064 Notebook and Settings as screens: the Notebook as a white column with a cloth block before each book; Settings as a screen of blocks, no dialog (ready, Gate 1 by the product owner 2026-12-25; Team B after F-063)
 - [ ] F-065 Margin notes: highlights and notes as slips beside their lines (outline; starts with a trial on a crowded spread)
 - [ ] F-066 Write in the margin: the slip becomes the note editor (outline)
 - [ ] F-067 Margin for everyone: Margin is the only look; the Look choice goes; the test suite moves (outline)

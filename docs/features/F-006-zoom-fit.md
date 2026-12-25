@@ -155,6 +155,8 @@ zoom where it still fits). "Overflows" = it is wider or taller than the reading 
   it
 
 ## UI
+(Changed by F-061, 2026-12-25: in the Margin look zoom out, the percent, zoom in and `Fit spread | Fit width` are the first two groups of the rail's View menu. Same steps, keys and saved values; the fit size is for the area right of the 56 px rail and above the bar.)
+
 - Toolbar group "Zoom", right end before the theme control: "Zoom out" (Minus icon), the
   effective percent as text (tabular numbers), "Zoom in" (Plus icon), then a two-button toggle
   "Fit spread" / "Fit width" (icons with `aria-label` and tooltips with the shortcut, for

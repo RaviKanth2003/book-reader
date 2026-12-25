@@ -299,6 +299,21 @@ planner starts:
    code as it is then (F-062's highlights read included).
 5. `use-file-drop.ts` still reacts to `Files` only.
 
+## As merged in F-061 (2026-12-25)
+- The Library header in Margin (`library-view.tsx`) is sticky and holds, in this order: `Back to
+  <title>` (over an open book), the `h1` `Library`, then `Add folder`, `Rescan`, `Open a file`.
+  `New shelf` goes first in that button group; during a drag the group's room is the drop place.
+- `Tab` starts at the rail (56 px, at the left of every screen), then the header.
+- No menu component is needed here, but one exists now (`components/ui/menu.tsx`).
+- The rail's `Notebook` button calls `showNotebook()`, which also shows the Library screen.
+
+## As built in F-069 (2026-12-25)
+Names for "Check again before the build", point 2: `features/library/shelf.tsx` (a shelf with its
+boards and name line), `shelves.tsx`, `spine.tsx` (the lying book), `reading-now.tsx`,
+`shelf-keys.ts` and `shelf-hook.ts` (the one `Tab` stop and the arrow keys); in `lib/piles.ts`:
+`gridColumns`, `piles`, `flowShelves`, `readingNow`, `moveInShelf`. A drop must run `piles` again
+for the target shelf and keep the roving `Tab` stop on the dropped book.
+
 ## Decisions
 Learner, 2026-12-25: at most 30 shelves; a name has at most 40 characters; deleting a shelf shows
 Undo instead of "Are you sure?" ("yes to all"). The same day: shelves with dragging, in this

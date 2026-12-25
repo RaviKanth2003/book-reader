@@ -770,45 +770,6 @@ html[data-look='margin'] [data-ui='icon-button'][data-size='md'] {
   height: 36px;
 }
 
-/* F-010: below 800 px the toolbar keeps its 32px controls, so they fit a 640px window. */
-@media (width < 800px) {
-  html[data-look='margin'] [data-overlay='toolbar'] [data-ui='button'][data-size='sm'] {
-    height: 32px;
-  }
-  html[data-look='margin'] [data-overlay='toolbar'] [data-ui='icon-button'][data-size='md'] {
-    width: 32px;
-    height: 32px;
-  }
-}
-
-/*
- * F-058 AC-7: Margin's 15px text does not fit one row below about 1150 px. Tighter gaps and padding,
- * and arrows for the direction words (as below 800 px in every look; the names stay).
- */
-@media (width < 1180px) {
-  html[data-look='margin'] [data-overlay='toolbar'],
-  html[data-look='margin'] [data-overlay='toolbar'] > div {
-    gap: 6px;
-  }
-  html[data-look='margin'] [data-overlay='toolbar'] {
-    padding-inline: 8px;
-  }
-  html[data-look='margin'] [data-overlay='toolbar'] [data-ui='button'][data-size='sm'] {
-    padding-inline: 8px;
-  }
-  html[data-look='margin'] [data-overlay='toolbar'] [data-toolbar-icon] {
-    display: block;
-  }
-  html[data-look='margin'] [data-overlay='toolbar'] [data-toolbar-word] {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-  }
-}
-
 /* Fields. */
 html[data-look='margin'] [data-ui~='field'] {
   border: 1px solid var(--control-border);
@@ -946,109 +907,6 @@ body:has([data-margin-bar]) [data-ocr-chip] {
 }
 
 /*
- * F-060: the spines of the Margin look's shelf (features/library/spine.tsx; only drawn in that look).
- * The cloth texture (textures.md A) is black only, so it only raises the white title's contrast. The
- * white states (missing, unreadable) keep Margin Light's ink, warning and danger in every theme.
- */
-[data-spine] {
-  color: #ffffff;
-  font-size: 13px;
-  font-weight: 600;
-  line-height: 16px;
-}
-
-[data-spine]:not([data-white])::before,
-[data-spine]:not([data-white])::after {
-  content: '';
-  position: absolute;
-  inset-inline: 0;
-  pointer-events: none;
-}
-
-/* The over-under weave and two uneven threads, over the colour and the band. */
-[data-spine]:not([data-white])::after {
-  inset-block: 0;
-  background-image:
-    repeating-linear-gradient(90deg, transparent 0 19px, rgb(0 0 0 / 5%) 19px 20px),
-    repeating-linear-gradient(0deg, transparent 0 27px, rgb(0 0 0 / 3.5%) 27px 28px),
-    repeating-linear-gradient(0deg, rgb(0 0 0 / 24%) 0 1px, transparent 1px 2px, rgb(0 0 0 / 17%) 2px 3px, transparent 3px 4px),
-    repeating-linear-gradient(90deg, rgb(0 0 0 / 13%) 0 1px, transparent 1px 2px, rgb(0 0 0 / 8%) 2px 3px, transparent 3px 4px);
-}
-
-/* The stamped double line at the head. */
-[data-spine]:not([data-white])::before {
-  top: 8px;
-  height: 4px;
-  z-index: 1;
-  border-block: 1px solid rgb(0 0 0 / 45%);
-}
-
-[data-spine-title],
-[data-spine-reason] {
-  writing-mode: vertical-rl;
-  overflow: hidden;
-  text-align: start;
-}
-
-[data-spine-title][data-lines='1'],
-[data-spine-reason] {
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-
-[data-spine-title][data-lines='2'] {
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  overflow-wrap: anywhere;
-}
-
-[data-spine-reason] {
-  font-size: 12px;
-  font-weight: 400;
-}
-
-[data-theme='dark'] [data-spine] {
-  border: 1px solid #5e5e5e;
-}
-
-[data-spine][data-white] {
-  border: 1px dashed #14171a;
-  background-color: #ffffff;
-  color: #14171a;
-}
-
-[data-spine] [data-spine-icon='warning'] {
-  color: #8a5a00;
-}
-
-[data-spine] [data-spine-icon='danger'] {
-  color: #7a2e3a;
-}
-
-[data-spine-tip] {
-  display: none;
-  position: absolute;
-  top: calc(100% + 4px);
-  left: 0;
-  z-index: 20;
-  width: max-content;
-  max-width: 16rem;
-  padding: 4px 8px;
-  border: 1px solid var(--focus-ring);
-  border-radius: 4px;
-  background-color: var(--surface);
-  color: var(--text);
-  font-size: 13px;
-  overflow-wrap: anywhere;
-  pointer-events: none;
-}
-
-[data-spine]:is(:hover, :focus-visible) ~ [data-spine-tip] {
-  display: block;
-}
-
-/*
  * F-062: the Margin look's book record (features/library/book-record.tsx) and the chosen spine.
  * The ink ring sits outside the spine's wrapper, so the stitched focus ring shows inside it.
  */
@@ -1075,4 +933,581 @@ body:has([data-margin-bar]) [data-ocr-chip] {
   width: 12px;
   height: 12px;
   margin-top: 4px;
+}
+
+/*
+ * F-061: the Margin rail and its View menu (features/rail; only drawn in that look). The rail is
+ * F-041's "toolbar" control, so the F-058 toolbar rules above are undone here.
+ */
+html[data-look='margin'] nav[data-rail] {
+  position: relative;
+  z-index: 30;
+  box-sizing: border-box;
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  width: 56px;
+  padding: 8px 0;
+  border-right: 1px solid var(--border);
+  background-color: var(--surface);
+  color: var(--text-muted);
+}
+
+[data-rail-item] {
+  position: relative;
+  flex: none;
+}
+
+[data-rail-item] > button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+[data-rail-item] > button:is(:hover, :focus-visible, [aria-pressed='true'], [aria-expanded='true']) {
+  color: var(--text);
+}
+
+[data-rail-item] > button:is([aria-pressed='true'], [aria-expanded='true']) {
+  box-shadow: inset 0 0 0 2px var(--focus-ring);
+}
+
+[data-rail-separator] {
+  flex: none;
+  width: 32px;
+  height: 1px;
+  background-color: var(--border);
+}
+
+[data-rail-spacer] {
+  flex: 1;
+}
+
+[data-rail-label] {
+  display: none;
+  position: absolute;
+  top: 50%;
+  left: calc(100% + 10px);
+  transform: translateY(-50%);
+  padding: 4px 8px;
+  border: 1px solid var(--text);
+  border-radius: 4px;
+  background-color: var(--surface);
+  color: var(--text);
+  font-size: 13px;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+nav[data-rail]:not(:has([aria-expanded='true'])) [data-rail-item] > button:is(:hover, :focus-visible) + [data-rail-label] {
+  display: block;
+}
+
+.view-menu {
+  position: fixed;
+  left: 64px;
+  bottom: 56px;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 280px;
+  max-height: calc(100vh - 64px);
+  overflow-y: auto;
+  padding: 12px 16px 8px;
+  border: 1px solid var(--text);
+  border-radius: 4px;
+  background-color: var(--surface);
+  color: var(--text);
+  font-size: 15px;
+}
+
+.view-menu button {
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.view-menu button:disabled {
+  color: var(--disabled-text);
+  cursor: default;
+}
+
+[data-menu-zoom] {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+[data-menu-zoom] > span:first-child {
+  flex: 1;
+  font-weight: 600;
+}
+
+[data-menu-zoom] > button {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+}
+
+[data-menu-zoom] > [data-numbers] {
+  width: 44px;
+  text-align: center;
+  font-size: 13px;
+}
+
+[data-menu-section] {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+[data-menu-label] {
+  color: var(--text-muted);
+  font-size: 13px;
+}
+
+[data-menu-segments] {
+  box-sizing: border-box;
+  display: flex;
+  height: 36px;
+  border: 1px solid var(--control-border);
+  border-radius: 4px;
+}
+
+[data-menu-segments] > button {
+  flex: 1 1 0;
+  min-width: 0;
+  height: 34px;
+  white-space: nowrap;
+}
+
+[data-menu-segments] > button[aria-pressed='true'] {
+  box-shadow: inset 0 0 0 2px var(--focus-ring);
+  font-weight: 600;
+}
+
+[data-menu-segments] > button[aria-pressed='false'] + button[aria-pressed='false'] {
+  border-left: 1px solid var(--border);
+  border-radius: 0;
+}
+
+[data-menu-action] {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  height: 40px;
+  border-top: 1px solid var(--border);
+}
+
+.view-menu [data-menu-action] {
+  border-radius: 0;
+}
+
+[data-menu-action] > [data-numbers] {
+  color: var(--text-muted);
+  font-size: 13px;
+}
+
+/* Fullscreen: the rail lies over the left edge and ends above the bar; nothing is under a toolbar. */
+html[data-look='margin'] [data-reading] nav[data-rail] {
+  position: absolute;
+  top: 0;
+  bottom: 48px;
+  left: 0;
+}
+
+html[data-look='margin'] [data-reading] aside {
+  padding-top: 0;
+}
+
+html[data-look='margin'] [data-reading] [data-testid='search-box'] {
+  top: 8px;
+}
+
+/*
+ * F-069: the Margin Library in piles (docs/design/margin/library-piles.md). Only drawn in that look.
+ */
+html[data-look='margin'] div:has(> [data-shelf-rows]) {
+  max-width: none;
+  padding-inline: 40px;
+}
+html[data-look='margin'] div:has(> [data-shelf-rows]) > :first-child {
+  margin-inline: -40px;
+  padding-inline: 40px;
+}
+@media (width < 900px) {
+  html[data-look='margin'] div:has(> [data-shelf-rows]) {
+    padding-inline: 20px;
+  }
+  html[data-look='margin'] div:has(> [data-shelf-rows]) > :first-child {
+    margin-inline: -20px;
+    padding-inline: 20px;
+  }
+}
+
+html[data-look='margin'][data-theme='light'] [data-shelf-rows] {
+  --plank: #a9ada6;
+  --label-paper: #f5f5f1;
+  --label-ink: #14171a;
+}
+html[data-look='margin'][data-theme='sepia'] [data-shelf-rows] {
+  --plank: #b3a584;
+  --label-paper: #f3ead3;
+  --label-ink: #2b2416;
+}
+html[data-look='margin'][data-theme='dark'] [data-shelf-rows] {
+  --plank: #262626;
+  --label-paper: #d9d9d9;
+  --label-ink: #14171a;
+}
+
+/* Down to the header: 20 px. */
+[data-shelf-rows] [data-piles] {
+  display: flex;
+  flex-direction: column;
+  margin-top: -4px;
+}
+[data-piles] > * + * + * {
+  margin-top: 30px;
+}
+[data-shelf-grid] {
+  display: grid;
+  gap: 30px 24px;
+}
+[data-shelf-row] {
+  min-width: 0;
+}
+/* The boards of a flow row are at one height. */
+[data-shelf-grid] > [data-shelf-row] {
+  align-self: end;
+}
+[data-board] + [data-shelf-label] + [data-board] {
+  margin-top: 30px;
+}
+[data-board-piles] {
+  display: grid;
+  column-gap: 24px;
+  align-items: end;
+}
+[data-pile] {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  min-width: 0;
+  margin-inline: 8px;
+}
+[data-board-line] {
+  height: 11px;
+  border-top: 2px solid var(--text);
+  border-radius: 0 0 2px 2px;
+  background-color: var(--plank, var(--hairline));
+}
+[data-board-message] {
+  display: flex;
+  grid-column: 1 / -1;
+  flex-wrap: wrap;
+  align-items: center;
+  align-content: center;
+  gap: 12px;
+  min-height: 96px;
+  padding: 8px;
+  color: var(--text-muted);
+}
+[data-testid='spine-blank'] {
+  height: 34px;
+  border-radius: 2px;
+  background-color: var(--hairline);
+}
+[data-testid='spine-blank'] + [data-testid='spine-blank'] {
+  margin-top: 1px;
+}
+
+/* The name line under a board. */
+[data-shelf-label] {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 36px;
+  margin-top: 2px;
+  white-space: nowrap;
+}
+[data-shelf-label] h3 {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  font-size: 15px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+}
+[data-shelf-count] {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--text-muted);
+  font-size: 13px;
+  text-overflow: ellipsis;
+}
+[data-shelf-remove] {
+  display: flex;
+  flex: none;
+}
+[data-shelf-row]:not(:hover, :focus-within) [data-shelf-remove] {
+  opacity: 0;
+}
+[data-path-tip] {
+  display: none;
+  position: absolute;
+  top: 100%;
+  left: 0;
+  z-index: 20;
+  padding: 4px 8px;
+  border: 1px solid var(--focus-ring);
+  border-radius: 4px;
+  background-color: var(--surface);
+  font-size: 13px;
+}
+[data-shelf-label] h3:is(:hover, :focus-visible) ~ [data-path-tip] {
+  display: block;
+}
+
+/* A lying book. The texture is black only; on light cloth it is weaker. */
+[data-spine-box] {
+  position: relative;
+}
+[data-spine],
+[data-spine]:is([data-open-book]) {
+  --weave-a: rgb(0 0 0 / 24%);
+  --weave-b: rgb(0 0 0 / 17%);
+  --weave-c: rgb(0 0 0 / 13%);
+  --weave-d: rgb(0 0 0 / 8%);
+  --stamp: rgb(255 255 255 / 50%);
+  position: relative;
+  display: flex;
+  cursor: pointer;
+  border-radius: 2px;
+  background-color: var(--cloth);
+  background-image:
+    repeating-linear-gradient(90deg, transparent 0 19px, rgb(0 0 0 / 5%) 19px 20px),
+    repeating-linear-gradient(0deg, var(--weave-a) 0 1px, transparent 1px 2px, var(--weave-b) 2px 3px, transparent 3px 4px),
+    repeating-linear-gradient(90deg, var(--weave-c) 0 1px, transparent 1px 2px, var(--weave-d) 2px 3px, transparent 3px 4px);
+}
+[data-spine][data-light] {
+  --weave-a: rgb(0 0 0 / 9%);
+  --weave-b: rgb(0 0 0 / 6%);
+  --weave-c: rgb(0 0 0 / 6%);
+  --weave-d: rgb(0 0 0 / 4%);
+  --stamp: rgb(20 23 26 / 50%);
+}
+[data-theme='dark'] [data-spine]:not([data-white]) {
+  border: 1px solid #5e5e5e;
+  background-color: var(--cloth-dark);
+}
+[data-spine]:not([data-open-book]) {
+  align-items: center;
+  width: 100%;
+  padding: 0 18px 0 20px;
+  overflow: hidden;
+  color: var(--cloth-title);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 18px;
+  text-align: start;
+  box-shadow: inset 0 -1px 0 rgb(0 0 0 / 55%);
+}
+/* The stamped double lines: always at the left, at the right in every binding but the plain one. */
+[data-spine]:not([data-open-book], [data-white])::before,
+[data-spine]:not([data-open-book], [data-white], [data-binding='plain'])::after {
+  content: '';
+  position: absolute;
+  inset-block: 0;
+  width: 4px;
+  border-inline: 1px solid var(--stamp);
+  pointer-events: none;
+}
+[data-spine]::before {
+  left: 8px;
+}
+[data-spine]::after {
+  right: 8px;
+}
+[data-spine-title] {
+  flex: 1 1 0;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+[data-spine][data-binding='label']:not([data-white]) [data-spine-title] {
+  flex: 0 1 auto;
+  margin-left: -4px;
+  padding-inline: 8px;
+  background-color: var(--label-paper);
+  color: var(--label-ink);
+}
+[data-spine][data-binding='label']:not([data-white]) [data-spine-title]:dir(rtl) {
+  margin-inline: -4px auto;
+}
+[data-spine-progress] {
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0;
+  height: 4px;
+  background-color: rgb(0 0 0 / 65%);
+}
+[data-spine-fill] {
+  display: block;
+  height: 100%;
+  background-color: #ffffff;
+}
+
+/* Missing or unreadable: a sheet in the paper colour with a dashed edge. */
+[data-spine][data-white] {
+  gap: 8px;
+  padding-right: 12px;
+  border: 1px dashed var(--text);
+  background-color: var(--surface);
+  background-image: none;
+  color: var(--text);
+  box-shadow: none;
+}
+[data-spine-reason] {
+  flex: none;
+  font-size: 13px;
+  font-weight: 400;
+}
+[data-spine] [data-spine-icon='warning'] {
+  color: var(--warning);
+}
+[data-spine] [data-spine-icon='danger'] {
+  color: var(--danger);
+}
+
+html[data-look='margin'] [data-spine]:hover:not(:focus-visible) {
+  outline: 1px solid var(--text);
+}
+[data-spine-box]:has(> [data-spine]:focus-visible),
+[data-spine-box]:has(> [data-spine][aria-pressed='true']) {
+  z-index: 5;
+}
+[data-spine-tip] {
+  display: none;
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  z-index: 20;
+  width: max-content;
+  max-width: 16rem;
+  padding: 4px 8px;
+  border: 1px solid var(--focus-ring);
+  border-radius: 4px;
+  background-color: var(--surface);
+  color: var(--text);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+  pointer-events: none;
+}
+[data-spine]:is(:hover, :focus-visible) ~ [data-spine-tip] {
+  display: block;
+}
+
+/* Reading now. */
+[data-now] {
+  display: flex;
+  align-items: flex-end;
+}
+[data-now] > [data-recent-card] {
+  order: 1;
+  flex: none;
+  margin-left: 8px;
+}
+[data-now-text] {
+  order: 2;
+  flex: 1 1 0;
+  align-self: center;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 0;
+  padding-left: 28px;
+  padding-right: 16px;
+}
+[data-now-text] h4 {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  align-self: stretch;
+  overflow: hidden;
+  font-size: 32px;
+  font-weight: 600;
+  line-height: 1.1;
+  overflow-wrap: anywhere;
+}
+[data-now-text] p {
+  margin-top: 8px;
+  font-size: 14px;
+}
+[data-reading-progress] {
+  align-self: stretch;
+  height: 6px;
+  margin: 14px 0 20px;
+  background-color: var(--hairline);
+}
+[data-reading-progress] span {
+  display: block;
+  height: 100%;
+  background-color: var(--text);
+}
+[data-now-pile] {
+  order: 3;
+  flex: none;
+}
+[data-spine][data-open-book] {
+  padding: 6px;
+  border-radius: 3px;
+}
+[data-theme='dark'] [data-spine][data-open-book] {
+  padding: 5px;
+}
+[data-edge] {
+  height: 248px;
+  background-image: repeating-linear-gradient(90deg, var(--control-border) 0 1px, var(--surface) 1px 2px);
+}
+[data-sheet] {
+  display: flex;
+  width: 176px;
+  height: 248px;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  overflow: hidden;
+  background-color: var(--surface);
+  color: var(--text);
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.3;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+[data-sheet] + [data-sheet] {
+  margin-left: 1px;
+  box-shadow: -1px 0 0 var(--control-border);
+}
+[data-sheet] > span {
+  font-size: inherit;
+}
+[data-now][data-small] [data-sheet] {
+  width: 120px;
+  height: 169px;
+  padding: 10px;
+}
+[data-now][data-small] [data-edge] {
+  height: 169px;
 }

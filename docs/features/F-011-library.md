@@ -76,6 +76,10 @@ Out (goes to docs/backlog.md):
   `main.log` contains no folder path and no full book path.
 
 ## Data and interfaces
+- (Changed by F-069, 2026-12-25.) In the Margin look the Library's body is F-069's piles: `Reading
+  now` with the open book and `Continue reading`, a `Recent` shelf for the recent books not shown
+  there, then one shelf a folder, books lying flat in piles of at most 8 in the scan's order. One
+  `Tab` stop a shelf, arrow keys inside. Classic and Japanese: unchanged.
 - (Changed by F-062, 2026-12-25.) In the Margin look one click or `Enter` on a spine selects the
   book and opens its record at the right (360 px; full width under 900 px); a double-click, or
   `Enter` again, opens it. The record is the only place a cover is drawn in Margin, and a cover is
@@ -142,6 +146,8 @@ Out (goes to docs/backlog.md):
   file name and error name; never a folder path or a full book path (D10)
 
 ## UI
+(Changed by F-061, 2026-12-25: in the Margin look the Library is reached with the rail's `Library` button or `Ctrl+L`; over an open book the header starts with `Back to <title>`, and the rail shows only `Library`, `Notebook` and `Settings` (AC-3's hidden toolbar controls are the rail's reader buttons there). `Library` on the books returns to the open book. Classic and Japanese: as below.)
+
 ```
 ┌ toolbar: [Open] [Library] Book title …              … [Highlights] [zoom] [theme] [⚙] ┐
 ├────────────────────────────────────────────────────────────────────────────────────────┤

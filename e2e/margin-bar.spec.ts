@@ -113,7 +113,8 @@ test('F059_AC1_barAlwaysThere', async () => {
 
   await expect(marginBar(window), 'the Margin bar').toHaveCount(1)
   const bar = await boxOf(marginBar(window), 'the bar')
-  expect([bar.x, bar.width, bar.height, bar.y + bar.height], 'x, width, height, bottom').toEqual([0, 1280, 48, 800])
+  // F-061 AC-1: the 56 px rail is at the left; the reading view and the bar take the rest.
+  expect([bar.x, bar.width, bar.height, bar.y + bar.height], 'x, width, height, bottom').toEqual([56, 1224, 48, 800])
   expect(await background(marginBar(window)), 'paper').toBe(PAPER)
   expect((await seen(marginBar(window))).opacity).toBe(1)
 
@@ -145,7 +146,7 @@ test('F059_AC1_barAlwaysThere', async () => {
   await expect(window.locator('[data-overlay^="arrow"]'), 'no arrow strips beside the pages').toHaveCount(0)
 
   const area = await boxOf(window.getByTestId('book-view'), 'the reading area')
-  expect([area.x, area.width], 'the reading area is as wide as the window').toEqual([0, 1280])
+  expect([area.x, area.width], 'the reading area takes all the width right of the rail').toEqual([56, 1224])
   expect(area.y + area.height, 'it ends at the bar').toBeCloseTo(bar.y, 0)
   // F-006's fit: this window is height-bound, so the pages leave 24 px above and below.
   for (const box of await pageBoxes(window)) {
@@ -360,7 +361,7 @@ test('F059_AC6_fullscreenBarStepsBack', async () => {
 })
 
 // Catches: a message or the go-to area over the bar, numbers or an arrow pushed out of a narrow
-// window, and a chapter title that wraps or squeezes its neighbours instead of ending in "…".
+// window, a book title that keeps its width while the chapter line is cut, and a chapter title that wraps or squeezes its neighbours instead of ending in "…".
 test('F059_AC7_messagesAboveAndNarrow', async () => {
   test.setTimeout(120_000)
   const { app, window } = await openInMargin(outlinePdf(), [2, 3])
@@ -394,6 +395,9 @@ test('F059_AC7_messagesAboveAndNarrow', async () => {
     return out
   }
   const before = await widths()
+  // F-061: the book's title is on the bar, and it shortens before the chapter line does.
+  const bookTitle = window.getByTestId('bar-title')
+  const whole = (await boxOf(bookTitle, 'the book title')).width
   const title = chapterLine(window).getByText('Preface', { exact: true })
   // One step in the page: once the text changes, the locator above no longer finds the element.
   const cut = await title.evaluate((el) => {
@@ -403,6 +407,7 @@ test('F059_AC7_messagesAboveAndNarrow', async () => {
     return { over: node.scrollWidth > node.clientWidth, overflow: host.getComputedStyle(el).textOverflow }
   })
   expect(cut).toEqual({ over: true, overflow: 'ellipsis' })
+  expect((await boxOf(bookTitle, 'the book title')).width, 'the book title gave up width first').toBeLessThan(whole)
   expect(await widths(), 'the other controls keep their widths').toEqual(before)
   expect((await boxOf(slider(window), 'the track')).width).toBeGreaterThanOrEqual(160)
   for (const [what, part] of kept) {

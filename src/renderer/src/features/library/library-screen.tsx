@@ -27,13 +27,18 @@ export function LibraryScreen({
   const scan = useLibrary((state) => state.scan)
   const recent = useLibrary((state) => state.recent)
   const look = useSettings((state) => state.settings.look)
+  const tab = useLibrary((state) => state.tab)
   const japanese = look === 'japanese'
   if (scan === null) return null
   // No folders and no recent book (even a Missing one counts): F-001's empty state. Otherwise the library shows the Recent row.
   const empty = scan.folders.length === 0 && recent.length === 0
-  const content = empty && look === 'margin' ? (
-    <ShelfEmpty onOpen={onOpen} focusOnMount={focusOpenButton} onAddFolder={() => void addLibraryFolder()} />
-  ) : empty ? (
+  // F-061: in Margin the rail shows the Notebook with an empty Library too.
+  const content = empty && look === 'margin' && tab === 'books' ? (
+    <>
+      <h1 className="sr-only">Library</h1>
+      <ShelfEmpty onOpen={onOpen} focusOnMount={focusOpenButton} onAddFolder={() => void addLibraryFolder()} />
+    </>
+  ) : empty && look !== 'margin' ? (
     <EmptyState onOpen={onOpen} focusOnMount={focusOpenButton} onAddFolder={() => void addLibraryFolder()} />
   ) : (
     <LibraryView onOpen={onOpen} focusRecent transparent={japanese} />

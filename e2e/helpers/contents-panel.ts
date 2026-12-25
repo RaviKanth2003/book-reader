@@ -50,8 +50,9 @@ export const OUTLINE_ROWS = [
 
 // ---- elements ------------------------------------------------------------------------------
 
+/** The toolbar's button, or the Margin rail's (F-061: its name is plain). */
 export const contentsButton = (window: Page): Locator =>
-  window.getByRole('button', { name: CONTENTS_BUTTON_LABEL, exact: true })
+  window.getByRole('button', { name: /^Contents( \(Ctrl\+Shift\+C\))?$/ })
 export const contentsPanel = (window: Page): Locator => window.getByTestId('contents-panel')
 export const contentsTitle = (window: Page): Locator =>
   contentsPanel(window).getByRole('heading', { name: 'Contents', exact: true })

@@ -13,7 +13,11 @@ const GRID = 'grid grid-cols-[repeat(auto-fill,minmax(140px,1fr))] gap-6'
 
 /** ADV-12: puts the focus on the first Recent card (so Enter opens it). False when there is none. */
 export function focusFirstRecentCard(): boolean {
-  const card = document.querySelector<HTMLElement>('[data-recent-card] [data-book-card]')
+  // F-069: Margin's first focus is Continue reading, else the first book on the shelves.
+  const card =
+    document.querySelector<HTMLElement>('[data-continue]') ??
+    document.querySelector<HTMLElement>('[data-shelf-rows] [data-book-card]') ??
+    document.querySelector<HTMLElement>('[data-recent-card] [data-book-card]')
   card?.focus()
   return card !== null
 }

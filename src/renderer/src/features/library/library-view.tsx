@@ -5,10 +5,13 @@
 import { BookOpen, FolderPlus, RefreshCw } from 'lucide-react'
 import { useEffect, useState, useSyncExternalStore } from 'react'
 import { Button } from '../../components/ui/button'
+import { displayTitle } from '../../lib/book-title'
+import { useOpenBook } from '../../stores/open-book-store'
 import { notebookStore, NotebookTabs, NotebookView } from '../notebook'
 import { useSettings } from '../themes'
 import { BookRecordPanel, narrowWindow } from './book-record'
 import { FolderPills } from './folder-pills'
+import { BackToBookButton } from './back-to-book-button'
 import { addLibraryFolder, libraryStore, refreshLibrary, useLibrary } from './index'
 import { LibraryCard } from './library-card'
 import { LIBRARY_HEADING_ID, RecentSection } from './recent-section'
@@ -58,6 +61,10 @@ export function LibraryView({
   // F-050: every visit starts on Books; the Notebook's list is loaded when it is shown and dropped when it is left.
   const tab = useLibrary((state) => state.tab)
   const { setTab } = libraryStore.getState()
+  // F-061: in Margin the header has the way back and the screen's heading; the rail has the tabs.
+  const bookTitle = useOpenBook((state) =>
+    state.book === null ? null : displayTitle(state.metaTitle, state.book.fileName)
+  )
   useEffect(() => {
     if (tab === 'notebook') void notebookStore.getState().load()
     return () => notebookStore.getState().clear()
@@ -117,10 +124,25 @@ export function LibraryView({
               transparent ? ' bg-reading-bg/90 backdrop-blur-sm' : ' bg-reading-bg'
             }`}
           >
-            <h2 id={LIBRARY_HEADING_ID} ref={headingRef} tabIndex={-1} className="sr-only">
-              Library
-            </h2>
-            <NotebookTabs tab={tab} onSelect={setTab} />
+            {margin ? (
+              <>
+                {bookTitle !== null && (
+                  <div className="flex max-w-2/5 min-w-0">
+                    <BackToBookButton title={bookTitle} />
+                  </div>
+                )}
+                <h1 id={LIBRARY_HEADING_ID} ref={headingRef} tabIndex={-1} className="text-2xl font-semibold text-text">
+                  {notebook ? 'Notebook' : 'Library'}
+                </h1>
+              </>
+            ) : (
+              <>
+                <h2 id={LIBRARY_HEADING_ID} ref={headingRef} tabIndex={-1} className="sr-only">
+                  Library
+                </h2>
+                <NotebookTabs tab={tab} onSelect={setTab} />
+              </>
+            )}
             <div className="ml-auto flex flex-wrap items-center gap-2">
               <Button variant="secondary" size="sm" onClick={() => void addLibraryFolder()}>
                 <FolderPlus aria-hidden="true" className="size-4" />

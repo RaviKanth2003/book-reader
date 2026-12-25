@@ -70,6 +70,8 @@ export function installTestHook(
     setPeekDelay(ms: number): void
     /** F-038: the page scrubber as it is drawn (features/navigation/scrubber-hook.ts). */
     scrubber: BookReaderTestHook['scrubber']
+    /** F-069: the Margin Library's shelves as drawn (features/library/shelf-hook.ts). */
+    libraryShelves: BookReaderTestHook['libraryShelves']
     /** F-039: the bookmarks' state, panel rows and test-only load delay (features/bookmarks). */
     bookmarks: Pick<BookReaderTestHook, 'getBookmarks' | 'setBookStateLoadDelay' | 'bookmarksRows'>
     /** F-041: the fullscreen flag and the controls shown. */
@@ -168,6 +170,7 @@ export function installTestHook(
     peek: () => deps.peek(),
     setPeekDelay: (ms) => deps.setPeekDelay(ms),
     scrubber: () => deps.scrubber(),
+    libraryShelves: () => deps.libraryShelves(),
     ...deps.bookmarks,
     fullscreen: () => deps.fullscreen(),
     controls: () => deps.controls()

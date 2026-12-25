@@ -1,5 +1,6 @@
 import { expect, type Locator, type Page } from '@playwright/test'
 import { directionButton } from './book-spread'
+import { htmlLook } from './look'
 
 // e2e code has no DOM types: the page-side code is a string.
 
@@ -155,11 +156,25 @@ export const dispatchMixed = (
     target
   )
 
-/** Clicks a reading-direction button, then blurs, so Space and Enter don't press that button. */
+/**
+ * Picks a reading direction, then blurs, so Space and Enter don't press that button. In Margin
+ * there is no toolbar (F-061): the choice is in the rail's View menu, which is closed again.
+ */
 export async function setDirection(window: Page, direction: 'ltr' | 'rtl') {
   const name = direction === 'ltr' ? 'Left to right' : 'Right to left'
-  await directionButton(window, name).click()
-  await expect(directionButton(window, name)).toHaveAttribute('aria-pressed', 'true')
+  if ((await htmlLook(window)) === 'margin') {
+    const view = window.locator('nav[aria-label="Tools"] button[aria-label="View"]')
+    const menu = window.getByTestId('view-menu')
+    const choice = menu.getByRole('button', { name, exact: true })
+    await view.click()
+    await choice.click()
+    await expect(choice).toHaveAttribute('aria-pressed', 'true')
+    await view.click()
+    await expect(menu).toHaveCount(0)
+  } else {
+    await directionButton(window, name).click()
+    await expect(directionButton(window, name)).toHaveAttribute('aria-pressed', 'true')
+  }
   await blur(window)
 }
 

@@ -105,6 +105,8 @@ Out (comes in the named feature; not backlog):
 - No new IPC call. No change to a book file.
 
 ## UI
+(Changed by F-061, 2026-12-25: in Margin no toolbar is drawn any more. AC-5's `Tab` goes through the rail, and AC-7's "the toolbar is on top" no longer holds there: the rail is at the left, the panels still open on the right. The tests were changed by the tester for Margin only.)
+
 Follows `docs/design/margin/` and the `ui-design` skill's Margin part.
 
 | Token | Light | Sepia | Dark |

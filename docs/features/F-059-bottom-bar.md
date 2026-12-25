@@ -96,6 +96,8 @@ Out (comes in the named feature; not backlog):
 - The input map (F-004) is unchanged: no key gains or loses a meaning.
 
 ## UI
+(Changed by F-061, 2026-12-25: the book's title stands on the bar before the chapter line and is the page's `h1`. In a narrow window the title shortens first, the chapter line second: this replaces AC-7's "the chapter line is the first to shorten". The bar starts right of the 56 px rail; in fullscreen it spans the window and the rail ends above it.)
+
 Follows `docs/design/margin/` and the `ui-design` skill's Margin part. Arrows 44 px (rail, arrows and
 a screen's one main action are the only 44 px controls); everything else on the bar 36 px; numbers in
 the Mono font.

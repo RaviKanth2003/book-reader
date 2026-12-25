@@ -39,7 +39,8 @@ function ZoomButton({ label, shortcut, Icon, disabled, pressed, onClick }: ZoomB
 
 const FIT_LABEL = { 'fit-spread': 'Fit spread', 'fit-width': 'Fit width' } as const
 
-export function ZoomControl(): React.JSX.Element {
+/** The zoom as its controls show it (the toolbar, and F-061's View menu). */
+export function useZoomState() {
   const zoom = useZoom((state) => state.zoom)
   const effectivePercent = useZoom((state) => state.effectivePercent)
   const shown = useOpenBook((state) => state.document !== null && state.loading === null)
@@ -49,6 +50,11 @@ export function ZoomControl(): React.JSX.Element {
   const from = zoom.mode === 'percent' ? zoom.percent : percent
   const canStep = (direction: 'in' | 'out'): boolean =>
     enabled && from !== null && nextZoomStep(from, direction) !== null
+  return { zoom, mode: zoom.mode, percent, enabled, canStep }
+}
+
+export function ZoomControl(): React.JSX.Element {
+  const { zoom, percent, enabled, canStep } = useZoomState()
 
   // Zoomed in, the arrows and the wheel scroll; the title says which keys still turn pages.
   const percentTitle =

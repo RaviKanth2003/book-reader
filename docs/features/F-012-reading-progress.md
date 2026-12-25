@@ -117,6 +117,11 @@ Out (goes to docs/backlog.md):
 - **Logging:** `[book-state] <key first 8>: <event> (page <n>)`; never a path (D10)
 
 ## UI
+(Changed by F-069, 2026-12-25: in the Margin look the recent books that are being read lie in
+`Reading now`, the newest open with `Continue reading`; the other recent books, finished and
+missing ones too, lie on the `Recent` shelf, newest on top, missing at the bottom. The list and
+its limit of 12 are unchanged.)
+
 - **Recent section** in F-011's library, above "All books": heading "Recent" (`--text-lg`, 800),
   one row of cards (wrapping), the same card as F-011 plus under the title "Page 120 of 190"
   (`--text-xs`, `--text-muted`, tabular numbers) and a 4 px progress bar (`--accent` on

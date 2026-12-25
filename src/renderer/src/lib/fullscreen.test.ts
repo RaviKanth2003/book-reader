@@ -6,6 +6,7 @@ import {
   SIDE_PX,
   controlsShown,
   pointerZones,
+  railZone,
   type ControlsShown,
   type ControlsState,
   type PointerZones
@@ -69,5 +70,21 @@ describe('fullscreen rules', () => {
     // A side panel narrows the reading area: the right strip is at its edge, not the window's.
     expect(pointerZones({ x: 650, y: 400 }, 800, { left: 0, right: 700 })).toEqual(zones({ right: true }))
     expect(pointerZones(null, 800, area)).toEqual(NONE)
+  })
+
+  // Catches: another edge size, a left zone that leaks into Classic (no `railZone`), and the top
+  // edge still bringing the rail in Margin.
+  it('F061_AC6_leftZoneInMargin', () => {
+    expect([47, 48].map((x) => railZone({ x, y: 300 }))).toEqual([true, false])
+    expect(railZone(null)).toBe(false)
+
+    const top = zones({ top: true })
+    expect(controlsShown(state({ railZone: true }))).toEqual(only('toolbar'))
+    expect(controlsShown(state({ railZone: false, zones: top }))).toEqual(HIDDEN)
+    expect(controlsShown(state({ railZone: undefined, zones: top }))).toEqual(only('toolbar'))
+    // What holds the toolbar holds the rail.
+    expect(controlsShown(state({ railZone: false, focused: 'toolbar' }))).toEqual(only('toolbar'))
+    expect(controlsShown(state({ railZone: false, somethingOpen: true }))).toEqual(only('toolbar', 'indicator'))
+    expect(controlsShown(state({ railZone: false, reading: false }))).toEqual(ALL)
   })
 })

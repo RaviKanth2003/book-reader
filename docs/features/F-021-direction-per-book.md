@@ -62,6 +62,8 @@ Out (goes to docs/backlog.md):
 - Nothing else is saved; `defaultDirection` stays F-022's
 
 ## UI
+(Changed by F-061, 2026-12-25: in the Margin look `Left to right | Right to left` is a group in the rail's View menu; same function and the same saved field.)
+
 - No new controls. The toggle's tooltip becomes "Reading direction (remembered for this book)"
 - Follows the `ui-design` skill
 

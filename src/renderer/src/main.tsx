@@ -43,6 +43,7 @@ import { modalStore, zoomStore } from './features/zoom'
 import { meaningStore, meaningTestState } from './features/meaning'
 import { startZoomReset } from './features/zoom/reset-on-open'
 import { jumpHistory, startJump, startJumpKeys } from './features/navigation/jump-app'
+import { librarySnapshot } from './features/library/shelf-hook'
 import { scrubberSnapshot } from './features/navigation/scrubber-hook'
 import { Root } from './root'
 import { noticesStore } from './stores/notices-store'
@@ -126,6 +127,7 @@ async function start(): Promise<void> {
       peek: peekTestState,
       setPeekDelay,
       scrubber: scrubberSnapshot,
+      libraryShelves: librarySnapshot,
       bookmarks: { getBookmarks: bookmarksSnapshot, setBookStateLoadDelay, bookmarksRows: publishedBookmarkRows },
       meaning: { state: () => meaningTestState(meaningStore) },
       notebook: notebookHook,

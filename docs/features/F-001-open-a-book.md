@@ -103,6 +103,8 @@ shown.
 - Nothing is saved by this feature
 
 ## UI
+(Changed by F-061, 2026-12-25: in the Margin look there is no toolbar and so no Open button in it: a file is opened with `Open a file` in the Library header, `Ctrl+O` or a drop. Classic and Japanese: as below.)
+
 - Empty state: friendly open-book illustration, the "Open a book" button, the drop hint
 - Toolbar (D18): the Open button is always there; in the empty state the big button is the main
   action
