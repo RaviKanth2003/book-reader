@@ -1,7 +1,7 @@
 // Test-only contracts for the render harness (F-002). Types plus one constant.
 // Created by the tester verbatim from docs/plans/F-002-plan.md so the e2e tests compile.
 
-import type { Highlight, HighlightChanges, NewHighlight, OcrPage, StorageNotice } from './ipc'
+import type { Highlight, HighlightColor, HighlightChanges, NewHighlight, OcrPage, StorageNotice } from './ipc'
 
 export const E2E_RENDERER_ARGUMENT = '--book-reader-e2e'
 export type TestReadPdfResult =
@@ -21,6 +21,10 @@ export interface OpenBookSnapshot {
 }
 export type OpenOutcome = 'opened' | 'unchanged' | 'failed' | 'superseded'
 export interface BookReaderTestHook {
+  /** F-041: whether the page is fullscreen. */
+  fullscreen(): boolean
+  /** F-041: which controls are shown; arrowStart is the previous-page arrow, arrowEnd the next-page one. */
+  controls(): { toolbar: boolean; indicator: boolean; arrowStart: boolean; arrowEnd: boolean }
   getOpenBook(): OpenBookSnapshot | null
   /** The store's rules (RangeError / Error). */
   setCurrentPage(n: number): void
@@ -111,12 +115,16 @@ export interface BookReaderTestHook {
    * while the panel is closed.
    */
   panelRows(): Array<{ id: string; ids: string[]; label: string; text: string; color: string; note: string | null }>
+  /** F-048: the highlights panel's chapter headers in order; `[]` while the panel is closed. */
+  panelHeaders(): Array<{ title: string; count: number }>
   /**
    * F-013: every visible row of the contents panel in order (collapsed descendants are not listed);
    * `label` is the page label text ('' for a broken or web entry), `current` the marked entry,
    * `disabled` an entry that points to no page. `[]` while the panel is closed or has no rows.
    */
   contentsRows(): Array<{ title: string; level: number; label: string; current: boolean; disabled: boolean }>
+  /** F-049: the result list: one entry per match while its panel is open, [] while it is closed. */
+  searchRows(): Array<{ page: number; pageText: string; before: string; match: string; after: string; current: boolean }>
   /** F-014: the search: matches found so far, the current one (1-based, 0 when none), and the pass's counters. */
   searchState(): {
     count: number
@@ -170,10 +178,16 @@ export interface BookReaderTestHook {
   scrubber(): {
     visible: boolean
     trackBox: HookBox | null
-    marks: { kind: string; page: number; x: number }[]
+    marks: { kind: string; page: number; x: number; color?: HighlightColor }[]
     position: number
     preview: { page: number; label: string } | null
   }
+  /** F-039: the open book's bookmarks as the page has them. */
+  getBookmarks(): { status: 'none' | 'loading' | 'ok'; readOnly: boolean; pages: number[] }
+  /** F-039: delays the NEXT book's bookmarks by `ms` (like setHighlightsLoadDelay). */
+  setBookStateLoadDelay(ms: number): void
+  /** F-039: the bookmarks panel's rows; [] while it is closed. */
+  bookmarksRows(): Array<{ page: number; label: string; current: boolean }>
   /** F-013: delays the NEXT outline load by `ms` (like setHighlightsLoadDelay). */
   setOutlineDelay(ms: number): void
   /** F-013: the NEXT outline load rejects with an error named FormatError. */

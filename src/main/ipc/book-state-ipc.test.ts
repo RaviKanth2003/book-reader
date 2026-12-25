@@ -9,6 +9,7 @@ import type { BookStates } from '../book-state'
 import { registerBookStateIpc } from './book-state-ipc'
 
 const CHANNEL = 'book-state:set-page-offset'
+const BOOKMARKS = 'book-state:set-bookmarks'
 const KEY = 'a'.repeat(32)
 
 type Handler = (event: { sender: unknown }, ...args: unknown[]) => Promise<unknown>
@@ -21,10 +22,23 @@ function setup() {
   const setPageOffset = vi.fn((_key: unknown, offset: unknown) =>
     Promise.resolve({ pageOffset: offset as number, readOnly: false })
   )
-  const states = { setPageOffset } as unknown as BookStates
-  const unregister = registerBookStateIpc(win as never, states)
+  const setBookmarks = vi.fn<(key: unknown, pages: unknown, on: unknown) => Promise<unknown>>(() =>
+    Promise.resolve({ bookmarks: [], readOnly: false })
+  )
+  const states = { setPageOffset, setBookmarks } as unknown as BookStates
+  const log = { warn: vi.fn<(message: string) => void>() }
+  const unregister = registerBookStateIpc(win as never, states, log)
   const found = electron.ipcMain.handle.mock.calls.find(([name]) => name === CHANNEL)
-  return { page, setPageOffset, unregister, handler: found?.[1] as Handler | undefined }
+  const bookmarks = electron.ipcMain.handle.mock.calls.find(([name]) => name === BOOKMARKS)
+  return {
+    page,
+    setPageOffset,
+    setBookmarks,
+    log,
+    unregister,
+    handler: found?.[1] as Handler | undefined,
+    bookmarksHandler: bookmarks?.[1] as Handler | undefined
+  }
 }
 
 beforeEach(() => {
@@ -55,5 +69,37 @@ describe('book-state IPC: set-page-offset (F-040)', () => {
     // the unregister function removes it with the other handlers
     w.unregister()
     expect(electron.ipcMain.removeHandler).toHaveBeenCalledWith(CHANNEL)
+  })
+})
+
+describe('book-state IPC: set-bookmarks (F-039)', () => {
+  // Catches: no handler; no sender check or no log line for it; extra or missing arguments passed
+  // on to the module; the handler left registered when the window closes.
+  it('F039_AC7_senderAndArgumentCount', async () => {
+    const w = setup()
+    expect(w.bookmarksHandler, 'handler registered').toBeDefined()
+    const handler = w.bookmarksHandler as Handler
+
+    await expect(handler({ sender: w.page }, KEY, [2], true)).resolves.toEqual({ bookmarks: [], readOnly: false })
+    expect(w.setBookmarks).toHaveBeenCalledWith(KEY, [2], true)
+    expect(w.log.warn).not.toHaveBeenCalled()
+
+    const refused: Array<[string, unknown, unknown[]]> = [
+      ['another sender', { other: true }, [KEY, [2], true]],
+      ['two arguments', w.page, [KEY, [2]]],
+      ['four arguments', w.page, [KEY, [2], true, 'extra']]
+    ]
+    for (const [what, sender, args] of refused) {
+      w.log.warn.mockClear()
+      await expect(handler({ sender }, ...args), what).rejects.toBeInstanceOf(Error)
+      expect(w.log.warn, `${what}: one log line`).toHaveBeenCalledTimes(1)
+      const line = String(w.log.warn.mock.calls[0]?.[0])
+      expect(line, what).toContain(BOOKMARKS)
+      expect(line, `${what}: no key or argument in the log`).not.toContain(KEY)
+    }
+    expect(w.setBookmarks).toHaveBeenCalledTimes(1)
+
+    w.unregister()
+    expect(electron.ipcMain.removeHandler).toHaveBeenCalledWith(BOOKMARKS)
   })
 })

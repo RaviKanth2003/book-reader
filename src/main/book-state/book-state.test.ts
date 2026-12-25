@@ -1,5 +1,5 @@
 import { existsSync } from 'node:fs'
-import { readFile, readdir, writeFile } from 'node:fs/promises'
+import { readFile, readdir, rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
@@ -122,7 +122,7 @@ describe('book state module: load and setPage', () => {
   it('F012_AC1_loadWithoutFileGivesPageOneWritesNothing', async () => {
     const states = make()
     const result = await states.load(OPENED)
-    expect(result).toEqual({ bookKey: KEY, status: 'ok', page: 1, direction: null, pageOffset: 0, readOnly: false })
+    expect(result).toEqual({ bookKey: KEY, status: 'ok', page: 1, direction: null, pageOffset: 0, bookmarks: [], readOnly: false })
     expect(await listing()).toEqual([])
     expect(bookNames.get(KEY)).toBe('Rahula.pdf')
   })
@@ -134,10 +134,10 @@ describe('book state module: load and setPage', () => {
     await states.setPage(OPENED, 12)
 
     // at resolve, the file is on disk
-    expect(await parsed()).toEqual({ schemaVersion: 1, book: OPENED, page: 12, direction: null, pageOffset: 0 })
+    expect(await parsed()).toEqual({ schemaVersion: 1, book: OPENED, page: 12, direction: null, pageOffset: 0, bookmarks: [] })
     // a restart sees the page
     const again = await make({ harness: makeHarness(tmp.dir) }).load(OPENED)
-    expect(again).toEqual({ bookKey: KEY, status: 'ok', page: 12, direction: null, pageOffset: 0, readOnly: false })
+    expect(again).toEqual({ bookKey: KEY, status: 'ok', page: 12, direction: null, pageOffset: 0, bookmarks: [], readOnly: false })
     // the log line has the key start and the page, never the path
     expect(lines()).toContain(`[book-state] ${KEY8}: saved (page 12)`)
     expect(lines()).toContain(`[book-state] ${KEY8}: opened (page 1)`)
@@ -226,20 +226,20 @@ describe('book state module: changed books (F-007 identity rule)', () => {
 
     const result = await states.load(OPENED)
 
-    expect(result).toEqual({ bookKey: KEY, status: 'changed', page: 1, direction: null, pageOffset: 0, readOnly: false })
+    expect(result).toEqual({ bookKey: KEY, status: 'changed', page: 1, direction: null, pageOffset: 0, bookmarks: [], readOnly: false })
     expect(await raw()).toBe(bytes)
     expect(await listing()).toEqual([`${KEY}.json`])
 
     await states.setPage(OPENED, 3)
 
     expect(await readFile(join(tmp.dir, `${KEY}.changed-20261120-143005.json`), 'utf8')).toBe(bytes)
-    expect(await parsed()).toEqual({ schemaVersion: 1, book: OPENED, page: 3, direction: null, pageOffset: 0 })
+    expect(await parsed()).toEqual({ schemaVersion: 1, book: OPENED, page: 3, direction: null, pageOffset: 0, bookmarks: [] })
     // the book is ok now, and a later page does not keep another file aside
     await states.setPage(OPENED, 4)
     expect((await parsed()).page).toBe(4)
     expect(await listing()).toEqual([`${KEY}.changed-20261120-143005.json`, `${KEY}.json`])
     const next = await states.load(OPENED)
-    expect(next).toEqual({ bookKey: KEY, status: 'ok', page: 4, direction: null, pageOffset: 0, readOnly: false })
+    expect(next).toEqual({ bookKey: KEY, status: 'ok', page: 4, direction: null, pageOffset: 0, bookmarks: [], readOnly: false })
   })
 
   it('F012_AC3_keepAsideFailureLeavesOldFile', async () => {
@@ -269,7 +269,7 @@ describe('book state module: damaged, newer and failing files', () => {
 
     const result = await states.load(OPENED)
 
-    expect(result).toEqual({ bookKey: KEY, status: 'ok', page: 1, direction: null, pageOffset: 0, readOnly: false })
+    expect(result).toEqual({ bookKey: KEY, status: 'ok', page: 1, direction: null, pageOffset: 0, bookmarks: [], readOnly: false })
     expect(await readFile(join(tmp.dir, `${KEY}.corrupt-20261120-143005.json`), 'utf8')).toBe('{broken')
     expect(h.notices.map((n) => n.kind)).toEqual(['recovered'])
     // another book is unaffected
@@ -399,7 +399,7 @@ describe('book state module: the Recent list', () => {
     // opening the book shows the toast, once
     expect((await states.load(OPENED)).page).toBe(1)
     expect(seen.map((notice) => notice.message)).toEqual([
-      'Couldn\'t read the reading position for "Rahula.pdf". It was kept aside and the book opens at the first page.'
+      'Couldn\'t read the reading position and bookmarks for "Rahula.pdf". They were kept aside and the book opens at the first page.'
     ])
     expect(await readFile(join(tmp.dir, `${KEY}.corrupt-20261120-143005.json`), 'utf8')).toBe('{broken')
     await states.load(OPENED)
@@ -424,7 +424,7 @@ describe('book state module: the Recent list', () => {
     const second = make({ notices: notices() })
     expect((await second.load(OPENED)).page).toBe(1)
     expect(seen.map((notice) => notice.message)).toEqual([
-      'Couldn\'t read the reading position for "Rahula.pdf". It was kept aside and the book opens at the first page.'
+      'Couldn\'t read the reading position and bookmarks for "Rahula.pdf". They were kept aside and the book opens at the first page.'
     ])
     expect(await readFile(join(tmp.dir, `${KEY}.corrupt-20261120-143005.json`), 'utf8')).toBe('{broken')
   })
@@ -436,7 +436,7 @@ describe('book state module: the Recent list', () => {
 
     await states.keepLastBookPage(lastBook)
 
-    expect(await parsed()).toEqual({ schemaVersion: 1, book: OPENED, page: 40, direction: null, pageOffset: 0 })
+    expect(await parsed()).toEqual({ schemaVersion: 1, book: OPENED, page: 40, direction: null, pageOffset: 0, bookmarks: [] })
     expect(recentPaths()).toEqual([RAHULA_PATH, OTHER_PATH])
     expect((await states.load(OPENED)).page).toBe(40)
     expect(lines().join('\n')).not.toContain('Rahula')
@@ -565,15 +565,15 @@ describe('book state module: direction (F-021)', () => {
 
     expect(result).toEqual({ direction: 'rtl', readOnly: false })
     // at resolve, the file is on disk with the identity, the default page and the direction
-    expect(await parsed()).toEqual({ schemaVersion: 1, book: OPENED, page: 1, direction: 'rtl', pageOffset: 0 })
+    expect(await parsed()).toEqual({ schemaVersion: 1, book: OPENED, page: 1, direction: 'rtl', pageOffset: 0, bookmarks: [] })
     // the same session and a restart both see it
     expect((await states.load(OPENED)).direction).toBe('rtl')
     const again = await make({ harness: makeHarness(tmp.dir) }).load(OPENED)
-    expect(again).toEqual({ bookKey: KEY, status: 'ok', page: 1, direction: 'rtl', pageOffset: 0, readOnly: false })
+    expect(again).toEqual({ bookKey: KEY, status: 'ok', page: 1, direction: 'rtl', pageOffset: 0, bookmarks: [], readOnly: false })
     // the other direction replaces it, and the page of an earlier save is kept
     await states.setPage(OPENED, 9)
     await states.setDirection(KEY, 'ltr')
-    expect(await parsed()).toEqual({ schemaVersion: 1, book: OPENED, page: 9, direction: 'ltr', pageOffset: 0 })
+    expect(await parsed()).toEqual({ schemaVersion: 1, book: OPENED, page: 9, direction: 'ltr', pageOffset: 0, bookmarks: [] })
     // the log lines have no path and no title
     const joined = lines().join('\n').toLowerCase()
     expect(joined).not.toContain(RAHULA_PATH.toLowerCase())
@@ -588,6 +588,7 @@ describe('book state module: direction (F-021)', () => {
       page: 7,
       direction: 'ltr',
       pageOffset: 0,
+      bookmarks: [],
       readOnly: false
     })
     // a value that is neither 'ltr' nor 'rtl' nor null is not valid: the default (null) is used
@@ -604,7 +605,7 @@ describe('book state module: direction (F-021)', () => {
     const result = await states.load(OPENED)
 
     // the saved direction belongs to the old file: not used
-    expect(result).toEqual({ bookKey: KEY, status: 'changed', page: 1, direction: null, pageOffset: 0, readOnly: false })
+    expect(result).toEqual({ bookKey: KEY, status: 'changed', page: 1, direction: null, pageOffset: 0, bookmarks: [], readOnly: false })
     expect(await raw()).toBe(bytes)
     expect(await listing()).toEqual([`${KEY}.json`])
 
@@ -612,7 +613,7 @@ describe('book state module: direction (F-021)', () => {
 
     // F-007 AC-4's steps: the old file kept aside unchanged, a fresh file with the new identity
     expect(await readFile(join(tmp.dir, `${KEY}.changed-20261120-143005.json`), 'utf8')).toBe(bytes)
-    expect(await parsed()).toEqual({ schemaVersion: 1, book: OPENED, page: 1, direction: 'ltr', pageOffset: 0 })
+    expect(await parsed()).toEqual({ schemaVersion: 1, book: OPENED, page: 1, direction: 'ltr', pageOffset: 0, bookmarks: [] })
     expect(await listing()).toEqual([`${KEY}.changed-20261120-143005.json`, `${KEY}.json`])
     // the book is ok now: the next load returns the new direction
     expect(await states.load(OPENED)).toEqual({
@@ -621,6 +622,7 @@ describe('book state module: direction (F-021)', () => {
       page: 1,
       direction: 'ltr',
       pageOffset: 0,
+      bookmarks: [],
       readOnly: false
     })
   })
@@ -763,10 +765,10 @@ describe('book state module: page offset (F-040)', () => {
     const result = await states.setPageOffset(KEY, 2)
 
     expect(result).toEqual({ pageOffset: 2, readOnly: false })
-    expect(await parsed()).toEqual({ schemaVersion: 1, book: OPENED, page: 9, direction: null, pageOffset: 2 })
+    expect(await parsed()).toEqual({ schemaVersion: 1, book: OPENED, page: 9, direction: null, pageOffset: 2, bookmarks: [] })
     expect((await states.load(OPENED)).pageOffset).toBe(2)
     const again = await make({ harness: makeHarness(tmp.dir) }).load(OPENED)
-    expect(again).toEqual({ bookKey: KEY, status: 'ok', page: 9, direction: null, pageOffset: 2, readOnly: false })
+    expect(again).toEqual({ bookKey: KEY, status: 'ok', page: 9, direction: null, pageOffset: 2, bookmarks: [], readOnly: false })
     // 64 (the last page index of the 65-page book) and 0 are the ends; 0 clears
     await expect(states.setPageOffset(KEY, 64)).resolves.toEqual({ pageOffset: 64, readOnly: false })
     await expect(states.setPageOffset(KEY, 0)).resolves.toEqual({ pageOffset: 0, readOnly: false })
@@ -774,7 +776,7 @@ describe('book state module: page offset (F-040)', () => {
     // setting the direction keeps the offset, and the other way round
     await states.setPageOffset(KEY, 3)
     await states.setDirection(KEY, 'rtl')
-    expect(await parsed()).toEqual({ schemaVersion: 1, book: OPENED, page: 9, direction: 'rtl', pageOffset: 3 })
+    expect(await parsed()).toEqual({ schemaVersion: 1, book: OPENED, page: 9, direction: 'rtl', pageOffset: 3, bookmarks: [] })
     await states.setPage(OPENED, 10)
     expect((await parsed()).pageOffset).toBe(3)
     // the log has the fixed line, no number meaning, path or title
@@ -857,13 +859,13 @@ describe('book state module: page offset (F-040)', () => {
 
     const result = await states.load(OPENED)
 
-    expect(result).toEqual({ bookKey: KEY, status: 'changed', page: 1, direction: null, pageOffset: 0, readOnly: false })
+    expect(result).toEqual({ bookKey: KEY, status: 'changed', page: 1, direction: null, pageOffset: 0, bookmarks: [], readOnly: false })
     expect(await raw()).toBe(bytes)
 
     await expect(states.setPageOffset(KEY, 2)).resolves.toEqual({ pageOffset: 2, readOnly: false })
 
     expect(await readFile(join(tmp.dir, `${KEY}.changed-20261120-143005.json`), 'utf8')).toBe(bytes)
-    expect(await parsed()).toEqual({ schemaVersion: 1, book: OPENED, page: 1, direction: null, pageOffset: 2 })
+    expect(await parsed()).toEqual({ schemaVersion: 1, book: OPENED, page: 1, direction: null, pageOffset: 2, bookmarks: [] })
     expect(await listing()).toEqual([`${KEY}.changed-20261120-143005.json`, `${KEY}.json`])
     expect(await states.load(OPENED)).toEqual({
       bookKey: KEY,
@@ -871,6 +873,7 @@ describe('book state module: page offset (F-040)', () => {
       page: 1,
       direction: null,
       pageOffset: 2,
+      bookmarks: [],
       readOnly: false
     })
   })
@@ -919,5 +922,117 @@ describe('book state module: offsetOf (F-050, the Notebook reads the loaded entr
     const states = make()
     await states.load(OPENED)
     expect(await states.offsetOf(KEY)).toBe(0)
+  })
+})
+
+describe('book state module: bookmarks (F-039)', () => {
+  const AT = FIXED_NOW.toISOString()
+  const mark = (page: number): { page: number; createdAt: string } => ({ page, createdAt: AT })
+  const marked = async (): Promise<{ schemaVersion: number; bookmarks?: unknown; page: number; direction?: unknown }> =>
+    JSON.parse(await raw())
+
+  async function seedMarks(bookmarks: unknown, options: { book?: unknown; schemaVersion?: number } = {}): Promise<string> {
+    const text = JSON.stringify({
+      schemaVersion: options.schemaVersion ?? 1,
+      book: 'book' in options ? options.book : OPENED,
+      page: 30,
+      direction: 'rtl',
+      bookmarks
+    })
+    await writeFile(fileOf(), text, 'utf8')
+    return text
+  }
+
+  // Catches: a missing field read as damaged, or a version bump; a non-array that spoils the other
+  // fields; bookmarks of a changed file shown, or the old file lost or set aside by a no-op; a
+  // newer file rewritten.
+  it('F039_AC5_oldFileChangedAndReadOnly', async () => {
+    await seed(30, { direction: 'rtl' })
+    let states = make()
+    expect(await states.load(OPENED)).toMatchObject({ page: 30, direction: 'rtl', bookmarks: [] })
+    await expect(states.setBookmarks(KEY, [12], true)).resolves.toEqual({ bookmarks: [mark(12)], readOnly: false })
+    expect(await marked()).toMatchObject({ schemaVersion: 1, page: 30, direction: 'rtl', bookmarks: [mark(12)] })
+    expect((await states.load(OPENED)).bookmarks).toEqual([mark(12)])
+    expect(lines()).toContain(`[book-state] ${KEY8}: bookmarks added (1 pages)`)
+    await states.setBookmarks(KEY, [12, 13], false)
+    expect((await marked()).bookmarks).toEqual([])
+    expect(lines().some((line) => line.startsWith(`[book-state] ${KEY8}: bookmarks removed (`))).toBe(true)
+
+    await seedMarks('not a list')
+    states = make()
+    expect(await states.load(OPENED)).toMatchObject({ status: 'ok', page: 30, direction: 'rtl', bookmarks: [] })
+
+    const changed = await seedMarks([mark(2)], { book: CHANGED })
+    states = make()
+    expect(await states.load(OPENED)).toMatchObject({ status: 'changed', bookmarks: [] })
+    // nothing to remove: no save, nothing set aside
+    await expect(states.setBookmarks(KEY, [2], false)).resolves.toEqual({ bookmarks: [], readOnly: false })
+    expect(await raw()).toBe(changed)
+    expect(await listing()).toEqual([`${KEY}.json`])
+    await states.setBookmarks(KEY, [3], true)
+    expect(await readFile(join(tmp.dir, `${KEY}.changed-20261120-143005.json`), 'utf8')).toBe(changed)
+    expect((await marked()).bookmarks).toEqual([mark(3)])
+
+    await rm(join(tmp.dir, `${KEY}.changed-20261120-143005.json`))
+    const newer = await seedMarks([mark(2)], { schemaVersion: 999 })
+    states = make()
+    expect(await states.load(OPENED)).toMatchObject({ readOnly: true, bookmarks: [mark(2)] })
+    await expect(states.setBookmarks(KEY, [3], true)).resolves.toEqual({ bookmarks: [mark(2)], readOnly: true })
+    await expect(states.setBookmarks(KEY, [2], false)).resolves.toEqual({ bookmarks: [mark(2)], readOnly: true })
+    await Promise.all(Object.values(states.flushAll()))
+    expect(await raw()).toBe(newer)
+    expect(await listing()).toEqual([`${KEY}.json`])
+  })
+
+  // Catches: the new file written over the old one when it couldn't be kept aside.
+  it('F039_AC5_keepAsideFailureSavesNothing', async () => {
+    const bytes = await seedMarks([mark(2)], { book: CHANGED })
+    const fs = makeFs({
+      rename: (from, to) =>
+        from.endsWith(`${KEY}.json`) ? Promise.reject(fsError('EACCES')) : nodeStorageFs.rename(from, to)
+    })
+    const states = make({ fs })
+    await states.load(OPENED)
+
+    await expect(states.setBookmarks(KEY, [3], true)).rejects.toBeInstanceOf(Error)
+    expect(await raw()).toBe(bytes)
+    expect(await listing()).toEqual([`${KEY}.json`])
+  })
+
+  // Catches: an argument not checked (a page outside the book, three pages, a repeated page, a
+  // string "true"), an unknown key stored, or a refusal that logs the value or the path.
+  it('F039_AC7_refusedArguments', async () => {
+    const bytes = await seedMarks([mark(2)])
+    const states = make()
+    await states.load(OPENED)
+    const table: Array<[string, unknown, unknown, unknown, string]> = [
+      ['key not a string', 5, [2], true, 'bookKey'],
+      ['key not a key', 'D:\\Books\\Rahula.pdf', [2], true, 'bookKey'],
+      ['key not loaded', OTHER_KEY, [2], true, 'bookKey'],
+      ['pages not an array', KEY, 2, true, 'pages'],
+      ['no page', KEY, [], true, 'pages'],
+      ['three pages', KEY, [1, 2, 3], true, 'pages'],
+      ['the same page twice', KEY, [3, 3], true, 'pages'],
+      ['page 0', KEY, [0], true, 'pages'],
+      ['past the last page', KEY, [66], true, 'pages'],
+      ['one good, one bad', KEY, [3, 66], true, 'pages'],
+      ['a fraction', KEY, [1.5], true, 'pages'],
+      ['a string page', KEY, ['3'], true, 'pages'],
+      ['on a string', KEY, [3], 'true', 'on'],
+      ['on a number', KEY, [3], 1, 'on'],
+      ['on missing', KEY, [3], undefined, 'on']
+    ]
+    for (const [what, key, pages, on, field] of table) {
+      warn.mockClear()
+      info.mockClear()
+      await expect(states.setBookmarks(key, pages, on), what).rejects.toBeInstanceOf(Error)
+      expect(lines(), `${what}: one line`).toHaveLength(1)
+      expect(lines()[0], what).toContain('book-state:set-bookmarks')
+      expect(lines()[0], what).toContain(`"${field}"`)
+      expect(lines()[0], `${what}: no path`).not.toContain('Rahula')
+    }
+    expect(await raw()).toBe(bytes)
+    // the last page is allowed
+    await expect(states.setBookmarks(KEY, [65], true)).resolves.toMatchObject({ readOnly: false })
   })
 })

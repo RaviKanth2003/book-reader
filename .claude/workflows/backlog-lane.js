@@ -26,16 +26,6 @@ const ATTRIBUTION =
 const selfCommit = (message) =>
   ` When you are done, run \`git add -A\` and commit with this exact message (subject, blank line, attribution lines):\n\n` +
   `${message}\n\n${ATTRIBUTION}\n\nNever push; there is no remote.`
-// Helpers (learner, 2026-11-27): an agent may hand narrow, independent pieces to up to 3 Sonnet
-// subagents; it keeps the plan, the decisions, every commit and the report.
-const HELPERS =
-  'You may use up to 3 helper subagents (Agent tool, model "sonnet") for narrow, independent pieces ' +
-  '(exact files each, no overlap between helpers). They are helpers, not owners: you keep the plan, the decisions, ' +
-  'every commit and your report, and you review their changes before you commit. Tell each helper: work only in this ' +
-  'worktree, never commit, never run git stash, never run the full e2e suite, never weaken a test. ' +
-  // Workflow maintenance (learner, 2026-11-28): test output and logs stay out of the owner's context.
-  'When a test run fails and the cause is not obvious from the dot output, give the "run these specs, find why they fail" ' +
-  'loop to one helper and ask it for only the failing test names, the first error lines and the likely cause.'
 // Workflow maintenance (learner, 2026-11-28): whole-file reads were two-thirds of what agents pulled
 // into their context (about 9k tokens each), and every later step re-reads it.
 const READS =
@@ -46,12 +36,13 @@ const WHERE =
   `You are on Book Reader Team ${TEAM}, backlog fast lane ${BATCH}. Work ONLY inside the git worktree \`${WT}\` ` +
   `(run every shell command there). Never read or write any other folder of the project (other teams work there). ` +
   `\`node_modules\` and \`test-fixtures/books\` are shared: never modify them. Don't switch branches. Don't open the real ` +
-  `books in test-fixtures/books with Read. CLAUDE.md is already in your context: don't read it again. Another team may run ` +
+  `books in test-fixtures/books with Read. Read \`${WT}\\CLAUDE.md\` once, first (the project rules), unless its text is already in your context or your task is only a merge or a check run. Another team may run ` +
   `tests on this PC: report a timing-only failure as such, never weaken a test for it. Run tests quietly: ` +
   `\`npm test -- --reporter=dot\`, \`npm run test:e2e -- <specs> --reporter=dot\`. Never run Prettier. Never run \`git stash\` ` +
   `(hard rule 7: the stash is shared by every team; set work aside with a WIP commit). A failure your change can't have ` +
-  `caused: report the test name as 'outside my change'; don't prove it. Summaries: plain words, at most 150 words. ` +
-  HELPERS +
+  `caused: report the test name as 'outside my change'; don't prove it. A test run may ` +
+  `print that it waits for another run on this PC: let it wait, in the background if it can take over 8 minutes. You can't start ` +
+  `subagents here (ignore "Helpers" in CLAUDE.md). Summaries: plain words, at most 150 words. ` +
   READS
 
 // ---- schemas ------------------------------------------------------------------------------------

@@ -144,6 +144,20 @@ describe('link question', () => {
     expect(dark.question.get(eventOf(dark.views[0]))).toEqual({ url: URL_EXAMPLE, theme: 'dark', look: 'classic' })
   })
 
+  // Catches: a question that always takes the saved (daytime) theme, so in the evening it differs
+  // from the page (F-043), and a missing shown theme that doesn't fall back to the saved one.
+  it('F043_linkQuestionUsesTheThemeThePageShows', () => {
+    for (const shown of ['light', 'sepia', 'dark'] as const) {
+      const saved = shown === 'light' ? 'dark' : 'light'
+      const t = setup({ theme: () => saved })
+      t.question.ask(URL_EXAMPLE, shown)
+      expect(t.question.get(eventOf(t.views[0])), shown).toEqual({ url: URL_EXAMPLE, theme: shown, look: 'classic' })
+    }
+    const without = setup({ theme: () => 'sepia' })
+    without.question.ask(URL_EXAMPLE)
+    expect(without.question.get(eventOf(without.views[0]))?.theme).toBe('sepia')
+  })
+
   // Catches: a question that never carries the look (the view stays Classic), one that reads the
   // look only once at start-up, and a throwing or invalid settings read that isn't Classic.
   it('F033_AC3_linkQuestionCarriesSavedLook', () => {

@@ -76,6 +76,20 @@ Out (goes to docs/backlog.md):
   `main.log` contains no folder path and no full book path.
 
 ## Data and interfaces
+- (Changed by F-062, 2026-12-25.) In the Margin look one click or `Enter` on a spine selects the
+  book and opens its record at the right (360 px; full width under 900 px); a double-click, or
+  `Enter` again, opens it. The record is the only place a cover is drawn in Margin, and a cover is
+  made for the selected book only. `library:get-cover` answers the book's saved cover when its
+  file is gone (it reads only `covers\`), instead of nothing. A row longer than two lines shows
+  `Show all <n>`. The `Books / Notebook` choice lives in `stores/library-store.ts` (`tab`,
+  `setTab`, `showNotebook`). Classic and Japanese: unchanged.
+- (Changed by F-060, 2026-12-25.) `LibraryBook` has two optional fields, `page` and `pageCount`,
+  set for every scanned book with a saved position (read-only in main: the loaded entry, else a
+  peek; no `schemaVersion` bump). In the Margin look the Library's body is rows of spines (`Recent`,
+  then one row a library folder; no cards, covers or folder pills; `Remove folder` is an icon
+  button beside the folder's label, with today's Undo), and no covers are made there. Classic and
+  Japanese keep the card grid. In all three looks, opening a book from the Library hides the
+  Library once: the opener itself hides it only when that book was already open.
 - **`libraryFolders`**, the `library:*` IPC, the allow-list and `covers\`: exactly as in
   `docs/releases/v0.3.md`. Types in `src/shared/ipc.ts`: `LibraryScan`, `LibraryBook`
 - **Folder dialog** (main): `dialog.showOpenDialog(win, { properties: ['openDirectory'] })`; the

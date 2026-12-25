@@ -30,6 +30,10 @@ Out (goes to docs/backlog.md):
 - A settings-screen button to open the log folder (backlog)
 - Sending logs anywhere (never: D1, D10)
 - Fullscreen (backlog)
+  (changed by F-041, 2026-12-25: fullscreen is built by F-041 and is never saved. While the window
+  is fullscreen `trackWindowState` saves nothing; the normal bounds and maximized state from just
+  before entering are what `session.json` keeps, so the next start is the normal window, never
+  fullscreen. `WindowState` keeps its five keys.)
 
 ## Acceptance criteria
 - AC-1: Given the window was moved to (100, 80) and resized to 1000 × 700 (outer bounds) and then

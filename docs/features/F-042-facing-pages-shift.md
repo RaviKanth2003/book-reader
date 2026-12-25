@@ -1,7 +1,7 @@
 ---
 id: F-042
 title: Facing-pages shift
-release: v0.10
+release: v0.13
 status: ready
 depends_on: [F-003, F-012, F-021, F-030, F-031, F-037, F-038, F-039, F-040]
 ---

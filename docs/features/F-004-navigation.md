@@ -22,7 +22,7 @@ Out (goes to docs/backlog.md):
 - Panning a zoomed page with the wheel or arrows (product spec F-004's zoomed-in behavior
   arrives with F-006, which adds it to this map)
 - Saving the reading position between sessions (F-012)
-- Table of contents (F-013), search (F-014), bookmarks (backlog)
+- Table of contents (F-013), search (F-014), bookmarks (F-039)
 
 ## Input map
 
@@ -44,7 +44,16 @@ Out (goes to docs/backlog.md):
 | `Ctrl+,` | Open settings (F-022), any state, also in a text input | Same |
 | `Ctrl+G` | Open go-to-page | Open go-to-page |
 | `Alt+Left` | Back to the page you came from (F-037; nothing without a Back target; works in a text input and on a button; nothing while `modalOpen`, the link question or the library is open; not with `Shift`, `Ctrl` or `Meta`; a repeat does nothing; the browser default is always prevented, also for `Alt+Right`, also with no book open) (changed by F-037, 2026-12-21: new row) | Same key, same result (not mirrored) |
+| `B` | Bookmarks the shown spread's first page in reading order (the lower page number), or removes the shown pages' bookmarks (F-039; no `Ctrl`, `Alt` or `Meta`; `Shift+B` acts as `B`; typing in a text input keeps `B`; works on a focused button or panel row; one toggle per press, a repeat does nothing; nothing with no book open, while the book's saved state loads, while `modalOpen` or the link question is open) (changed by F-039, 2026-12-25: new row) | Same key; the first page is the right-hand page of the spread |
+| `Ctrl+Shift+B` | Opens or closes the bookmarks panel (F-039; also with focus in a text input; nothing with no book open, while `modalOpen` or the link question is open) (changed by F-039, 2026-12-25: new row) | Same; the panel is on the right in both directions |
+| `J` | Goes to the next highlight in page order and selects it (F-047; a toast at the last one and in a book with none; no `Ctrl`, `Alt` or `Meta`; `Shift+J` acts as `J`; typing in a text input keeps `J`; works on a focused button or panel row; a repeat does nothing; nothing with no book open, while the highlights load, while `modalOpen` or the link question is open) (changed by F-047, 2026-12-25: new row) | Same: page order, not mirrored |
+| `K` | Goes to the previous highlight in page order and selects it (F-047; a toast at the first one; otherwise as `J`) (changed by F-047, 2026-12-25: new row) | Same: page order, not mirrored |
 | `Escape` (in go-to-page) | Close go-to-page | Close go-to-page |
+| `F11` | Enters or leaves fullscreen (F-041; any focus, also in a text input; with or without a book; not with `Ctrl`, `Alt`, `Shift` or `Meta`; a repeat does nothing; nothing while the link question is open; with Settings open it still toggles the window) (changed by F-041, 2026-12-25: new row) | Same |
+| `Escape` (fullscreen, nothing else for `Escape` to do) | Leaves fullscreen (F-041): the last `Escape` step, after every step in `docs/releases/v0.2.md` and after "closes the library"; a press that another step used does not leave. In a normal window `Escape` is unchanged (changed by F-041, 2026-12-25: new row) | Same |
+| `Escape` (Library in Margin, a book's record open) | Closes the record only and gives the focus back to its spine (F-062): before "closes the library" and before "leaves fullscreen"; the next `Escape` returns to the book (changed by F-062, 2026-12-25: new row) | Same |
+| Click, or `Enter`, on a spine (Library in Margin) | Selects the book and opens its record (F-062); the book is not opened. On the selected spine a single click keeps the record and `Enter` opens the book. Classic and Japanese: a click or `Enter` on a card opens the book, as before (changed by F-062, 2026-12-25: new row) | Same |
+| Double-click on a spine (Library in Margin) | Opens the book at its saved page (F-062); the second click counts wherever it lands (changed by F-062, 2026-12-25: new row) | Same |
 | `Escape` (link preview open) | Closes the link preview only (F-045): after "closes go-to-page" and "closes the meaning popup", before every later `Escape` step (`docs/releases/v0.2.md`) (changed by F-045, 2026-12-23: new row) | Same |
 | Pointer on the scrubber track (F-038): press, drag, release | Jumps once, on release, to the page under the pointer (one F-037 jump; nothing when that page is already shown); the page does not move during the drag; `Escape` during a drag cancels it and is consumed; a click is a press and release in one place (changed by F-038, 2026-12-25: new row) | Same; the track runs right to left (page 1 at the right) |
 | Focused scrubber (F-038; reached with `Tab` after the page indicator): `←` / `→`, `Home` / `End`, `Enter`, `Escape` | `→` / `←` move a preview to the next / previous chapter start (a book without chapters: 5% of the pages, at least 1); with no further chapter start the preview stays; `Home` / `End` preview the first / last page; `Enter` jumps to the preview (one F-037 jump); `Escape` drops the preview, a second `Escape` acts as everywhere. Every other key acts as in this table. Nothing while `modalOpen` or the link question is open (changed by F-038, 2026-12-25: new row) | `←` moves the preview forward, `→` back; the rest is the same |
@@ -82,6 +91,16 @@ Out (goes to docs/backlog.md):
   the same rule applies.
 - The arrows are 56 px round buttons centered in the 80 px strips beside the reading area
   (F-003), so they never cover a page.
+  (changed by F-041, 2026-12-25: while a book is shown in fullscreen the reading area is the whole
+  window, and the arrows and the indicator row are hidden and lie over the pages when they return:
+  an arrow while the pointer is in its 80 px strip or it has keyboard focus, the row at the bottom
+  48 px, after a jump, or while something is open. Keys and the wheel work while they are hidden.
+  The rules are F-041's; a normal window is as above.)
+  (changed by F-059, 2026-12-25: in the Margin look there are no side strips. The arrows are 44 px
+  buttons at the two ends of a 48 px bar under the pages, which is always drawn and also holds
+  Back, the chapter line, the track, the ribbon and the page numbers; the pages take the full
+  width. Go to page opens upward from the page numbers. No key, wheel or direction rule changes;
+  Classic and Japanese are as above.)
 - **Rate limit:** wheel events and held-down (`repeat`) key events share one limit of one spread
   change per 200 ms. Separate key presses and button clicks are not limited. `deltaX` is ignored.
 - With no book open, or while a book is loading: navigation keys and the wheel do nothing,

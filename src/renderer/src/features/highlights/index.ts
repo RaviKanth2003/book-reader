@@ -6,6 +6,7 @@ export {
   highlightDeleter,
   highlightsStore,
   setHighlightsLoadDelay,
+  setHighlightStepHandler,
   failNextHighlightsLoad,
   startSelectionWatch,
   useHighlights

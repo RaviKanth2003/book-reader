@@ -9,13 +9,17 @@ import { chapterList, chapterProgressParts, chapterProgressText } from '../../li
 import { spreadIndexForPage, type Spread } from '../../lib/spreads'
 import type { Overflow } from '../../lib/zoom'
 import type { OutlineEntry, PdfDocument } from '../../pdf'
+import { controlsStore, useControls } from '../../stores/fullscreen-store'
 import { openBookStore, useOpenBook } from '../../stores/open-book-store'
 import { useReadingDirection } from '../../stores/reading-direction-store'
+import { RibbonButton } from '../bookmarks/ribbon-button'
 import { contentsStore, requestOutline, useContents } from '../contents-panel'
 import { useLibrary } from '../library'
+import { useSettings } from '../themes'
 import { BackButton } from './back-button'
 import { goBack, jumpToPage, setShownSpreads, useBackTarget } from './jump-app'
 import { GoToPage } from './go-to-page'
+import { MarginBar } from './margin-bar'
 import { PageArrows } from './page-arrows'
 import { PageIndicator } from './page-indicator'
 import { Scrubber } from './scrubber'
@@ -56,6 +60,7 @@ export function Navigation({
 }: NavigationProps): React.JSX.Element | null {
   const loading = useOpenBook((state) => state.loading !== null)
   const direction = useReadingDirection((state) => state.direction)
+  const margin = useSettings((state) => state.settings.look) === 'margin'
   // F-040: the PDF's own labels, then the saved offset applied. undefined = still loading.
   const pdfLabels = usePdfLabels(doc)
   const shownLabels = useOffsetLabels(doc, pdfLabels)
@@ -86,6 +91,10 @@ export function Navigation({
   const chapters = useMemo(() => chapterList(entries, doc.pageCount), [entries, doc])
   const [rowHovered, setRowHovered] = useState(false)
   if (!shown && rowHovered) setRowHovered(false)
+  // F-041: the hidden row takes no pointer, so the bottom edge stands in for hovering it.
+  const bottomEdge = useControls((state) => state.reading && state.bottomZone)
+  useLayoutEffect(() => controlsStore.setState({ goToOpen }), [goToOpen])
+  useLayoutEffect(() => () => controlsStore.setState({ goToOpen: false }), [])
 
   // Until the labels arrive the indicator is hidden and Ctrl+G does nothing, so "1" can't go to
   // page 1 in a book whose page labelled 1 is later.
@@ -123,46 +132,67 @@ export function Navigation({
 
   if (!shown) return null
   const parts = chapterProgressParts(chapters, spreads[index], doc.pageCount, labels === 'pending' ? null : labels)
+  const arrows = {
+    previousDisabled: previousPage(spreads, currentPage) === currentPage,
+    nextDisabled: nextPage(spreads, currentPage) === currentPage,
+    onPrevious: () => go('previous', spreads),
+    onNext: () => go('next', spreads)
+  }
+  const scrubber = spreads.length > 1 && !libraryShown && labels !== 'pending' && (
+    <Scrubber
+      doc={doc}
+      bar={margin}
+      chapters={chapters}
+      pageCount={doc.pageCount}
+      currentPage={currentPage}
+      shownPages={spreads[index].pages}
+      labels={labels}
+      direction={direction}
+      valueText={chapterProgressText(chapters, spreads[index], doc.pageCount, labels)}
+      rowHovered={rowHovered || bottomEdge}
+    />
+  )
+  const ribbon = !libraryShown && <RibbonButton bar={margin} shownPages={spreads[index].pages} />
+  const back = backTarget !== null && !libraryShown && (
+    <BackButton
+      variant={margin ? 'secondary' : 'ghost'}
+      label={labels === 'pending' ? String(backTarget) : (labels?.[backTarget - 1] ?? String(backTarget))}
+      onBack={() => goBack()}
+    />
+  )
   return (
     <>
-      <PageArrows
-        direction={direction}
-        previousDisabled={previousPage(spreads, currentPage) === currentPage}
-        nextDisabled={nextPage(spreads, currentPage) === currentPage}
-        onPrevious={() => go('previous', spreads)}
-        onNext={() => go('next', spreads)}
-      />
-      {labels !== 'pending' && (
-        <PageIndicator
+      {margin ? (
+        <MarginBar
           ref={indicatorRef}
+          direction={direction}
+          arrows={arrows}
+          back={back}
           chapter={parts.title}
           progress={parts.progress}
-          pages={parts.pages}
-          onRowHover={setRowHovered}
-          scrubber={
-            spreads.length > 1 &&
-            !libraryShown && (
-              <Scrubber
-                chapters={chapters}
-                pageCount={doc.pageCount}
-                currentPage={currentPage}
-                shownPages={spreads[index].pages}
-                labels={labels}
-                direction={direction}
-                valueText={chapterProgressText(chapters, spreads[index], doc.pageCount, labels)}
-                rowHovered={rowHovered}
-              />
-            )
-          }
+          pages={labels === 'pending' ? null : parts.pages}
+          track={scrubber}
+          ribbon={ribbon}
           onOpenGoTo={openGoTo}
-          direction={direction}
-          back={
-            backTarget !== null &&
-            !libraryShown && (
-              <BackButton label={labels?.[backTarget - 1] ?? String(backTarget)} onBack={() => goBack()} />
-            )
-          }
         />
+      ) : (
+        <>
+          <PageArrows direction={direction} {...arrows} />
+          {labels !== 'pending' && (
+            <PageIndicator
+              ref={indicatorRef}
+              chapter={parts.title}
+              progress={parts.progress}
+              pages={parts.pages}
+              onRowHover={setRowHovered}
+              scrubber={scrubber}
+              onOpenGoTo={openGoTo}
+              direction={direction}
+              ribbon={ribbon}
+              back={back}
+            />
+          )}
+        </>
       )}
       {goToOpen && labels !== 'pending' && (
         <GoToPage
@@ -178,6 +208,8 @@ export function Navigation({
             closeGoTo()
           }}
           onClose={closeGoTo}
+          // F-059: its edge lines up with the page numbers' (8 padding + 44 arrow + 12 gap).
+          className={margin ? `bottom-[54px] ${direction === 'rtl' ? 'left-16' : 'right-16'}` : undefined}
         />
       )}
     </>

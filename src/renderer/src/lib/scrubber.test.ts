@@ -6,6 +6,7 @@ import {
   chapterList,
   chapterProgressText,
   decideScrubberKey,
+  highlightSources,
   offsetOfPage,
   pageAtOffset,
   progressText,
@@ -236,5 +237,67 @@ describe('F-038 bar maths', () => {
     for (const name of ['PageDown', 'PageUp', ' ', 'ArrowUp', 'ArrowDown', 'Tab', 'h', 's']) {
       expect(decideScrubberKey(key(name), free), name).toBeNull()
     }
+  })
+})
+
+describe('F-039 bookmark marks', () => {
+  // Catches: a bookmark source not mirrored in RTL, or one that displaces or merges with the chapter
+  // and highlight marks in the same pixel column. (scrubberMarks is already generic: this guards it.)
+  it('F039_AC8_bookmarkMarksBothDirections', () => {
+    const others = [
+      { kind: 'chapter', page: 2 },
+      { kind: 'highlight', page: 6 }
+    ]
+    const bookmarks = [1, 6].map((page) => ({ kind: 'bookmark', page }))
+    for (const direction of ['ltr', 'rtl'] as const) {
+      const marks = scrubberMarks([...others, ...bookmarks], 800, 8, direction)
+      const found = marks.filter((m) => m.kind === 'bookmark')
+      expect(found.map((m) => m.page), direction).toEqual([1, 6])
+      expect(found.map((m) => m.x), direction).toEqual(direction === 'ltr' ? [50, 550] : [750, 250])
+      expect(marks.filter((m) => m.kind !== 'bookmark'), direction).toEqual(scrubberMarks(others, 800, 8, direction))
+    }
+  })
+})
+
+describe('F-059: highlight marks in colour', () => {
+  // Catches: the colour dropped on the way to the mark, the last or newest highlight of a page
+  // winning, a pair coloured on its first page only, the later page winning a shared column, and
+  // chapter or bookmark marks given a colour.
+  it('F059_AC3_marksColourPerColumnAndOrder', () => {
+    const kept = (sources: Parameters<typeof scrubberMarks>[0], width = 800, pages = 8) =>
+      scrubberMarks(sources, width, pages, 'ltr')
+        .map((m) => ({ ...m, x: Math.round(m.x) }))
+        .sort((a, b) => a.kind.localeCompare(b.kind) || a.page - b.page)
+
+    expect(kept([{ kind: 'highlight', page: 2, color: 'sky' } as const])).toStrictEqual([
+      { kind: 'highlight', page: 2, x: 150, color: 'sky' }
+    ])
+
+    // Rows in F-047's order: two on page 2 (yellow first), then a pair that runs from page 3 to 4.
+    const sources = highlightSources([
+      { color: 'sunny', parts: [{ page: 2 }] },
+      { color: 'pink', parts: [{ page: 2 }] },
+      { color: 'mint', parts: [{ page: 3 }, { page: 4 }] }
+    ])
+    expect(
+      kept([{ kind: 'chapter', page: 2 }, ...sources, { kind: 'bookmark', page: 5 }])
+    ).toStrictEqual([
+      { kind: 'bookmark', page: 5, x: 450 },
+      { kind: 'chapter', page: 2, x: 150 },
+      { kind: 'highlight', page: 2, x: 150, color: 'sunny' },
+      { kind: 'highlight', page: 3, x: 250, color: 'mint' },
+      { kind: 'highlight', page: 4, x: 350, color: 'mint' }
+    ])
+
+    // 1000 pages on 100 px: pages 3 and 7 share a column; the lower page's colour wins.
+    const column = kept(
+      [
+        { kind: 'highlight', page: 7, color: 'pink' },
+        { kind: 'highlight', page: 3, color: 'lavender' }
+      ] as const,
+      100,
+      1000
+    )
+    expect(column.map((m) => [m.page, m.color])).toEqual([[3, 'lavender']])
   })
 })

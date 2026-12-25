@@ -2,12 +2,18 @@
 id: F-041
 title: Fullscreen reading
 release: v0.10
-status: ready
+status: done (review)
 depends_on: [F-003, F-004, F-006, F-023, F-028, F-037, F-038, F-039]
 ---
 
 Gate 1: decided by Fable (product-owner agent) in the learner's place on 2026-12-20
-(`docs/reviews/po-decisions-v0.10.md`).
+(`docs/reviews/po-decisions-v0.10.md`). The plan's spec problems were decided on 2026-12-25
+(same file, "F-041 plan: spec problems"; Decisions 7 to 13 below).
+Gate 2: product acceptance **Accept**, product-owner agent, 2026-12-25 (same file, "F-041 Gate 2").
+The merge is the main session's, once this feature's app specs and the regression suite pass on the
+merged branch. No full e2e condition: since 2026-12-25 the learner says when the full suite runs;
+this feature's tests are in the suites (`e2e/fullscreen.spec.ts` and its regression cases). The real
+Windows fullscreen is the learner's one visible check (`docs/click-through.md`), not a condition.
 
 ## User story
 As a reader in a long session, I want the book to fill the whole screen and the controls to step
@@ -73,16 +79,32 @@ Out (goes to `docs/backlog.md`):
   Bookmarks panel, the meaning popup, a note editor or Settings is open (toolbar and indicator row
   both shown). It hides 1,500 ms after the last of these ends (the same wait as F-038's bar), with
   a 150 ms fade; no fade with reduced motion.
+- **"Keyboard focus" is focus the reader can see** (`:focus-visible`: reached with `Tab` or another
+  key). A control clicked with the mouse is not held by its focus; the pointer zone already shows
+  it. A control with keyboard focus is never invisible.
+- **Closing gives focus back to the page.** In a normal window, closing go-to-page, the search box,
+  a panel or Settings returns focus to the control that opened it. While "reading" that control
+  would then stay over the page for good, so there focus goes to the page instead (no toolbar,
+  indicator-row or arrow control holds it), and the controls hide 1,500 ms after the close. `Tab`
+  reaches the controls again. Outside "reading" the focus return is unchanged.
+- **A jump shows the indicator row for 1,500 ms.** After `B` (F-039), `Alt+Left` or the Back button
+  (F-037), or a jump to another place in the book (go-to-page, a Contents, Highlights or Bookmarks
+  row, a search hit, a link, the scrubber), the indicator row alone is shown for 1,500 ms so the
+  new page number, the ribbon or the Back button is seen. The toolbar and the arrows stay hidden.
+  Turning a page (keys, wheel, arrows) and zooming show nothing.
 - **The edge zones take no clicks.** The top and bottom 48 px and the 80 px side strips only fade
   the controls in. Pointer events stay with what is under the pointer (the page, its links, a
   page's own buttons) except on a control that is visible; a hidden control has
   `pointer-events: none`. So a link or a page button near an edge still gets its click.
 - **Keys keep working while controls are hidden**: page keys, the wheel, zoom, `Ctrl+G`, `Ctrl+F`,
   `Alt+Left` (F-037), `B` (F-039), the highlight keys. A key that opens something (go-to, search, a
-  panel) shows the control it lives in.
+  panel) shows the toolbar and the indicator row, as the "shown" rule says.
 - **Layout:** in "reading" the reading area is the whole window; toolbar and indicator row are
-  overlays on `--surface` with their normal borders. The side panels (F-010, F-013, F-039) dock as
-  today and narrow the reading area while open, as today.
+  overlays on `--surface`. The toolbar keeps the bottom `--border` line it has today. The indicator
+  row has no background and no border in a normal window (it sits on the page background); while
+  "reading" it spans the full width on `--surface` with a top `--border` line, so its text is
+  readable over a page. Outside "reading" both look as today. The side panels (F-010, F-013, F-039)
+  dock as today and narrow the reading area while open, as today.
 
 ## Acceptance criteria
 - AC-1 (enter and leave): Given `outline.pdf` open in a 1280 × 800 window, when I press `F11` or
@@ -108,15 +130,22 @@ Out (goes to `docs/backlog.md`):
 - AC-3 (keyboard and open things): Given fullscreen with controls hidden, when I press `Tab`, then
   the control that receives focus is visible with its focus ring and stays visible while focus is
   inside it. When I press `Ctrl+G`, `Ctrl+F`, `Ctrl+Shift+C`, `Ctrl+Shift+H` or `Ctrl+Shift+B`,
-  then the thing opens as in a normal window and the toolbar and indicator row stay visible until
-  1,500 ms after it closes. `ArrowRight`, `PageDown`, the wheel, `Ctrl+=`, `Alt+Left` and `B` act as
-  in a normal window while the controls stay hidden. Both reading directions (`rtl.pdf`): the same,
-  with the arrows mirrored as today.
+  then the thing opens as in a normal window and the toolbar and indicator row stay visible while
+  it is open. When it closes (by its key or `Escape`), then no toolbar, indicator-row or arrow
+  control holds focus and, with the pointer in the middle, both are hidden 1,500 ms later. With
+  the controls hidden, `ArrowRight`, `PageDown`, the wheel and `Ctrl+=` act as in a normal window
+  and every control stays hidden; `B` and `Alt+Left` act as in a normal window and show the
+  indicator row alone (ribbon, Back button) for 1,500 ms, the toolbar and arrows staying hidden.
+  Both reading directions (`rtl.pdf`): the same, with the arrows mirrored as today.
 - AC-4 (`Escape` order): Given fullscreen with go-to-page open and a text selection, then the first
   `Escape` closes go-to-page, the second clears the selection, and only the third leaves fullscreen
   (the order in `docs/releases/v0.2.md` "Input map additions" and, for "closes the library",
   the `Escape` branch of `src/renderer/src/app-events.ts`; "leaves fullscreen" is the new last
-  step, after both). Given a normal window,
+  step, after both). "Closes go-to-page" is F-004's rule as it stands: the press closes it when
+  focus is inside go-to-page (its input or one of its buttons). With focus on the page, `Escape`
+  does not close go-to-page, in fullscreen as in a normal window: it runs its other steps and
+  then leaves fullscreen, and go-to-page stays open in the normal window (product-owner,
+  2026-12-25, during the build). Given a normal window,
   `Escape` is unchanged. Given Settings open (`modalOpen`), `F11` still toggles the window but
   `Escape` closes Settings first. Given the link question (F-028) open, `F11` does nothing.
 - AC-5 (other screens): Given fullscreen, when I open the Library (`Ctrl+L`), return to the empty
@@ -137,7 +166,8 @@ Out (goes to `docs/backlog.md`):
 - AC-8 (fit and look): Given `outline.pdf` at "Fit spread" in fullscreen, then the shown spread is
   no larger than the window and at least one of its sides is within 2 px of the F-006 fit size
   computed for the whole window; a zoom set before entering is kept. In Light, Sepia and Dark and
-  in both looks, the overlaid toolbar and indicator row use `--surface` with their normal border,
+  in both looks, the overlaid toolbar and indicator row use `--surface`, the toolbar with its
+  bottom `--border` line and the indicator row with a top `--border` line across the full width,
   and text on them keeps the contrast the `ui-design` skill asks (4.5:1). With reduced motion the
   controls appear and disappear without a fade.
 
@@ -146,13 +176,17 @@ Out (goes to `docs/backlog.md`):
   `window:set-fullscreen(flag: boolean): Promise<boolean>` (the window's state after the call);
   event `window:fullscreen-changed(flag: boolean)` from Electron's `enter-full-screen` and
   `leave-full-screen`. Preload: `setFullscreen(flag)`, `onFullscreenChanged(callback)`.
+  **State on start and after a reload:** `onFullscreenChanged` also sends
+  `window:fullscreen-subscribe` (no argument, same sender rule, anything else ignored), and main
+  answers with `window:fullscreen-changed(current)`. No further preload function.
 - **No saved data.** `trackWindowState` saves nothing while `isFullScreen()` is true and saves the
   normal bounds it had before; `WindowState` keeps its five keys (no `schemaVersion` change).
 - Store `fullscreen-store`: `{ fullscreen: boolean }`; pure `lib/fullscreen.ts`:
   `controlsShown(state)` (the "shown while" rule as a function of pointer zone, focus and open
   things; unit-tested as a table).
 - **Test hook (test mode only):** `fullscreen()` returns the store's flag; `controls()` returns
-  `{ toolbar, indicator, arrowStart, arrowEnd }` booleans.
+  `{ toolbar, indicator, arrowStart, arrowEnd }` booleans. `arrowStart` is the previous-page
+  arrow (left in a left-to-right book, right in a right-to-left one), `arrowEnd` the next-page one.
 - **Quiet test windows (C-005; Decisions 1):** in quiet test mode main keeps the same handler,
   events and flag but never calls `setFullScreen` and changes no bounds, so the window stays
   unseen, click-through, never focused and its size stays what the test set. Everything the page
@@ -171,7 +205,8 @@ Out (goes to `docs/backlog.md`):
   `Leave fullscreen (F11)`; `aria-pressed`. Shown on every screen (it is not a reading control, so
   D20's Library rule doesn't hide it).
 - **First time in a session:** a toast on entering, `Press Esc or F11 to leave fullscreen`, in the
-  normal toast place and tone, once per app session; none after that.
+  normal toast place, `info` tone, once per app session; none after that. It closes by itself
+  after 10 s (as the Undo toasts do) or when dismissed.
 - **Overlays:** the toolbar slides in from the top and the indicator row from the bottom as fades
   (150 ms, `--duration-fast`); none with reduced motion. They are the same components, not copies.
 - Three themes, both looks, keyboard first, visible focus ring; follows the `ui-design` skill.
@@ -186,7 +221,8 @@ Out (goes to `docs/backlog.md`):
   this spec's rule, and both use the bottom 48 px and 1,500 ms, so they appear and leave together
 - F-037's Back button and F-039's ribbon are part of the indicator row and hide with it; their keys
   (`Alt+Left`, `B`) work while hidden. `B` gives no visible feedback while the row is hidden: the
-  row is shown for 1,500 ms after `B`, `Alt+Left` or a page jump so the change is seen
+  row (and only the row) is shown for 1,500 ms after `B`, `Alt+Left` or a jump so the change is
+  seen (the rules, "A jump shows the indicator row")
 - F-028's link question and F-036's meaning popup open as today; the question's view covers the
   fullscreen window as it covers a normal one
 - A second launch with a PDF (D11) opens the book in the fullscreen window; it stays fullscreen
@@ -200,7 +236,7 @@ Out (goes to `docs/backlog.md`):
 |---|---|---|
 | AC-1 | unit (handler with a fake window: `setFullScreen` called outside quiet mode and never in it, state answered, maximized restored) + e2e (key, button, `Escape`, hook and attribute, toast once per session) | `outline.pdf` |
 | AC-2 | unit (`controlsShown` table) + e2e (hidden after 1,500 ms, three pointer zones, page boxes unchanged) | `outline.pdf` |
-| AC-3 | e2e (Tab focus, five open-something keys, page keys with controls hidden, both directions) | `outline.pdf`, `rtl.pdf` |
+| AC-3 | e2e (Tab focus, five open-something keys, focus and hiding after a close, page keys with controls hidden, `B` and `Alt+Left` show the row alone, both directions) | `outline.pdf`, `rtl.pdf` |
 | AC-4 | e2e (`Escape` order with go-to and a selection; Settings; link question) | `highlight-text.pdf`, `links.pdf` |
 | AC-5 | e2e (Library, empty window, no book) | `two-pages.pdf` |
 | AC-6 | unit (IPC validation and sender) + e2e (no menu, `requestFullscreen` refused, request log) | `two-pages.pdf` |
@@ -212,11 +248,16 @@ desktop: the taskbar and title bar are gone, no menu bar appears, F11 brings the
 
 **Tier guess:** ordinary; touches `src/main` and IPC, so the code review runs on the full tier.
 
-## Specs and files updated at Gate 2
+## Specs and files updated at Gate 2 (done 2026-12-25)
+Each carries a "changed by F-041, 2026-12-25" note.
 - `docs/features/F-004-navigation.md` "Input map" and `docs/releases/v0.2.md`: the `F11` row and
   the new last `Escape` step.
 - `docs/features/F-023-window-state-logging.md`: "nothing is saved while fullscreen".
 - `docs/features/F-038-page-scrubber.md` UI: "in fullscreen the row follows F-041".
+- Also brought up to date: F-003 (the reading area is the whole window while reading in
+  fullscreen), F-004 (the arrows and the indicator row lie over the pages there), F-022 (the
+  Fullscreen button sits before Settings) and the focus-return lines of F-010, F-013 and F-022
+  (while reading in fullscreen the focus goes to the page, Decision 9).
 - `docs/product-spec.md` §6, last line ("Bookmarks, fullscreen mode and other unscheduled ideas"):
   both are scheduled now. The wording is the learner's file and is changed only on their word
   (asked in `docs/reviews/po-decisions-v0.10.md`); F-041 does not depend on it.
@@ -230,3 +271,32 @@ Decided by the product-owner agent (`docs/reviews/po-decisions-v0.10.md`); plann
 4. Controls hide only in fullscreen, never in a normal window.
 5. A toast on the first entry of a session.
 6. Eight ACs are accepted (as for F-040): each is one area a failing test can name.
+
+## Decisions on the plan's spec problems (2026-12-25)
+Decided by the product-owner agent (`docs/reviews/po-decisions-v0.10.md`, "F-041 plan: spec problems").
+7. After `B`, `Alt+Left` or a jump the indicator row alone shows for 1,500 ms; page turns and zoom
+   show nothing (AC-3 and the edge case now say the same).
+8. A control with keyboard focus (`:focus-visible`) is never invisible; a mouse click does not hold it.
+9. While reading, closing go-to, search, a panel or Settings gives focus to the page, not to the
+   control that opened it, so the controls can leave.
+10. The indicator row gets `--surface` and a top `--border` line only while reading; the toolbar
+    keeps today's bottom border.
+11. The page learns the state on start through `window:fullscreen-subscribe`.
+12. The first-entry toast: `info`, 10 s.
+13. `arrowStart` is the previous-page arrow, `arrowEnd` the next-page one.
+
+## Changed by F-059 (2026-12-25)
+In the Margin look the bottom bar is the `indicator` control: the page arrows are part of it and
+have no control of their own, so the side strips show nothing there. The bar steps back after
+1,500 ms and returns at the bottom 48 px, on `Tab` (also onto an arrow), after a jump and while
+something is open. `controlsShown` is unchanged; Classic and Japanese are as written here.
+
+## Decisions (Gate 2, 2026-12-25)
+Decided by the product-owner agent (`docs/reviews/po-decisions-v0.10.md`, "F-041 Gate 2").
+14. While reading, a mouse click on an overlaid control gives the focus to the page (the click that
+    starts reading too), so the next key never holds that control over the page; a click made by a
+    key and a text box keep their focus (code review round 1, finding 1; this is Decision 8 as
+    built).
+15. Two cases stay without a test (`docs/accepted-gaps.md`): a control that appears later than
+    200 ms, and the bottom edge zone showing F-038's bar by itself. "`Escape` closes an open
+    go-to-page from any focus" is a backlog line (needs a decision), not part of this feature.

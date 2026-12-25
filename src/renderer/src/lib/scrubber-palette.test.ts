@@ -33,6 +33,8 @@ const PAIRS: ReadonlyArray<readonly [string, string, string, number]> = [
   ['tick on track', '--text-muted', '--border', 3],
   ['tick on the row background', '--text-muted', '--bg', 3],
   ['knob on its ring', '--accent', '--surface', 3],
+  // F-039 AC-8: the bookmark flag stands above the track, on the row's background.
+  ['bookmark flag on the row background', '--accent', '--bg', 3],
   ['label text', '--text', '--surface-raised', 4.5]
 ]
 

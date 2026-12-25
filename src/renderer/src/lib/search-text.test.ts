@@ -6,6 +6,7 @@ import {
   normalizeQuery,
   normalizeText,
   orderFrom,
+  snippetOf,
   stepIndex
 } from './search-text'
 
@@ -116,5 +117,81 @@ describe('search text (F-014)', () => {
     // Normalized like the text.
     expect(normalizeQuery('ﬁsh')).toBe('fish')
     expect(normalizeQuery('Con­tract')).toBe('contract')
+  })
+})
+
+describe('search snippets (F-049)', () => {
+  /** The snippet of the first match of `query` in the page made of `items`, as the runner gets it. */
+  const snippet = (query: string, ...items: ReturnType<typeof item>[]) => {
+    const page = normalizeText(items)
+    expect(page.display, 'one entry per character of the text').toHaveLength(page.text.length)
+    const [at] = findMatches(page.text, normalizeQuery(query)!, 1)
+    expect(at, `"${query}" is on the page`).toBeDefined()
+    return snippetOf(page.text, at.start, at.end, page.display)
+  }
+
+  // Wrong implementation caught, row by row: a cut inside a word; `…` on an uncut side or for a line-end
+  // space; no limit when there is no space; a long match shown whole; output cut from `text` (lowercased)
+  // or one `display` entry per code point; a mark shifted by a collapsed space or an expanded ligature.
+  it('F049_AC5_snippetRuleTable', () => {
+    const rows: Array<[string, ReturnType<typeof snippet>, ReturnType<typeof snippet>]> = [
+      [
+        'middle of a long line',
+        snippet('needle', item('one two three four eleven six seven eight nine ten Needle alpha beta gamma delta epsilon zeta eta theta iota kappa lambda mu nu xi')),
+        { before: '…six seven eight nine ten ', match: 'Needle', after: ' alpha beta gamma delta epsilon zeta eta theta iota kappa…' }
+      ],
+      [
+        'start of the page',
+        snippet('needle', item('Needle at the start of a short page')),
+        { before: '', match: 'Needle', after: ' at the start of a short page' }
+      ],
+      [
+        'end of the page, with a line end',
+        snippet('needle', item('A short page that ends with Needle', true)),
+        { before: 'A short page that ends with ', match: 'Needle', after: '' }
+      ],
+      [
+        'exactly 60 after, then only the line-end space',
+        snippet('needle', item(`Needle ${'z'.repeat(59)}`, true)),
+        { before: '', match: 'Needle', after: ` ${'z'.repeat(59)}` }
+      ],
+      [
+        'no space for 100 characters',
+        snippet('needle', item(`${'x'.repeat(100)}needle${'y'.repeat(100)}`)),
+        { before: `…${'x'.repeat(30)}`, match: 'needle', after: `${'y'.repeat(60)}…` }
+      ],
+      [
+        'a match of 120 characters',
+        snippet('m'.repeat(120), item(`lead in ${'m'.repeat(120)} tail words`)),
+        { before: 'lead in ', match: `${'m'.repeat(80)}…`, after: '' }
+      ],
+      [
+        'a match over a line break',
+        snippet('second line', item('Words wrap on a second', true), item(' \t line of text')),
+        { before: 'Words wrap on a ', match: 'second line', after: ' of text' }
+      ],
+      [
+        'mixed case on the page, lower case typed',
+        snippet('quick brown', item('The QUICK Brown Fox')),
+        { before: 'The ', match: 'QUICK Brown', after: ' Fox' }
+      ],
+      [
+        'a ligature and a soft hyphen',
+        snippet('fine contract', item('A \ufb01ne Con\u00adtract Here')),
+        { before: 'A ', match: 'fine Contract', after: ' Here' }
+      ],
+      [
+        'a letter that lowercasing makes longer',
+        snippet('stan', item('\u0130stanbul Map')),
+        { before: '\u0130', match: 'stan', after: 'bul Map' }
+      ],
+      // rtl.pdf's heading, in logical order.
+      ['Hebrew', snippet('פרק', item('פרק א')), { before: '', match: 'פרק', after: ' א' }]
+    ]
+    for (const [name, actual, expected] of rows) {
+      // Whether the space before a closing `…` stays is not the spec's concern.
+      expect({ ...actual, after: actual.after.replace(/ …$/, '…') }, name).toEqual(expected)
+      expect(actual.before.length + actual.match.length + actual.after.length, name).toBeLessThanOrEqual(180)
+    }
   })
 })

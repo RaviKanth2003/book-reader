@@ -23,6 +23,8 @@ In:
 - The Input map row `Ctrl+Shift+H` and the panel's part of `Escape` (release doc)
 Out (goes to docs/backlog.md):
 - Filtering, searching or sorting options; grouping by chapter (needs F-013's outline)
+  (changed by F-048, 2026-12-25: grouping by chapter and a filter by colour are built, see "Chapter
+  headers and colour filter" under Data and interfaces; searching and sorting stay out)
 - Thumbnails of area highlights (backlog); notes and colors (F-016); export (F-017)
 - Highlights of other books (F-011, F-017)
 - Remembering whether the panel was open across restarts (backlog)
@@ -68,6 +70,8 @@ Out (goes to docs/backlog.md):
   nothing selected, `Tab` moves from the close button through the first rows' buttons (only the
   first rows are checked), and `Escape` with focus in the panel closes it and focus returns to
   the toolbar's "Highlights" button.
+  (changed by F-041, 2026-12-25: while a book is shown in fullscreen the focus goes to the page
+  instead, so the toolbar can step back; a normal window is unchanged.)
 
 ## Data and interfaces
 - Reads F-007's `highlights-store` (`status`, `highlights`, `hiddenCount`, `readOnly`) and sets
@@ -80,6 +84,10 @@ Out (goes to docs/backlog.md):
   the top edge of the first rect as shown (F-025's `linkBox` with the page's geometry at scale 1,
   so rotation and the box origin count), then by `createdAt`. Reading direction doesn't change the
   order
+  (changed by F-047, 2026-12-25: the panel's order is also the order of `J`/`K`. Both read one
+  always-on row source, `features/highlights-panel/row-order.ts`, which starts reading page
+  geometries when the book's highlights load, not when the panel opens; a page whose geometry is
+  not read yet counts as unrotated, as on the panel's first paint)
 - **Row text** (pure, unit-tested): `rowLabel(page, labels) → string`: `"<label> · page <n>"`
   when the book has page labels and the page's label differs from `<n>` (F-004's label lookup),
   else `"Page <n>"` (D16: the page number is stored, the label is only shown).
@@ -94,11 +102,27 @@ Out (goes to docs/backlog.md):
   highlight's first rect is inside it
 - **Panel state** (renderer, `stores/panel-store.ts` or the highlights store): `open: boolean`
   (changed since v0.3, F-013: `sidePanel: 'none' | 'highlights' | 'contents'`, one panel at a
-  time), `'none'` at start and when no book is open; not saved
+  time; since F-039, 2026-12-25, also `'bookmarks'`; since F-049, 2026-12-25, also `'search'`, the search result list, opened from the search box), `'none'` at start and when no book is open; not saved
 - **Long lists:** rows outside the panel's scroll view aren't mounted (simple windowing over a
   fixed row height), so 5,000 rows stay within AC-6's 1 s
+  (changed by F-048, 2026-12-25: the list holds items of two heights, rows 76 px and chapter
+  headers 32 px, windowed by F-048's own function in `lib/panel-window.ts`; `visibleRange` is
+  unchanged. At most 40 row or header elements are mounted at a time, headers included: F-048 AC-6)
+- **Chapter headers and colour filter** (changed by F-048, 2026-12-25; the rules are in
+  `docs/features/F-048-highlights-by-chapter-and-colour.md`): in a book with chapters by F-038's
+  rule, each chapter that holds shown highlights gets a header `<chapter title> · <n>` above its
+  rows; rows before the first chapter have none; a book without chapters shows the flat list as
+  before. The rows keep the order above. Under the panel header sit five colour buttons (F-016's
+  colours) and the line `J / K: next / previous highlight`; pressed colours limit the list, the
+  header then reads `Highlights (<m> of <n>)`, and with no match the body reads
+  `No <Colour> highlights in this book.` with a `Show all` button. The filter lives in memory while
+  the book is open and changes only the panel: the page, the export, the scrubber dots and `J`/`K`
+  use every highlight. With no highlights, while loading, for a `changed` book and after a failed
+  load the colour row is not shown. `Tab` order: export, close, the five colour buttons, the list;
+  the arrow keys in the list skip headers
 - **Test hook:** `__bookReaderTest.panelRows() → { id, label, text }[]` (all rows, in order, not
-  only mounted ones); AC-4's slow load uses F-007's `setHighlightsLoadDelay(ms)`
+  only mounted ones; changed by F-048, 2026-12-25: the rows shown after the colour filter, and
+  `panelHeaders() → { title, count }[]` for the chapter headers); AC-4's slow load uses F-007's `setHighlightsLoadDelay(ms)`
 
 ## UI
 - **Toolbar:** a "Highlights" icon button (Highlighter icon), `aria-label` and tooltip

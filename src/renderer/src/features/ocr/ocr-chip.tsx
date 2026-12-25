@@ -21,9 +21,10 @@ export function OcrChip(): React.JSX.Element | null {
   if (!running || off || !engineStarted || total === 0) return null
   const tooltip = failed > 0 ? TOOLTIP + failedNote(failed) : TOOLTIP
   return (
-    <div className="pointer-events-none absolute bottom-0 left-4 z-10 flex h-12 items-center">
+    <div data-ocr-chip="" className="pointer-events-none absolute bottom-0 left-4 z-10 flex h-12 items-center">
       <div
         data-testid="ocr-chip"
+        data-ui="float"
         title={tooltip}
         className="pointer-events-auto flex items-center gap-1.5 rounded-pill bg-surface-raised px-3 py-1 text-xs text-muted tabular-nums shadow-page"
       >

@@ -168,6 +168,8 @@ Out:
 - A small ghost Button with a lucide `Undo2` icon and the text `Back to page xii`, in the
   indicator row at the reading-start side of the page indicator pill (left in `ltr`, right in
   `rtl`); title `Back to page xii (Alt+Left)`; not rendered when there is no Back target.
+  (Changed by F-059, 2026-12-25: in the Margin look it sits on the bottom bar at the reading-start
+  end, after the page arrow, 36 px high; same words, key and rule.)
   F-038's scrubber leaves room for it (F-038 AC-2) and F-039's ribbon button takes the other side
   of the pill.
 - A page labelled "Cover" gives `Back to page Cover`: the label is shown as the indicator shows it.

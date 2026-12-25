@@ -9,7 +9,7 @@
 // given a `.bak` or kept aside because the reader looked. One load runs at a time. The log line holds
 // counts only (D10).
 import { win32 } from 'node:path'
-import type { NotebookBook, NotebookLoadResult } from '../../shared/ipc'
+import type { BookNotesResult, NotebookBook, NotebookLoadResult } from '../../shared/ipc'
 import { displayTitle } from '../../renderer/src/lib/book-title'
 import { checkBookIdentity, splitValid } from '../highlights/highlight-rules'
 import type { HighlightsFile } from '../highlights/highlights'
@@ -19,6 +19,7 @@ import {
   capRows,
   compareBooks,
   isHighlightsFileName,
+  latestNotes,
   MAX_FILE_BYTES,
   MAX_FILES,
   newestCreatedAt,
@@ -45,12 +46,16 @@ export interface NotebookDeps {
   }
   exists(path: string): Promise<boolean>
   isKnownPath(path: string): boolean
+  /** F-062: a known book's key, without touching its file. Needed by `bookNotes` only. */
+  keyOf?(path: string): string
   log: Pick<Log, 'info' | 'warn'>
 }
 
 export interface Notebook {
   /** Concurrent calls share one run; the next call reads again (no cache, D5). */
   load(): Promise<NotebookLoadResult>
+  /** F-062: one known book's highlights, read-only; rejects for any other argument. */
+  bookNotes(path: unknown): Promise<BookNotesResult>
 }
 
 const CURRENT_VERSION = 1
@@ -211,5 +216,43 @@ export function createNotebook(deps: NotebookDeps): Notebook {
     return current
   }
 
-  return { load }
+  /** The same reading rules as `run()`, for one book. */
+  async function readNotes(key: string): Promise<BookNotesResult> {
+    const unavailable: BookNotesResult = { status: 'unavailable' }
+    let content: { book: unknown; highlights: unknown } | null = await deps.loaded.snapshot(key)
+    if (content === null) {
+      try {
+        const info = await fs.stat(`${dir}\\${key}.json`)
+        if (info.size > MAX_FILE_BYTES) return unavailable
+      } catch (error) {
+        if (!isMissing(error)) return unavailable
+        return { status: 'ok', count: 0, latest: [], pageOffset: await offsetOf(key) }
+      }
+      content = await contentOf(key)
+    }
+    if (content === null || !Array.isArray(content.highlights)) return unavailable
+    const identity = checkBookIdentity(content.book)
+    const { valid } = splitValid(content.highlights, identity.ok ? identity.value.pageCount : Number.MAX_SAFE_INTEGER)
+    if (valid.length > 0 && !identity.ok) return unavailable
+    const rows = rowsOfFile(valid)
+    return { status: 'ok', count: rows.length, latest: latestNotes(rows), pageOffset: await offsetOf(key) }
+  }
+
+  async function bookNotes(path: unknown): Promise<BookNotesResult> {
+    if (typeof path !== 'string' || !deps.isKnownPath(path)) {
+      const reason = typeof path !== 'string' ? 'not-a-string' : 'not-allowed'
+      log.warn(`[notebook] notebook:book refused: ${reason}`)
+      throw new Error(`notebook:book refused: ${reason}`)
+    }
+    let result: BookNotesResult
+    try {
+      result = deps.keyOf === undefined ? { status: 'unavailable' } : await readNotes(deps.keyOf(path))
+    } catch {
+      result = { status: 'unavailable' }
+    }
+    log.info(`[notebook] one book: ${result.status === 'ok' ? `${result.count} highlights` : 'unreadable'}`)
+    return result
+  }
+
+  return { load, bookNotes }
 }

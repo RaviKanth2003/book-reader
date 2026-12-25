@@ -25,6 +25,7 @@ import { registerLogIpc } from './ipc/log-ipc'
 import { registerOcrIpc } from './ipc/ocr-ipc'
 import { registerMeaningIpc } from './ipc/meaning-ipc'
 import { registerWebSearchIpc } from './ipc/web-search-ipc'
+import { registerWindowIpc } from './ipc/window-ipc'
 import { createMeaningIndex } from './meaning/index-file'
 import { createMeaning } from './meaning/meaning'
 import { nodeIndexFs } from './meaning/node-fs'
@@ -46,7 +47,7 @@ import { quitAfterFlush } from './quit-after-flush'
 import { watchRenderer } from './renderer-watch'
 import { createRequestLog } from './request-log'
 import { isAllowedRequest, type RequestPolicy } from './request-policy'
-import { createAppLibrary } from './library'
+import { createAppLibrary, type Library } from './library'
 import { createAppNotebook } from './notebook'
 import { createOcr, createOcrCache } from './ocr'
 import { createSessionBooks } from './session-books'
@@ -74,6 +75,22 @@ import { placeWindow, trackWindowState } from './window-state'
 
 /** End-to-end test mode: BOOK_READER_E2E=1 in an unpacked app only (F-018 AC-4). */
 const testMode = appTestMode()
+/**
+ * F-060, test mode only: `library:scan` answers `delay` ms late (a whole number, at most 10,000;
+ * anything else changes nothing), so a test can see the shelf while it waits.
+ */
+function delayedScan(library: Library, delay: string | undefined): Library {
+  const ms = /^\d+$/.test(delay ?? '') ? Number(delay) : 0
+  if (ms === 0 || ms > 10_000) return library
+  return {
+    ...library,
+    scan: async () => {
+      const result = await library.scan()
+      await new Promise((resolve) => setTimeout(resolve, ms))
+      return result
+    }
+  }
+}
 /** electron-log's own IPC channel, registered when it is imported (F-023 follow-up). */
 const ELECTRON_LOG_CHANNEL = '__ELECTRON_LOG__'
 
@@ -336,11 +353,20 @@ if (!app.requestSingleInstanceLock()) {
       mainWindow = null
       for (const cleanup of cleanups.splice(0)) cleanup()
     })
-    trackWindowState(win, (state) => {
+    const tracker = trackWindowState(win, (state) => {
       files.session.patch({ window: state }).catch((error: unknown) => {
         log.warn(`[window] couldn't remember the window: ${error instanceof Error ? error.name : 'unknown'}`)
       })
     })
+
+    // F-041: fullscreen. The state saved just before entering is what stays on disk.
+    cleanups.push(
+      registerWindowIpc(win, {
+        quiet: testMode && isQuietWindowMode(process.env),
+        beforeEnter: tracker.saveNow,
+        log: (message) => log.info(message)
+      })
+    )
 
     const library = createAppLibrary({
       settings: files.settings,
@@ -438,7 +464,7 @@ if (!app.requestSingleInstanceLock()) {
           }
         }
       }),
-      registerBookStateIpc(win, states),
+      registerBookStateIpc(win, states, log),
       registerRelocateIpc(win, relocate),
       registerHighlightsIpc(win, bookHighlights),
       // F-019: the OCR cache of the books loaded this session.
@@ -451,7 +477,7 @@ if (!app.requestSingleInstanceLock()) {
       // F-025, F-028: web links, asked about in the link question before the browser opens.
       registerLinkIpc(win, linkQuestion),
       // F-011: the library channels; every path must come from the latest scan.
-      registerLibraryIpc(win, library),
+      registerLibraryIpc(win, testMode ? delayedScan(library, process.env['BOOK_READER_E2E_SCAN_DELAY']) : library),
       // F-017: the highlights export; main shows the save dialog and writes the file.
       registerExportIpc(win, {
         log,
@@ -527,6 +553,7 @@ if (!app.requestSingleInstanceLock()) {
           highlights: bookHighlights,
           bookStates: states,
           isKnownPath: (path) => library.isKnownPath(path),
+          keyOf: (path) => library.bookKeyOfKnown(path),
           log
         })
       )

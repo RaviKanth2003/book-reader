@@ -64,7 +64,7 @@ export function PeekCardView({
         ) : null}
       </div>
       <div className={`flex w-full items-center justify-between gap-2 ${rtl ? 'flex-row-reverse' : ''}`}>
-        <span className="min-w-0 truncate text-sm tabular-nums">{`Page ${label}`}</span>
+        <span data-numbers="" className="min-w-0 truncate text-sm tabular-nums">{`Page ${label}`}</span>
         <Button
           variant="ghost"
           size="sm"

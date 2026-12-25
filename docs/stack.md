@@ -19,6 +19,8 @@ versions.
 | @tailwindcss/vite | 4.3.5 | Tailwind's Vite plugin |
 | zustand | 5.1.0 | App state |
 | @fontsource-variable/nunito | 5.3.0 | UI font, bundled for offline use |
+| @fontsource-variable/atkinson-hyperlegible-next | 5.3.1 | Margin look UI font (F-058), OFL-1.1, bundled |
+| @fontsource-variable/atkinson-hyperlegible-mono | 5.3.1 | Margin look page numbers and counts (F-058), OFL-1.1, bundled |
 | lucide-react | 1.70.0 | Icons (ISC), first used by F-002's page error placeholder. The newest release at least 2 weeks old when pinned (2026-11-06; 1.77.0 is from 2026-11-20) |
 | electron-log | 5.4.4 | Local log files (v0.1b) |
 | tesseract.js | 7.0.0 | OCR of scanned pages (F-019, Apache-2.0). devDependency: Vite bundles its API into the renderer and `vite-plugins/ocr-assets.ts` copies its `dist/worker.min.js` into `out/renderer/ocr/` |

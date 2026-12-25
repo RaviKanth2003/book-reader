@@ -5,7 +5,7 @@
 //
 // Main reuses the renderer's pure `lib/` modules (no DOM in them) so the panel and the Notebook
 // never disagree about a pair, a colour, a note or the order.
-import type { Highlight, NotebookBook, NotebookRow } from '../../shared/ipc'
+import type { BookNote, Highlight, NotebookBook, NotebookRow } from '../../shared/ipc'
 import { groupHighlights } from '../../renderer/src/lib/highlight-groups'
 import { sortRows } from '../../renderer/src/lib/highlight-order'
 
@@ -54,6 +54,14 @@ export function newestCreatedAt(rows: readonly NotebookRow[]): string {
   let newest = ''
   for (const row of rows) if (row.createdAt > newest) newest = row.createdAt
   return newest
+}
+
+/** F-062: the newest rows first (ties by id), as the book record shows them. */
+export function latestNotes(rows: readonly NotebookRow[], max = 3): BookNote[] {
+  return [...rows]
+    .sort((a, b) => (a.createdAt === b.createdAt ? (a.id < b.id ? -1 : 1) : a.createdAt < b.createdAt ? 1 : -1))
+    .slice(0, max)
+    .map(({ color, text, page, kind }) => ({ color, text, page, kind }))
 }
 
 export interface BookSort {

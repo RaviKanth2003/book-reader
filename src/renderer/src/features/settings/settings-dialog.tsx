@@ -48,9 +48,9 @@ function RadioGroup<T extends string>({
   return (
     <fieldset className="m-0 flex min-w-0 flex-col gap-2 border-0 p-0">
       <legend className="mb-2 p-0 text-base font-extrabold text-text">{legend}</legend>
-      <div className="flex flex-wrap gap-x-5 gap-y-2">
+      <div data-ui="choices" className="flex flex-wrap gap-x-5 gap-y-2">
         {options.map((option, index) => (
-          <label key={option.value} className="flex cursor-pointer items-center gap-2 text-base text-text">
+          <label key={option.value} data-ui="choice" className="flex cursor-pointer items-center gap-2 text-base text-text">
             <input
               ref={index === 0 ? firstRadioRef : undefined}
               type="radio"
@@ -114,7 +114,8 @@ function TimeField({ id, label, value, onChange }: TimeFieldProps): React.JSX.El
 
 const LOOKS: ReadonlyArray<{ value: Look; label: string }> = [
   { value: 'classic', label: 'Classic' },
-  { value: 'japanese', label: 'Japanese' }
+  { value: 'japanese', label: 'Japanese' },
+  { value: 'margin', label: 'Margin (preview)' }
 ]
 const ZOOMS: ReadonlyArray<{ value: DefaultZoom; label: string }> = [
   { value: 'fit-spread', label: 'Fit spread' },
@@ -255,6 +256,7 @@ export function SettingsDialog(): React.JSX.Element {
           </label>
           <select
             id="settings-search-site"
+            data-ui="field"
             value={searchSiteOf(settings)}
             onChange={(event) => {
               const site = SEARCH_SITES.find((s) => s === event.target.value)

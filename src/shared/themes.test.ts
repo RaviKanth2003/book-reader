@@ -51,25 +51,26 @@ describe('themes (F-005)', () => {
 describe('looks (F-033)', () => {
   // Catches: windowBackground ignoring the look (always Classic), or ignoring the theme.
   it('F033_AC1_windowBackgroundFollowsLookAndTheme', () => {
-    expect([...LOOKS]).toEqual(['classic', 'japanese'])
+    expect([...LOOKS]).toEqual(['classic', 'japanese', 'margin'])
     expect(DEFAULT_LOOK).toBe('classic')
-    for (const look of ['classic', 'japanese']) expect(isLook(look), look).toBe(true)
+    for (const look of ['classic', 'japanese', 'margin']) expect(isLook(look), look).toBe(true)
     for (const bad of ['zen', 'Japanese', 'CLASSIC', ' classic', '', null, undefined, 1, {}, ['japanese'], true]) {
       expect(isLook(bad), String(bad)).toBe(false)
     }
 
     // The spec's Japanese --bg values, and the F-005 Classic ones.
-    expect(LOOK_BACKGROUNDS.japanese).toEqual({ light: '#f3efe4', sepia: '#f3e8e1', dark: '#121826' })
-    expect(LOOK_BACKGROUNDS.classic).toEqual({ light: '#f7f5ff', sepia: '#f4ecd8', dark: '#17141f' })
+    expect(LOOK_BACKGROUNDS.japanese).toEqual({ light: '#f3efe4', sepia: '#f3e8e1', dark: '#000000' })
+    expect(LOOK_BACKGROUNDS.classic).toEqual({ light: '#f7f5ff', sepia: '#f4ecd8', dark: '#000000' })
 
     for (const look of LOOKS as readonly Look[]) {
       for (const theme of THEMES as readonly Theme[]) {
         expect(windowBackground({ look, theme }, 12 * 60), `${look} ${theme}`).toBe(LOOK_BACKGROUNDS[look][theme])
       }
     }
-    // Six distinct colours: a function that drops one of the two inputs can't pass.
+    // Seven distinct colours (F-052, F-058: the three Darks are the same black): a function that drops one of the
+    // two inputs can't pass.
     const all = new Set(LOOKS.flatMap((look) => THEMES.map((theme) => windowBackground({ look, theme }, 12 * 60))))
-    expect(all.size).toBe(6)
+    expect(all.size).toBe(7)
 
     // An invalid or missing look counts as Classic, an invalid or missing theme as Light.
     expect(windowBackground({ look: 'zen', theme: 'dark' }, 12 * 60)).toBe(LOOK_BACKGROUNDS.classic.dark)
@@ -78,6 +79,23 @@ describe('looks (F-033)', () => {
     expect(windowBackground({ look: 'japanese', theme: 'neon' }, 12 * 60)).toBe(LOOK_BACKGROUNDS.japanese.light)
     expect(windowBackground({ look: 'japanese' }, 12 * 60)).toBe(LOOK_BACKGROUNDS.japanese.light)
     expect(windowBackground({}, 12 * 60)).toBe(LOOK_BACKGROUNDS.classic.light)
+  })
+
+  // Catches: a Margin value that isLook refuses (the saved choice reads back as Classic), a wrong
+  // first-paint colour for a theme, and an evening theme ignored inside Margin.
+  it('F058_AC1_marginLookValueAndBackgrounds', () => {
+    expect([...LOOKS]).toEqual(['classic', 'japanese', 'margin'])
+    expect(DEFAULT_LOOK).toBe('classic')
+    expect(isLook('margin')).toBe(true)
+    for (const bad of ['Margin', 'MARGIN', ' margin', 'Margin (preview)']) expect(isLook(bad), bad).toBe(false)
+    const table: Record<Theme, string> = { light: '#d5d7d3', sepia: '#d8cdb4', dark: '#000000' }
+    for (const theme of THEMES as readonly Theme[]) {
+      expect(windowBackground({ look: 'margin', theme }, 12 * 60), theme).toBe(table[theme])
+    }
+    const night = { look: 'margin', theme: 'light', eveningTheme: 'sepia', eveningFrom: '20:00', eveningTo: '07:00' }
+    expect(windowBackground(night, 21 * 60)).toBe(table.sepia)
+    expect(windowBackground(night, 12 * 60)).toBe(table.light)
+    expect(windowBackground({ look: 'Margin', theme: 'sepia' }, 12 * 60)).toBe(LOOK_BACKGROUNDS.classic.sepia)
   })
 
   // Catches: a Japanese --bg in styles.css that differs from the constant (a Classic frame or a
@@ -90,9 +108,9 @@ describe('looks (F-033)', () => {
       const bg = /--bg:\s*(#[0-9a-fA-F]{6})\s*;/.exec(block[2] ?? '')
       if (block[1] !== undefined && bg?.[1] !== undefined) found.set(`classic ${block[1]}`, bg[1].toLowerCase())
     }
-    for (const block of css.matchAll(/html\[data-look='japanese'\]\[data-theme='(\w+)'\]\s*\{([^}]*)\}/g)) {
-      const bg = /--bg:\s*(#[0-9a-fA-F]{6})\s*;/.exec(block[2] ?? '')
-      if (block[1] !== undefined && bg?.[1] !== undefined) found.set(`japanese ${block[1]}`, bg[1].toLowerCase())
+    for (const block of css.matchAll(/html\[data-look='(japanese|margin)'\]\[data-theme='(\w+)'\]\s*\{([^}]*)\}/g)) {
+      const bg = /--bg:\s*(#[0-9a-fA-F]{6})\s*;/.exec(block[3] ?? '')
+      if (bg?.[1] !== undefined) found.set(`${block[1]} ${block[2]}`, bg[1].toLowerCase())
     }
     expect([...found.keys()].sort()).toEqual(
       LOOKS.flatMap((look) => THEMES.map((theme) => `${look} ${theme}`)).sort()
@@ -198,6 +216,22 @@ describe('evening theme (F-043)', () => {
     for (const good of ['00:00', '23:59', '07:00', '20:00', '12:34']) expect(isClockTime(good), good).toBe(true)
     for (const bad of ['24:00', '25:99', '12:60', '7:00', '07:0', '07:00:00', ' 07:00', '07:00 ', '0700', '07-00', '', 'ab:cd', 700, null, undefined, {}, ['07:00']]) {
       expect(isClockTime(bad), String(bad)).toBe(false)
+    }
+  })
+})
+
+describe('black Dark (F-052)', () => {
+  // Catches: a constant left at the tinted colour, a --bg in styles.css that differs from it, and a
+  // window colour that stays Light when the evening theme shows Dark.
+  it('F052_AC2_windowBackgroundBlack', () => {
+    const css = readFileSync(resolve(__dirname, '..', 'renderer', 'src', 'styles.css'), 'utf8')
+    for (const look of LOOKS as readonly Look[]) {
+      const selector = look === 'classic' ? '' : `\\[data-look='${look}'\\]`
+      const block = new RegExp(`html${selector}\\[data-theme='dark'\\]\\s*\\{([^}]*)\\}`).exec(css)?.[1] ?? ''
+      expect(LOOK_BACKGROUNDS[look].dark, `${look}: LOOK_BACKGROUNDS`).toBe('#000000')
+      expect(/--bg:\s*(#[0-9a-fA-F]{6})\s*;/.exec(block)?.[1], `${look}: --bg`).toBe('#000000')
+      const saved = { look, theme: 'light', eveningTheme: 'dark', eveningFrom: '20:00', eveningTo: '07:00' }
+      expect(windowBackground(saved, at('21:00')), `${look} at 21:00`).toBe('#000000')
     }
   })
 })

@@ -9,9 +9,11 @@ import { failNextOutlineReadForTest } from '../../pdf'
 import type { OutlineEntry, OutlineTarget, PdfDocument } from '../../pdf'
 import { noticesStore } from '../../stores/notices-store'
 import { openBookStore } from '../../stores/open-book-store'
+import { shownThemeOf } from '../../stores/settings-store'
 import { libraryStore } from '../library'
 import { followLink } from '../links/follow-link'
 import { jumpToPage } from '../navigation/jump-app'
+import { settingsStore } from '../themes'
 
 export interface ContentsState {
   /** The document the outline was asked for (null: nothing asked). */
@@ -103,7 +105,7 @@ export function jumpTo(target: OutlineTarget): void {
   followLink(target, 'contents', {
     currentPage: () => openBookStore.getState().book?.currentPage ?? null,
     jumpToPage,
-    openExternal: (url) => window.bookReader.openExternal(url),
+    openExternal: (url) => window.bookReader.openExternal(url, shownThemeOf(settingsStore.getState())),
     toast: (message) => {
       noticesStore.getState().push('error', message)
     },

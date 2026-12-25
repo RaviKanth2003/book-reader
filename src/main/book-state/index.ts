@@ -1,6 +1,6 @@
 // The app's book-state module (F-012): a third F-000 storage on `<storage dir>\books`, whose
 // notices are reworded to name the book, then passed to the app's notice sink.
-import { stat } from 'node:fs/promises'
+import { readdir, stat } from 'node:fs/promises'
 import type { BookIdentity, StorageNotice } from '../../shared/ipc'
 import type { BookAccess } from '../book-access'
 import type { Log } from '../log'
@@ -37,6 +37,8 @@ export function createAppBookStates(deps: {
     log: deps.log,
     bookNames,
     onLoaded: deps.onLoaded,
+    storedKeys: async () =>
+      (await readdir(deps.dir)).filter((file) => /^[0-9a-f]{32}\.json$/.test(file)).map((file) => file.slice(0, 32)),
     exists: async (path) => {
       try {
         return (await stat(path)).isFile()

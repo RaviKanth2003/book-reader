@@ -157,6 +157,9 @@ test.describe('export highlights', () => {
     const second = await lastSaveDialog(launched.app)
     expect(samePath(dirname(second!.defaultPath), out)).toBe(true)
     expect(basename(second!.defaultPath)).toBe(EJ_FILE)
+    // main logs "saved" only after the file is written and renamed, so a second line means the second
+    // write is over. The first export's toast has the same text, and the folder looks right before it starts.
+    await expect.poll(async () => (await logLines(launched, '[export] saved')).length).toBe(2)
     expect((await readBytes(target)).equals(Buffer.from(expectedEj(), 'utf8'))).toBe(true)
     expect(await folderListing(out)).toEqual([EJ_FILE])
     await finish(launched)

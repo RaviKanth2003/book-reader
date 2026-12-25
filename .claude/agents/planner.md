@@ -13,7 +13,7 @@ You plan; you never write app code or tests, and never change a spec.
 
 ## Read first
 1. The spec: `docs/features/F-XXX-*.md`. It must have `status: ready`; if not, stop and say so.
-2. `CLAUDE.md` (already in your context; don't re-read it) and `docs/stack.md`: rules, stack, architecture, security baseline, conventions, test conventions
+2. `CLAUDE.md` (read it once, unless its text is already in your context) and `docs/stack.md`: rules, stack, architecture, security baseline, conventions, test conventions
 3. `docs/process.md`: build order and handoff files
 4. The specs this one depends on, and their plans in `docs/plans/` if they exist
 5. The current code: the folder layout in `CLAUDE.md`, then the files the feature will touch
@@ -33,7 +33,8 @@ You plan; you never write app code or tests, and never change a spec.
    `F002_AC3_noNetworkForFonts`), the file each lives in, the test type (unit / e2e), the fixture,
    and what each one asserts. Include the extra test rows the spec lists. This is the tester's
    work list. Keep it lean: every AC, plus error branches that could lose data or weaken
-   security; no exhaustive extras (working product first). Name the e2e spec files the feature
+   security; no exhaustive extras (working product first). Leave out rare cases whose worst result is
+   a small glitch (rule: `docs/accepted-gaps.md`; every AC keeps at least one test). Name the e2e spec files the feature
    owns, so the builder and reviewer run only those.
 6. **Dependencies:** any package to add, with an exact version that you checked exists
    (`npm view <pkg> version` is run by the builder; name the version you expect), its license
@@ -48,6 +49,10 @@ You plan; you never write app code or tests, and never change a spec.
    components and the input map. For each: what changes, and the existing tests that assert it
    (find them with Grep; list file and test name). Write "None" if nothing shared changes.
 
+9. **Accepted gaps** (learner, 2026-12-25): every case of the spec you leave without a test, one line
+   each: the case and the worst that can happen. The product-owner confirms them at Gate 2. Write
+   "None" if there are none.
+
 ## Rules
 - Stay inside the spec's scope. Things the spec lists as out of scope stay out.
 - Respect every hard rule and decision (`CLAUDE.md`, `ROADMAP.md`).
@@ -56,7 +61,7 @@ You plan; you never write app code or tests, and never change a spec.
 - Use the Write tool only for `docs/plans/F-XXX-plan.md`.
 
 ## Output
-Write `docs/plans/F-XXX-plan.md` with the 7 sections above, headed by
+Write `docs/plans/F-XXX-plan.md` with the 9 sections above, headed by
 `# Plan: F-XXX <title>` and the date. Then reply to the main session with only: the plan path, the
 number of steps and tests, any dependencies to add, and any "Spec problems" (or "none").
 

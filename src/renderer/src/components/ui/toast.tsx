@@ -1,6 +1,6 @@
 // One toast (ui-design skill): a message that stays until the reader dismisses it. F-008: an
 // `info` tone and an optional action button ("Undo"); the store closes timed toasts.
-import { CircleAlert, Info, TriangleAlert } from 'lucide-react'
+import { CircleAlert, Info, TriangleAlert, X } from 'lucide-react'
 import { Button } from './button'
 
 export interface ToastProps {
@@ -23,6 +23,7 @@ export function Toast({ tone, message, action, onDismiss, onHold, onRelease }: T
   return (
     <div
       data-testid="toast"
+      data-ui="slip"
       data-tone={tone}
       role={tone === 'error' ? 'alert' : 'status'}
       onMouseEnter={onHold}
@@ -38,8 +39,10 @@ export function Toast({ tone, message, action, onDismiss, onHold, onRelease }: T
           {action.label}
         </Button>
       )}
-      <Button variant="ghost" size="sm" onClick={onDismiss}>
-        Dismiss
+      {/* F-058: Margin shows the X and hides the word, which stays the button's name. */}
+      <Button variant="ghost" size="sm" title="Dismiss" data-dismiss="" onClick={onDismiss}>
+        <span data-dismiss-word="">Dismiss</span>
+        <X aria-hidden="true" data-dismiss-icon="" className="hidden size-5 shrink-0" />
       </Button>
     </div>
   )

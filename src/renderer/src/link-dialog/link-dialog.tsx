@@ -80,6 +80,7 @@ export function LinkDialog({ api, question }: LinkDialogProps): React.JSX.Elemen
     >
       <div
         data-testid="link-dialog"
+        data-ui="slip question"
         ref={dialogRef}
         role="dialog"
         aria-modal="true"
@@ -97,6 +98,7 @@ export function LinkDialog({ api, question }: LinkDialogProps): React.JSX.Elemen
             left to right; a long one wraps anywhere and scrolls inside the box after 6 lines. */}
         <div
           data-testid="link-address"
+          data-ui="field"
           dir="ltr"
           className="max-h-[calc(6lh+1rem+2px)] overflow-y-auto rounded-sm border border-border bg-surface px-3 py-2 text-sm text-text [overflow-wrap:anywhere]"
         >

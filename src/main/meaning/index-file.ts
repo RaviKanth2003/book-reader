@@ -47,6 +47,13 @@ async function openReader(handle: IndexHandle): Promise<IndexReader> {
   const tableAndTexts = await readExact(handle, tableAt, listsAt - tableAt)
   const table = new DataView(tableAndTexts.buffer, tableAndTexts.byteOffset, (lemmaCount + 1) * 8)
   const texts = tableAndTexts.subarray(textsAt - tableAt)
+  // the text offsets must rise and stay inside the texts block, or the binary search would miss words
+  let previous = -1
+  for (let i = 0; i <= lemmaCount; i++) {
+    const at = table.getUint32(i * 8, true)
+    if (at <= previous || at > texts.length) throw new Error('The dictionary file layout is wrong.')
+    previous = at
+  }
   const exceptions = new Map<string, string>()
   const excText = decoder.decode(await readExact(handle, excAt, handle.size - excAt))
   for (const line of excText.split('\n')) {

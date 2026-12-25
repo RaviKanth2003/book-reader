@@ -62,7 +62,7 @@ function setup(dpr = 1) {
     linkRect: () => ({ left: 100, top: 100, right: 220, bottom: 116 })
   })
   const state = () => controller.store.getState()
-  return { controller, request, state, renders, renderPage, releasePage, getPageGeometry, getPageKind, held, doc, warn }
+  return { controller, deps, request, state, renders, renderPage, releasePage, getPageGeometry, getPageKind, held, doc, warn }
 }
 
 beforeEach(() => {
@@ -115,6 +115,32 @@ describe('peek controller (F-045)', () => {
     await wait(1000)
     expect(t.state().target).toBeNull()
     expect(t.renderPage).toHaveBeenCalledTimes(2)
+  })
+
+  // Catches: the closers attached only when the preview opens, so a window that loses focus (or a page
+  // turn) during the rest still gets a preview.
+  it('F045_AC1_closersCancelAPendingRest', async () => {
+    const t = setup()
+    // Stands for the window's blur and page-turn listeners: they exist only while attached.
+    let closer: (() => void) | null = null
+    const detach = vi.fn(() => {
+      closer = null
+    })
+    const watch = vi.fn(() => {
+      closer = () => t.controller.close()
+      return detach
+    })
+    t.deps.watch = watch
+
+    t.controller.arm(t.request(3))
+    expect(watch).toHaveBeenCalledTimes(1)
+    await wait(300)
+    const fire = closer as (() => void) | null
+    fire?.()
+    await wait(1000)
+    expect(t.state().target).toBeNull()
+    expect(t.renderPage).not.toHaveBeenCalled()
+    expect(detach).toHaveBeenCalledTimes(1)
   })
 
   // Catches: no leave delay (or a shorter or longer one), entering the preview not stopping it,

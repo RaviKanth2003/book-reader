@@ -19,6 +19,10 @@ In:
   contract")
 - Added by F-033 (Gate 2, 2026-12-08): a fourth setting, Look (F-033's field `look`), shown and
   written here like Theme; its behaviour and tests are F-033's (AC-2)
+  (changed by F-058, 2026-12-25: the Look group has a third choice, `Margin (preview)`. In Margin
+  the dialog is drawn in that look: the chosen value of each group has a 2 px ink frame on paper,
+  never an ink fill; every control is 36 px high; focus is a dashed 2 px ring. The groups, their
+  keys and what they save are unchanged)
 - Applying the direction when a book opens: the book's own `/ViewerPreferences /Direction` hint
   first, else `defaultDirection` (backlog item → F-022)
 - The read-only case (settings can't be saved)
@@ -82,6 +86,10 @@ Out (goes to docs/backlog.md):
 ## UI
 - Toolbar: a "Settings" icon button (Settings/gear icon) at the right end, `aria-label` and tooltip
   "Settings (Ctrl+,)"
+  (changed by F-041, 2026-12-25: the `Fullscreen (F11)` button sits just before it, on every
+  screen. While a book is shown in fullscreen, closing Settings gives the focus to the page, not
+  to the "Settings" button, so the toolbar can step back; `F11` works while Settings is open and
+  `Escape` closes Settings before it leaves fullscreen. A normal window is unchanged.)
 - The panel: a modal native `<dialog>` (the `ui-design` Dialog component), `--radius-lg`, on
   `--surface-raised`; title "Settings"; three groups, each a labelled set of radio buttons:
   - Theme: Light, Sepia, Dark

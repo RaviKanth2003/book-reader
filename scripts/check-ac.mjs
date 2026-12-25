@@ -3,10 +3,10 @@
 // listing every AC that has no test whose name contains "F003_ACn_" in src/**/*.test.ts or
 // e2e/**/*.spec.ts. Only tests that run and are expected to pass count: see lib/test-names.mjs.
 import { readdirSync, readFileSync } from 'node:fs'
-import { join, relative } from 'node:path'
+import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { findAcIds } from './lib/ac-ids.mjs'
-import { findTestNames } from './lib/test-names.mjs'
+import { collectTestNames, missingAcs } from './lib/ac-tests.mjs'
 
 const root = fileURLToPath(new URL('..', import.meta.url))
 
@@ -32,30 +32,8 @@ if (acIds.length === 0) {
   process.exit(2)
 }
 
-/** Recursively lists files under dir whose name ends with suffix. */
-function listFiles(dir, suffix) {
-  let entries
-  try {
-    entries = readdirSync(dir, { withFileTypes: true })
-  } catch {
-    return []
-  }
-  return entries.flatMap((entry) => {
-    const path = join(dir, entry.name)
-    if (entry.isDirectory()) return listFiles(path, suffix)
-    return entry.name.endsWith(suffix) ? [path] : []
-  })
-}
-
-const testNames = [
-  ...listFiles(join(root, 'src'), '.test.ts'),
-  ...listFiles(join(root, 'e2e'), '.spec.ts')
-].flatMap((file) =>
-  findTestNames(readFileSync(file, 'utf8')).map((name) => ({ name, file: relative(root, file) }))
-)
-
 const prefix = featureId.replace('-', '')
-const missing = acIds.filter((n) => !testNames.some((t) => t.name.includes(`${prefix}_AC${n}_`)))
+const missing = missingAcs(featureId, acIds, collectTestNames(root))
 
 if (missing.length > 0) {
   console.error(`${featureId}: ${missing.length} of ${acIds.length} ACs have no test:`)

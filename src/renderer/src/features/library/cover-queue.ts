@@ -26,6 +26,8 @@ export interface CoverQueueDeps {
   setTitle(path: string, title: string | null): void
   /** F-027: asked when an item starts: 'cover' when the cover is missing, else 'title'. */
   needs(path: string): 'cover' | 'title'
+  /** F-060: true in the Margin look, where a title that can't be read marks the book (no cover is made). */
+  titleFailureShows?(): boolean
   setState(path: string, state: CoverState): void
   /** Gets the file name and the error's name only (D10). */
   warn(message: string): void
@@ -34,6 +36,8 @@ export interface CoverQueueDeps {
 export interface CoverQueue {
   /** Ignored for a path already waiting, running or done since the queue was made. */
   enqueue(path: string): void
+  /** F-062: a cover asked for by name: first in line, also for a path already done. */
+  request(path: string): void
   /** Drops the waiting items and aborts the running one; they may be enqueued again later. */
   cancel(): void
   /** Resolves once nothing is waiting or running. */
@@ -47,7 +51,7 @@ const isAbortError = (error: unknown): boolean => error instanceof Error && erro
 export function createCoverQueue(deps: CoverQueueDeps): CoverQueue {
   let waiting: string[] = []
   const seen = new Set<string>()
-  let running: { path: string; controller: AbortController } | null = null
+  let running: { path: string; kind: 'cover' | 'title'; controller: AbortController } | null = null
   let active = false
   let drained: Promise<void> = Promise.resolve()
 
@@ -61,22 +65,27 @@ export function createCoverQueue(deps: CoverQueueDeps): CoverQueue {
     deps.setTitle(path, title)
   }
 
-  /** A title-only item: any failure leaves the card as it is. */
+  /** A title-only item: a failure leaves the card as it is, unless `titleFailureShows`. */
   async function makeTitle(path: string, signal: AbortSignal): Promise<void> {
     try {
       const result = await deps.read(path)
-      if (signal.aborted || !result.ok) return
+      if (signal.aborted) return
+      if (!result.ok) {
+        if (deps.titleFailureShows?.()) deps.setState(path, { error: coverFailureOfRead(result) ?? 'unreadable' })
+        return
+      }
       const title = await deps.readTitle(result.bytes, signal)
       if (signal.aborted) return
       await giveTitle(path, title)
     } catch (error) {
       if (signal.aborted || isAbortError(error)) return
       deps.warn(`[library] the title of ${fileNameOf(path)} couldn't be read: ${errorName(error)}`)
+      if (deps.titleFailureShows?.()) deps.setState(path, { error: coverFailureOf(error) })
     }
   }
 
-  async function make(path: string, signal: AbortSignal): Promise<void> {
-    if (deps.needs(path) === 'title') return makeTitle(path, signal)
+  async function make(path: string, kind: 'cover' | 'title', signal: AbortSignal): Promise<void> {
+    if (kind === 'title') return makeTitle(path, signal)
     try {
       const result = await deps.read(path)
       if (signal.aborted) return
@@ -105,8 +114,9 @@ export function createCoverQueue(deps: CoverQueueDeps): CoverQueue {
     try {
       for (let path = waiting.shift(); path !== undefined; path = waiting.shift()) {
         const controller = new AbortController()
-        running = { path, controller }
-        await make(path, controller.signal)
+        const kind = deps.needs(path)
+        running = { path, kind, controller }
+        await make(path, kind, controller.signal)
         running = null
       }
     } finally {
@@ -114,15 +124,25 @@ export function createCoverQueue(deps: CoverQueueDeps): CoverQueue {
     }
   }
 
+  function start(): void {
+    if (active) return
+    active = true
+    drained = run()
+  }
+
   return {
     enqueue(path) {
       if (seen.has(path)) return
       seen.add(path)
       waiting.push(path)
-      if (!active) {
-        active = true
-        drained = run()
-      }
+      start()
+    },
+    request(path) {
+      // Its cover is being made right now: nothing to add.
+      if (running?.path === path && running.kind === 'cover' && !running.controller.signal.aborted) return
+      seen.add(path)
+      waiting = [path, ...waiting.filter((other) => other !== path)]
+      start()
     },
     cancel() {
       for (const path of waiting) seen.delete(path)

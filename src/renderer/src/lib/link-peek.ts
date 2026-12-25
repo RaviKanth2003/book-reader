@@ -31,16 +31,10 @@ export function peekPixels(picture: Size, devicePixelRatio: number): number {
 }
 
 /** The picture's size for a page of `pageSize` (after /Rotate); it never depends on the zoom. */
-export function peekSize(
-  pageSize: Size,
-  windowWidth: number,
-  devicePixelRatio: number
-): { cssWidth: number; cssHeight: number; maxPixels: number } {
+export function peekSize(pageSize: Size, windowWidth: number): { cssWidth: number; cssHeight: number } {
   const maxWidth = Math.min(PEEK_MAX.width, MAX_WINDOW_SHARE * windowWidth)
   const scale = Math.min(maxWidth / pageSize.width, PEEK_MAX.height / pageSize.height)
-  const cssWidth = pageSize.width * scale
-  const cssHeight = pageSize.height * scale
-  return { cssWidth, cssHeight, maxPixels: peekPixels({ width: cssWidth, height: cssHeight }, devicePixelRatio) }
+  return { cssWidth: pageSize.width * scale, cssHeight: pageSize.height * scale }
 }
 
 /** The card's width around a picture. */

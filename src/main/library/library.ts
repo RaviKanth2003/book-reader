@@ -60,8 +60,12 @@ export interface LibraryDeps {
   scanKeyOf?(realPath: string): string
   /** F-012: the Recent books (book-state's `recent()`); `scan()` returns them as `recent`. */
   recent(): Promise<RecentBook[]>
+  /** F-060: book-state's saved positions by the scan's book keys. */
+  positions?(keys: readonly string[]): Promise<ReadonlyMap<string, { page: number; pageCount: number }>>
   /** The paths besides the scan that library:open accepts: F-012's `recentBooks`. */
   extraPaths(): readonly string[]
+  /** F-062: the book key of a network path without touching it (no realpath). */
+  networkKey?(path: string): string
   /** Main's folder dialog, or the test stub. */
   chooseFolder(): Promise<string | null>
   /** appNotices.push({ message }). */
@@ -87,6 +91,8 @@ export interface Library {
   saveTitle(path: unknown, title: unknown): Promise<void>
   /** F-050: whether this exact path is in the scan or in Recent (the reader chose it there). No disk access. */
   isKnownPath(path: string): boolean
+  /** F-062: a known book's key: the scan's own; a network path's without disk access. */
+  bookKeyOfKnown(path: string): string
   /** Test hook: library:read calls that reached the file system. */
   readsDone(): number
 }
@@ -112,6 +118,8 @@ export function createLibrary(deps: LibraryDeps): Library {
   let scansStarted = 0
   let scanApplied = 0
   let reads = 0
+  /** F-062: the applied scan's book keys by path. */
+  let scanKeys = new Map<string, string>()
   /** Folder add/remove run one after another, so two patches can't interleave (plan R5). */
   let folderQueue: Promise<unknown> = Promise.resolve()
   /** ADV-04: folders removed this session (by folder key), with their saved spelling and place. */
@@ -177,16 +185,28 @@ export function createLibrary(deps: LibraryDeps): Library {
     const result = await scanLibrary(folders(), scanFs, scanKeyOf === undefined ? {} : { keyOf: scanKeyOf })
     const cached = await covers.cached()
     const titleEntries = titles.get().data.titles
+    const keyOfScanned = (book: { path: string; key: string }): string =>
+      scanKeyOf === undefined ? deps.bookKey(book.path) : book.key
+    let positions: ReadonlyMap<string, { page: number; pageCount: number }> = new Map()
+    try {
+      if (deps.positions !== undefined) positions = await deps.positions(result.books.map(keyOfScanned))
+    } catch (error) {
+      log.warn(`[library] couldn't read the saved positions: ${error instanceof Error ? error.name : 'unknown'}`)
+    }
+    const keys = new Map<string, string>()
     const books: LibraryBook[] = await mapLimit(result.books, STAT_CONCURRENCY, async (book) => {
       const stamp = await stampOf(book.path)
-      const key = scanKeyOf === undefined ? deps.bookKey(book.path) : book.key
+      const key = keyOfScanned(book)
+      keys.set(book.path, key)
       const cover = stamp !== null && cached.has(coverFileName(key, stamp.stamp)) ? 'cached' : 'missing'
-      return { path: book.path, fileName: book.fileName, cover, title: titleOf(key, stamp?.stamp ?? null, titleEntries) }
+      const title = titleOf(key, stamp?.stamp ?? null, titleEntries)
+      return { path: book.path, fileName: book.fileName, cover, title, ...positions.get(key) }
     })
     // Only the newest scan replaces the allow-list; an older one finishing late changes nothing.
     if (sequence > scanApplied) {
       scanApplied = sequence
       allowList.replaceScan(books.map((book) => book.path))
+      scanKeys = keys
     }
     const unreachable = result.folders.filter((folder) => folder.status === 'unreachable').length
     log.info(
@@ -294,7 +314,8 @@ export function createLibrary(deps: LibraryDeps): Library {
     async getCover(input) {
       const path = listedPath('library:get-cover', input)
       const info = await stampOf(path)
-      if (info === null) return null
+      // F-062: a missing file has no stamp: its saved cover, for the book record.
+      if (info === null) return covers.readLatest(deps.bookKey(path))
       return covers.read(deps.bookKey(path), info.stamp)
     },
 
@@ -324,6 +345,13 @@ export function createLibrary(deps: LibraryDeps): Library {
     },
 
     isKnownPath: (path) => allowList.isAllowed(path),
+
+    bookKeyOfKnown(path) {
+      const scanned = scanKeys.get(path)
+      if (scanned !== undefined) return scanned
+      if (deps.networkKey !== undefined && /^[\\/]{2}/.test(path)) return deps.networkKey(path)
+      return deps.bookKey(path)
+    },
 
     readsDone: () => reads
   }

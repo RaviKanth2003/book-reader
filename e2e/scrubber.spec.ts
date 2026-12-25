@@ -30,7 +30,7 @@ import {
   stubOpenExternal
 } from './helpers/links'
 import { arrow, blur, expectIndicator, expectPageText, goToInput, indicator, setDirection } from './helpers/navigation'
-import { getOpenBook, openPath, setCurrentPage, toastTexts } from './helpers/open-book'
+import { getOpenBook, openPath, setCurrentPage, setReadDelay, toastTexts } from './helpers/open-book'
 import { renderedPages, waitShownRendered } from './helpers/render-window'
 import {
   barOpacity,
@@ -481,6 +481,27 @@ test('F038_AC3_noBarWithoutUse', async () => {
   expect((await scrubber(fresh.window))?.visible).toBe(false)
 })
 
+test('F038_AC3_noBarWhileBookLoads', async () => {
+  test.setTimeout(120_000)
+  const { app, window } = await start(outlinePdf())
+  await hoverBar(window)
+
+  await setReadDelay(app, 3000)
+  const opening = openPath(window, generated('highlight-text.pdf'))
+  opening.catch(() => undefined) // reported by the await below
+  await expect(window.getByTestId('loading-indicator')).toBeVisible({ timeout: 2500 })
+  await expect(slider(window)).toHaveCount(0)
+  // The old track's place shows nothing on hover either.
+  await window.mouse.move(800, 880)
+  await expect(slider(window)).toHaveCount(0)
+  expect((await scrubber(window))?.visible ?? false).toBe(false)
+  await expect(window.getByTestId('loading-indicator'), 'still loading during the checks').toBeVisible()
+
+  // Control: the new book has its bar.
+  expect(await opening).toBe('opened')
+  await expect(slider(window)).toHaveCount(1)
+})
+
 // ---- AC-4 ------------------------------------------------------------------------------------
 
 test('F038_AC4_dragJumpsOnceOnRelease', SERIAL, async () => {
@@ -729,6 +750,32 @@ test('F038_AC5_rtlArrowKeys', async () => {
   await window.keyboard.press('ArrowRight')
   await expect.poll(() => previewPage(window)).toBe(4)
   expect(await currentPage(window)).toBe(2)
+})
+
+test('F038_AC5_pointerLeaveKeepsKeyboardPreview', async () => {
+  test.setTimeout(120_000)
+  const { window } = await start(outlinePdf())
+  await setCurrentPage(window, 2)
+  await focusBar(window)
+  await window.keyboard.press('ArrowRight')
+  await expectPreview(window, 4, 'Part One · 1 (4 of 8)')
+
+  // The pointer previews its own page while it is on the bar; leaving gives the keyboard's back.
+  const { trackBox } = await readyScrubber(window)
+  await window.mouse.move(xOfPage(trackBox, 7, 8), trackY(trackBox))
+  await expect.poll(() => previewPage(window)).toBe(7)
+  await window.mouse.move(xOfPage(trackBox, 7, 8), trackBox.y - 200)
+  await expect(slider(window)).toBeFocused()
+  await expectPreview(window, 4, 'Part One · 1 (4 of 8)')
+
+  // Without a keyboard preview, leaving drops the pointer's.
+  await window.keyboard.press('Escape')
+  await expectPreview(window, null)
+  await window.mouse.move(xOfPage(trackBox, 7, 8), trackY(trackBox))
+  await expect.poll(() => previewPage(window)).toBe(7)
+  await window.mouse.move(xOfPage(trackBox, 7, 8), trackBox.y - 200)
+  await expectPreview(window, null)
+  expect(await currentPage(window), 'previews move nothing').toBe(2)
 })
 
 test('F038_AC5_otherKeysGlobalAndModalBlocks', async () => {

@@ -234,6 +234,115 @@ Backlog: the F-045 Out line is completed (zoom inside the preview, text and link
 and pen; web-link previews and pinning stay out by D15 and product spec §6); two fast-lane lines for
 review findings 1 and 2.
 
+## F-041 plan: spec problems (2026-12-25, before the tests)
+
+The planner listed seven spec problems in `docs/plans/F-041-plan.md`, each with a proposal. Read for
+this: the spec, the plan, and in the code (product side only) `navigation.tsx` `closeGoTo`,
+`search-box.tsx` `closeAndRefocus`, `bookmarks-panel.tsx` (all three return focus to the opening
+control), `toolbar.tsx` (the header has `border-b border-border bg-surface`; the indicator row has
+neither), `jump.ts` callers of `jumpToPage`, and the notices store (`timeoutMs`; the Undo toasts
+use 10 s). No advice was needed. The app is built in today's look; the Margin design is on hold.
+
+| # | Question | Decision | Reason |
+|---|---|---|---|
+| 1 | AC-3 said the controls stay hidden after `B` and `Alt+Left`; the edge case said the row shows for 1,500 ms | **The edge case wins, as the plan builds it:** after `B`, `Alt+Left` (key or Back button) or a jump (go-to, a panel row, a search hit, a link, the scrubber) the indicator row alone shows for 1,500 ms; toolbar and arrows stay hidden; page turns and zoom show nothing. AC-3, the rules and the edge case reworded | `B` has no other feedback with the row hidden, and after a jump the reader wants to see where they landed and that Back exists. One row for 1,500 ms is the calm amount |
+| 2a | What is "keyboard focus"? | **`:focus-visible`**, as proposed; a control with it is never invisible; a mouse click does not hold a control | An invisible control that `Enter` would press is a trap; a clicked control is already shown by its pointer zone |
+| 2b | Closing go-to, search or a panel returns focus to the control that opened it, which then stays shown for good; the plan's test blurred it by hand | **Not as proposed.** While reading, closing go-to, the search box, a panel or Settings gives focus to the page (no toolbar, row or arrow control holds it), so both hide 1,500 ms after the close, as AC-3 always said. Outside reading the focus return is unchanged. The AC-3 test must not blur by hand after a close | The overlays lie over the page: with the proposal, one `Ctrl+G` or `Ctrl+F` would leave a bar over the top or bottom of the page until the reader tabbed away, against the user story ("nothing but the pages is in front of me"). A test that blurs by hand would have hidden exactly that |
+| 3 | AC-8 asked for "their normal border"; the indicator row has no background or border today | **As proposed:** while reading the row spans the full width on `--surface` with a top `--border` line; the toolbar keeps its bottom border; nothing changes in a normal window. AC-8 and the Layout rule reworded | Over a page the row needs a ground to be readable; existing tokens only (F-033 AC-4) |
+| 4 | How the page learns the state after a reload was not in "Data and interfaces" | **As proposed:** `onFullscreenChanged` sends `window:fullscreen-subscribe`, main answers with `window:fullscreen-changed(current)`; same sender rule, no new preload function. Written into the spec | The edge case "renderer crash and reload" needs it; the baseline holds (sender checked, no argument) |
+| 5 | Toast duration | **`info` tone, 10 s**, as proposed | The time the Undo toasts use; long enough to read one line, gone before it is in the way |
+| 6 | Which arrow is `arrowStart`? | **The previous-page arrow** (left in LTR, right in RTL); `arrowEnd` is the next one. Written into the test hook | Names by reading order stay true in both directions |
+| 7 | No `docs/releases/v0.10.md`; no backlog item tagged `→ F-041` | **Nothing to do now.** This file stands in until the release doc is written at the release gate | The three Out ideas are already one backlog line (2026-12-20) |
+
+Also corrected in the spec, found while reading: "A key that opens something shows the control it
+lives in" contradicted "toolbar and indicator row both shown"; the second stands.
+
+**Plan lines the planner has to bring in line** (the product-owner does not edit plans; only decision
+2b differs from what the plan builds, 1 and 3 to 7 are as built):
+
+| Plan place | Change |
+|---|---|
+| "Spec problems" 2 | "Built: the focus rule wins" stays for `:focus-visible`; add: when the last open thing closes while reading and focus sits on an overlaid control, focus moves to the page. Drop "The AC-3 test blurs the focused control before timing the hide" |
+| Step 5, Inputs | one more line: `somethingOpen` true → false while `reading`, focus inside `[data-overlay]` → focus to the page |
+| §5, first paragraph | "Move the pointer to the middle and blur before timing a hide" → blur only where the test itself put focus on a control (`Tab`); never after a close |
+| §5, `F041_AC3_keyboardAndOpenThings_bothDirections` | Asserts add: after each of the five closes, no `[data-overlay]` control contains `document.activeElement`, and toolbar and row are hidden 1,500 ms later without a blur; `B`/`Alt+Left` flash the row only (already there) |
+| §7 Risks | one line: the focus move must not run in a normal window or on the Library (F-010, F-011, F-013, F-039 focus-return tests must hold) |
+
+## F-041 answers during the build (2026-12-25)
+
+Asked by the tester of F-041.
+
+| # | Question | Decision | Reason |
+|---|---|---|---|
+| 1 | AC-4: go-to-page closes on `Escape` only when focus is inside it. Should `Escape` with focus on the page also close it first? | **No, not in F-041.** `Escape` closes go-to-page only with focus inside it, as F-004 has it ("`Escape` (in go-to-page)"). With focus on the page the press runs its other steps and then leaves fullscreen; go-to-page stays open in the normal window. The test `F041_AC4_escapeOrder` (focus on a go-to button) is right as written | F-041 adds one last `Escape` step and says "Given a normal window, `Escape` is unchanged". A go-to that closes from the page in fullscreen only would be a second rule for the same key; changing it in both modes is a change to F-004, not part of fullscreen. Nothing is lost for the reader: the page reaches this state only after a mouse click on the page, the press still does something visible, and go-to-page is still there to use or close. The smaller option |
+
+Spec: AC-4 now says this in words. No code or test changes. No advice was needed.
+
+To sort into the backlog at F-041's Gate 2 (needs a decision, both modes at once): "`Escape` closes
+an open go-to-page from any focus, before its other steps" (F-004 input map row).
+(Sorted on 2026-12-25: `docs/backlog.md`, "needs a decision".)
+
+## F-041 Gate 2 (product acceptance, 2026-12-25)
+
+**Accept.** Decided on the feature branch with `main` merged in, before the merge. The merge is the
+main session's and happens only if F-041's app specs and the regression suite pass on the merged
+branch; this acceptance does not claim those two results. The full e2e suite has not run on this
+code, and that is not a condition (as for F-047 and F-048): the learner says when it runs.
+
+| Checked | Result |
+|---|---|
+| User story (the book fills the screen; the controls step back until I reach for them) | Met: AC-1 to AC-8 each have a test (`check-ac F-041`, 8 of 8, review round 2). AC-1 `F11`, the button and `Escape` enter and leave, the toast once; AC-2 the toolbar, row and arrows hide after 1,500 ms and return at their edges while the pages do not move; AC-3 `Tab`, the five keys that open something, page keys with everything hidden, `B` and `Alt+Left` showing the row alone, both directions; AC-4 the `Escape` order; AC-5 the Library, the empty window and a loading book keep the toolbar; AC-7 nothing about fullscreen is saved; AC-8 fit and look in three themes and both looks |
+| Code review | `code-review-F-041.md`: approved in round 2, 0 blocking, 2 non-blocking (below). Round 1's two blockers are fixed: a clicked control no longer stays over the page after the next key (the fault a reader would have met on the first evening: enter with the button, turn pages with the keys), and `F041_AC5` was a test fault, the app was right |
+| Broken-code check | `broken-code-F-041.md`: 63 of 77 planned breaks tried, 61 caught, 2 not caught (both decided below). Stopped early under the learner's lighter-testing rule of the same day |
+| Tests reported on the merged branch | typecheck, lint, check-pins, check-suites pass; unit 1,440 of 1,440. App specs and regression suite: running at the time of this decision, the main session's merge condition |
+| Older tests | The builder's commits change no test file (review, both rounds) |
+| Click-through | Not walked. The F-041 line (real desktop, also from a maximized window) and a new "judge in use" line are in `docs/click-through.md`; the learner's visible check, not a condition (Decision 1) |
+| Rules kept | No saved data and no `schemaVersion` change (AC-7); no menu, the page's own Fullscreen API still refused, the IPC call checks its argument and its sender, no network request (AC-6, D18, security baseline); one log line without book text or title (D10); test windows stay quiet (C-005); no new dependency or CSS token |
+
+**Accepted gaps** (plan section 9 and the broken-code check; rule in `docs/accepted-gaps.md`, learner
+2026-12-25: "I want to relax with test cases which are very rare or those gaps which are fine for me").
+
+| # | Case | Decision | Reason |
+|---|---|---|---|
+| 1 | A control that appears up to about 0.4 s late instead of within 200 ms is not caught (plan section 9, proposed) | **Accepted gap** | An exact timing. The tests still prove the control appears and that it hides after 1,500 ms. Worst result: the controls feel a little slow; no data, no security, and every key works meanwhile. A tight timing assertion would be the kind of test that fails on a busy PC. The new "judge in use" click-through line asks the learner how it feels; if it is slow, it becomes a fix |
+| 2 | The bottom edge zone not passed to F-038's bar is not caught (broken-code check; not in the plan's list) | **Accepted gap** | The reader sees no difference: the pointer at the bottom edge is on the shown row, and the row's own hover (F-038, tested there and in `F041_AC2`) shows the bar. Nothing saved or lost |
+
+**The review's non-blocking notes.**
+
+| # | Note | Decision | Reason |
+|---|---|---|---|
+| 1 | The click-through does not cover a maximized window | **Done** | The line now ends "Also from a maximized window: it is maximized again" (commit b119ed0) |
+| 2 | The regression suite took 6.3 minutes, over its 5-minute goal | **Backlog, fast lane (QA)** | Not F-041's fault to settle here: the cause was not checked and another run may have shared the PC. Time it alone first |
+| 3 | Round 1, finding 3: `F041_AC4_escapeOrder` lost its selection once in 4 runs beside a build | **Nothing to do now** | Passed in the reported run; a timing of the test, not of the app. If it fails again in the suites it goes to the QA lane |
+
+Advice: none asked for. The review gives the cause and the worst case of each note, and the
+learner's rule decides the gaps.
+
+**Older specs brought up to date (job 6).** No rule changed by accident. Each note says "changed by
+F-041, 2026-12-25".
+
+| Spec | What now reads true |
+|---|---|
+| F-041 | `done (review)`; Gate 2 line; Decisions 14 and 15; the Gate 2 list marked done |
+| F-004 Navigation | Input map: the `F11` row and the last `Escape` step; the arrows and the indicator row lie over the pages while reading in fullscreen |
+| `docs/releases/v0.2.md` | "Input map additions": `F11` row; "leaves fullscreen" as the last `Escape` step |
+| F-023 Window state | Fullscreen is built and never saved; the normal bounds from before entering are kept |
+| F-038 Page scrubber | In fullscreen the row follows F-041 and does cover the bottom of a page when shown |
+| F-003 Book spread | The reading area is the whole window while reading in fullscreen; single-page mode there |
+| F-022 Settings | The Fullscreen button sits before Settings; focus after closing while reading; `F11` and `Escape` with Settings open |
+| F-010, F-013 | Focus after `Escape` goes to the page while reading in fullscreen |
+| ROADMAP | F-041 ticked; schedule step 2 |
+| F-011, F-014, F-028, F-037, F-039, F-051, F-052, F-059 | Checked, nothing to change: the Library keeps its toolbar; search, the link question, Back and bookmarks act as written; F-059 already builds on F-041's rule |
+| Product spec §6 | Already reads "Unscheduled ideas: see `docs/backlog.md`" (2026-12-20) |
+
+**Backlog:** two new lines: "`Escape` closes go-to-page from any focus" (needs a decision) and the
+regression suite's time (fast lane). The spec's Out items were already a line (2026-12-20).
+**Accepted gaps:** two lines.
+
+**For the learner (nothing to decide now).** One visible check when you next walk the click-through:
+`F11` on the real desktop, also from a maximized window. You can move either accepted-gap line off
+the list and it gets a test.
+
 ## Questions left for the learner
 
 None.

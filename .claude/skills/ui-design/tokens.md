@@ -8,13 +8,13 @@ CSS variables, defined per theme on `html[data-theme=...]`, and mapped to Tailwi
 
 | Token | Light | Sepia | Dark | Used for |
 |---|---|---|---|---|
-| `--bg` | `#F7F5FF` | `#F4ECD8` | `#17141F` | App background |
-| `--surface` | `#FFFFFF` | `#FBF5E6` | `#211D2C` | Toolbar, panels |
-| `--surface-raised` | `#FFFFFF` | `#FFFAEF` | `#2B2639` | Pills, menus, toasts, dialogs |
-| `--reading-bg` | `#EDE9FB` | `#EADFC6` | `#120F18` | Area around the pages |
-| `--text` | `#2B2440` | `#3E2F1C` | `#EDE9F7` | Main text |
-| `--text-muted` | `#6B6385` (5.6:1 on surface) | `#705E46` (5.7:1; 4.7:1 on `--reading-bg`) | `#A9A1C2` (6.7:1) | Secondary text, hints |
-| `--border` | `#E4DFF5` | `#E3D5B8` | `#3A3450` | Dividers, input borders |
+| `--bg` | `#F7F5FF` | `#F4ECD8` | `#000000` | App background |
+| `--surface` | `#FFFFFF` | `#FBF5E6` | `#000000` | Toolbar, panels |
+| `--surface-raised` | `#FFFFFF` | `#FFFAEF` | `#131019` | Pills, menus, toasts, dialogs |
+| `--reading-bg` | `#EDE9FB` | `#EADFC6` | `#000000` | Area around the pages |
+| `--text` | `#2B2440` | `#3E2F1C` | `#EDE9F7` (17.6:1 on black) | Main text |
+| `--text-muted` | `#6B6385` (5.6:1 on surface) | `#705E46` (5.7:1; 4.7:1 on `--reading-bg`) | `#A9A1C2` (8.6:1 on black) | Secondary text, hints |
+| `--border` | `#E4DFF5` | `#E3D5B8` | `#3A3450` (1.8:1 on black) | Dividers, input borders |
 | `--accent` | `#6D4AFF` | `#7A4FE0` | `#9B87FF` | Primary buttons, active items, links |
 | `--accent-hover` | `#5A36F0` | `#6840CC` | `#B1A1FF` | Hover and pressed accent |
 | `--accent-contrast` | `#FFFFFF` (5.2:1 on accent) | `#FFFFFF` | `#17141F` (6.3:1) | Text and icons on accent |
@@ -26,9 +26,9 @@ CSS variables, defined per theme on `html[data-theme=...]`, and mapped to Tailwi
 | `--danger` | `#D33B4C` | `#B83A3A` | `#FF7A88` | Errors |
 | `--focus-ring` | `#6D4AFF` | `#7A4FE0` | `#B1A1FF` | 2 px focus outline, 2 px offset |
 | `--scrim` | `#2B244066` | `#3E2F1C66` | `#00000099` | Dimmed backdrop behind a dialog drawn over the window (F-028's link question) |
-| `--page-shadow` | `0 2px 6px #2B244014, 0 12px 32px #6D4AFF1F` | `0 2px 6px #3E2F1A1A, 0 12px 28px #7A4FE014` | `0 2px 8px #00000066, 0 12px 32px #00000080` | Shadow under pages |
-| `--page-filter` | `none` | `sepia(0.35) brightness(0.97)` | `invert(0.88) hue-rotate(180deg)` (F-005) | Filter on text page canvases (F-024 kind `text`) |
-| `--page-filter-scanned` | `none` | `sepia(0.35) brightness(0.97)` | `brightness(0.7) contrast(0.95)` (F-005: dimmed, not inverted) | Filter on scanned page canvases (F-024 kind `scanned`) |
+| `--page-shadow` | `0 2px 6px #2B244014, 0 12px 32px #6D4AFF1F` | `0 2px 6px #3E2F1A1A, 0 12px 28px #7A4FE014` | `0 0 0 1px var(--border)` (F-052: a 1px ring) | Shadow under pages |
+| `--page-filter` | `none` | `sepia(0.35) brightness(0.97)` | `invert(1) hue-rotate(180deg) brightness(0.85)` (F-052) | Filter on text page canvases (F-024 kind `text`) |
+| `--page-filter-scanned` | `none` | `sepia(0.35) brightness(0.97)` | the same as `--page-filter` (F-052: inverted too) | Filter on scanned page canvases (F-024 kind `scanned`) |
 
 ## Highlight colors (used from v0.2)
 
@@ -58,8 +58,15 @@ Search marks (F-014): drawn above the highlight layer, not blended or filtered; 
 
 | Token | Light | Sepia | Dark | Use |
 |---|---|---|---|---|
-| `--search-hit` | `#FF7A5933` | `#E8684A33` | `#FF947840` | Fill of every match on the shown spread |
-| `--search-hit-current` | `#FF7A5966` | `#E8684A66` | `#FF947866` | Fill of the current match, with a 2 px `--coral` outline |
+| `--search-hit` | `#FF7A5933` | `#E8684A33` | `#FF947863` | Fill of every match on the shown spread |
+| `--search-hit-current` | `#FF7A5966` | `#E8684A66` | `#FF94786F` | Fill of the current match, with a 2 px `--coral` outline |
+
+Dark (F-052, black paper, measured on `highlight-text.pdf`): a match's band is 2.16:1 against the paper with text
+5.78:1 on it; the current match's band is 2.46:1 with text 4.97:1.
+
+The text selection is `--accent` at 35 % in Light and Sepia and 42 % in Dark (F-052; band and text in Classic
+2.02:1 and 5.52:1, in Aizome Night 2.36:1 and 5.28:1). Highlight bands on black paper are 2.04:1 to 2.47:1, text
+6.00:1 to 6.45:1 (`--highlight-opacity` unchanged).
 
 ## Typography
 
@@ -93,10 +100,10 @@ theme's Classic block. Light is Washi & Sumi, Dark is Aizome Night, Sepia is Sak
 
 | Token | Light: Washi & Sumi | Dark: Aizome Night | Sepia: Sakura Dusk |
 |---|---|---|---|
-| `--bg` | `#F3EFE4` | `#121826` | `#F3E8E1` |
-| `--surface` | `#FAF7EF` | `#1A2233` | `#FAF1EB` |
-| `--surface-raised` | `#FFFDF8` | `#232D42` | `#FFF8F3` |
-| `--reading-bg` | `#E7E1D2` | `#0C111B` | `#E9DAD1` |
+| `--bg` | `#F3EFE4` | `#000000` | `#F3E8E1` |
+| `--surface` | `#FAF7EF` | `#000000` | `#FAF1EB` |
+| `--surface-raised` | `#FFFDF8` | `#0E1420` | `#FFF8F3` |
+| `--reading-bg` | `#E7E1D2` | `#000000` | `#E9DAD1` |
 | `--text` | `#26252A` | `#E9E6DC` | `#3B2A2E` |
 | `--text-muted` | `#5F5A50` | `#9FA9BC` | `#645052` |
 | `--border` | `#D9D2C1` | `#33405A` | `#E0CCC5` |
@@ -111,7 +118,7 @@ theme's Classic block. Light is Washi & Sumi, Dark is Aizome Night, Sepia is Sak
 | `--danger` | `#B3243A` | `#FF8A93` | `#B02A3B` |
 | `--focus-ring` | `#165E83` | `#A8CDEB` | `#8E3B5C` |
 | `--scrim` | `#26252A66` | `#00000099` | `#3B2A2E66` |
-| `--page-shadow` | `0 2px 6px #26252A1A, 0 12px 28px #165E831A` | `0 2px 8px #00000066, 0 12px 32px #00000080` | `0 2px 6px #3B2A2E1A, 0 12px 28px #8E3B5C1A` |
+| `--page-shadow` | `0 2px 6px #26252A1A, 0 12px 28px #165E831A` | `0 0 0 1px var(--border)` | `0 2px 6px #3B2A2E1A, 0 12px 28px #8E3B5C1A` |
 | `--art-opacity` (new, Japanese only) | `0.08` | `0.15` | `0.1` |
 
 `--art-opacity` is the opacity of the Library art layer; it may be tuned downward freely, upward only to `0.15`

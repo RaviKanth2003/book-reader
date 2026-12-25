@@ -2,6 +2,7 @@
 // `modalOpen`; the page's keys keep working. It draws a result as text only (never as HTML).
 // It is rendered right after the selection pill, so Tab goes from the pill's last button into it
 // (Show more, Search the web, Close). `position: fixed` with viewport coordinates, measured before paint.
+import { Search, TriangleAlert, X } from 'lucide-react'
 import { useLayoutEffect, useRef, useState } from 'react'
 import type { MeaningResult } from '../../../../shared/ipc'
 import { Button } from '../../components/ui/button'
@@ -56,7 +57,7 @@ export function MeaningPopupView({ text, result, expanded, onShowMore, onSearch,
           <ol className="flex list-decimal flex-col gap-2 ps-5">
             {view.shown.map((sense, i) => (
               <li key={i} data-testid="meaning-sense">
-                <span data-testid="meaning-pos" className="block text-xs font-semibold text-muted">
+                <span data-testid="meaning-pos" className="block text-xs font-semibold text-muted [font-variant-caps:small-caps]">
                   {sense.pos}
                 </span>
                 <span data-testid="meaning-gloss" className="block">
@@ -79,10 +80,20 @@ export function MeaningPopupView({ text, result, expanded, onShowMore, onSearch,
           ) : null}
         </>
       ) : (
-        <p>{result.status === 'none' ? `No entry for "${text}" in the built-in dictionary.` : "The dictionary couldn't be read."}</p>
+        <p className="flex items-start gap-2">
+          {result.status === 'none' ? (
+            `No entry for "${text}" in the built-in dictionary.`
+          ) : (
+            <>
+              <TriangleAlert aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-danger" />
+              The dictionary couldn't be read.
+            </>
+          )}
+        </p>
       )}
       <div className="flex items-center justify-between gap-2">
         <Button variant="ghost" size="sm" onClick={onSearch}>
+          <Search aria-hidden="true" className="size-4 shrink-0" />
           Search the web
         </Button>
         {found === null ? null : (
@@ -95,10 +106,10 @@ export function MeaningPopupView({ text, result, expanded, onShowMore, onSearch,
         type="button"
         aria-label="Close"
         title="Close"
-        className="absolute end-1 top-1 inline-flex size-7 cursor-pointer items-center justify-center rounded-pill bg-surface-raised text-lg leading-none text-text transition-colors duration-(--duration-fast) ease-soft hover:bg-accent-soft"
+        className="absolute end-1 top-1 inline-flex size-7 cursor-pointer items-center justify-center rounded-pill bg-surface-raised text-text transition-colors duration-(--duration-fast) ease-soft hover:bg-accent-soft"
         onClick={onClose}
       >
-        <span aria-hidden="true">×</span>
+        <X aria-hidden="true" className="size-4" />
       </button>
     </div>
   )

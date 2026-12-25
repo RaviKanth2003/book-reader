@@ -1,16 +1,17 @@
-// Which side panel is open: none, the highlights panel (F-010) or the contents panel (F-013).
+// Which side panel is open: none, highlights (F-010), contents (F-013), bookmarks (F-039) or the
+// search results (F-049).
 // A store of its own so the toolbar's buttons and Ctrl+Shift+H / Ctrl+Shift+C (which live outside
 // React) open the same panel. One panel at a time. Not saved: closed at start, and closed whenever
 // no book is open; opening another book keeps the panel open (it shows the new book).
 import { createStore, type StoreApi } from 'zustand/vanilla'
 import type { OpenBookStore } from './open-book-store'
 
-export type SidePanel = 'none' | 'highlights' | 'contents'
+export type SidePanel = 'none' | 'highlights' | 'contents' | 'bookmarks' | 'search'
 
 export interface PanelState {
   sidePanel: SidePanel
   /** The same panel again closes it; another one switches; with no book open it does nothing. */
-  toggle(panel: 'highlights' | 'contents'): void
+  toggle(panel: Exclude<SidePanel, 'none'>): void
   /** 'none' always works; opening with no book open does nothing. */
   setSidePanel(panel: SidePanel): void
 }

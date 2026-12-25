@@ -5,6 +5,9 @@ description: Book Reader's visual design system and UI rules. Use when creating,
 
 # Book Reader UI design
 
+> **Working on the Margin look (v0.12, features F-058 to F-068)?** Read `margin.md` next to this file: it
+> replaces the principles, layout and shape rules below for that look.
+
 The look in one sentence: **a cozy, colorful reading nook.** Friendly and playful around the
 pages, calm on the pages themselves. Exact color, type and spacing values are in `tokens.md`
 next to this file; use those tokens, never raw values.
@@ -67,8 +70,9 @@ next to this file; use those tokens, never raw values.
 - Page treatment per theme (decided 2026-11-21, built and tested in F-005; token values in `tokens.md`):
   - Light: pages as they are
   - Sepia: a warm filter on pages (`--page-filter`)
-  - Dark: text pages darkened with `--page-filter`; scanned pages are dimmed, not inverted, with
-    `--page-filter-scanned` (values per theme in `tokens.md`)
+  - Dark: completely black (F-052): text pages (`--page-filter`) and scanned pages
+    (`--page-filter-scanned`) are both inverted; pages and floating things have a 1px `--border` ring
+    in place of a shadow (values per theme in `tokens.md`)
 - Highlight colors are listed in `tokens.md`; how they blend in each theme is decided in F-008.
 
 ## Required states

@@ -69,15 +69,19 @@ One pure function in `src/shared/themes.ts`, used by main and by the page:
   override (memory only) and does not change `settings.theme`. Outside the evening the same control
   sets `settings.theme`, as today. The override is cleared at every boundary (evening starts,
   evening ends), when the three evening settings change, and when the app closes. A boundary is
-  seen as "evening or not" differing between two checks, so a PC asleep from one evening into the
-  next keeps the pick (known gap, backlog; Decisions 7).
+  seen as "evening or not" differing between two checks. A PC asleep from one evening into the
+  next shows "evening" at both checks, so a second test closes that gap (backlog batch-19,
+  2026-12-25; Decisions 7): when the last check was in the evening and the real time since it is
+  at least the time that was left until the evening's end, the pick is cleared too. Two checks
+  inside one evening keep the pick.
 - **Settings → Theme** always shows and sets `settings.theme` (my daytime theme), also during the
   evening; then nothing changes on screen until the evening ends, and the row says why (UI).
 - **When it is checked:** when the app starts, whenever a setting changes, when the window gets
   focus or becomes visible, and at least once a minute. So a boundary is noticed at most 60 s late,
   also after the PC slept or the clock was changed. Each check stores the clock reading in the
-  settings store (`checkClock(minutesOfDay)`); the shown theme, the Settings rows and the toolbar
-  pick all read that one stored time, so they always agree with each other (Decisions 6).
+  settings store (`checkClock(minutesOfDay, at?)`; `at` is the moment of the check in epoch ms,
+  used only for the slept-through end above; without it only the boundary test runs); the shown
+  theme, the Settings rows and the toolbar pick all read that one stored time, so they always agree with each other (Decisions 6).
 - A switch by the clock looks exactly like a manual one: `<html data-theme>` changes, with F-005's
   150 ms fade; the page being read stays where it is.
 
@@ -114,7 +118,8 @@ One pure function in `src/shared/themes.ts`, used by main and by the page:
   holds `theme: "sepia"` (today's behaviour, unchanged).
 - AC-4 (right from the first paint): Given `settings.json` with `theme: "light"`,
   `eveningTheme: "dark"`, 20:00–07:00, then main's `windowBackground(settings, minutesOfDay)`
-  returns Dark's `--bg` of the saved look at 21:00 and Light's at 12:00 (unit test, both looks),
+  returns Dark's `--bg` of the saved look at 21:00 (since F-052, 2026-12-25: `#000000` in both
+  looks; no rule of this feature changed) and Light's at 12:00 (unit test, both looks),
   and `src/main/index.ts` passes the local time when it creates the window. Given an app start in
   the evening (e2e, page clock fixed at 21:00 before the app's first render), then the first
   applied `data-theme` is `dark` (never `light` first).
@@ -171,8 +176,11 @@ One pure function in `src/shared/themes.ts`, used by main and by the page:
 - The app starts in the evening, or stays open over both boundaries: AC-4, AC-2
 - The PC sleeps over a boundary, or the clock or time zone is changed: the next check (focus,
   visible, or the one-minute check) puts it right
+- The PC sleeps from one evening into the next with a toolbar pick: the pick is cleared at the next
+  check and the evening theme returns (batch-19)
 - Daylight-saving change: the rule reads the wall clock, so a skipped or repeated hour only moves
-  the switch by that hour
+  the switch by that hour. Not a rule, a backlog fix (code-review-batch-19.md finding 2): on the
+  night the clocks go back, a pick can be cleared up to an hour early if the PC also slept
 - Evening theme equal to my own theme: nothing changes on screen; allowed
 - Settings open at the boundary: the dialog changes theme with the rest
 - F-041 fullscreen: the same switch; no toast interrupts reading
@@ -217,5 +225,6 @@ Gate 2 (2026-12-20, product-owner agent; the builder's two readings, both kept):
    the up-to-60 s before a check follows the same side of the boundary as the screen does.
 7. The Theme row's line names the theme that is on screen, so it follows a toolbar pick
    (`Sepia is shown until 07:00.`). A line saying "Dark" over a Sepia page would be untrue.
-   The override surviving a sleep of a day or more (code-review-F-043.md finding 3) is not a
-   rule: it is a backlog fix.
+   The override surviving a sleep of a day or more (code-review-F-043.md finding 3) was not a
+   rule but a backlog fix; it is fixed in backlog batch-19 (2026-12-25, see Override above): a
+   pick ends with its evening, also when that end was slept through.

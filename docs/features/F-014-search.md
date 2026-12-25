@@ -25,6 +25,8 @@ In:
 Out (goes to docs/backlog.md):
 - A list of all results with snippets; search across books; regular expressions, whole-word or
   match-case options
+  (changed by F-049, 2026-12-25: the list of all results with snippets is built by F-049; the rest
+  stays out)
 - Search on scanned pages (F-019, F-020 add OCR text) (done by F-020; changed by F-020); joining words hyphenated across lines
 - A match that runs from one page onto the next (each page is searched on its own)
 - Remembering the last query across books or restarts
@@ -38,7 +40,9 @@ Out (goes to docs/backlog.md):
   because reading text on scanned pages is off. Turn it on in Settings.") (changed by F-020); `Enter`, `F3` and the "Next match" button go to the next match in page order and
   wrap from the last to the first, `Shift+Enter`, `Shift+F3` and "Previous match" go back; the
   first match shown is the first one on or after the current page; `Escape` with focus in the box
-  closes it and removes every mark; given `rtl.pdf` and the query "פרק", then each of its 12
+  closes it and removes every mark (changed by F-049, 2026-12-25: closing the box also closes
+  F-049's result list; `Escape` with the focus in that list closes the list and puts the focus
+  back in the search input, and a second `Escape` there closes the box); given `rtl.pdf` and the query "פרק", then each of its 12
   pages has at least one match; in both reading directions.
 - AC-2: Given `highlight-text.pdf` showing [2, 3] and a query matching S1, then the current match's
   marked box is within 2 px of F-008's text-range boxes for S1 on each side, at fit spread and at
@@ -70,6 +74,12 @@ Out (goes to docs/backlog.md):
   cache (`''` → `scanned`), so a page is never extracted twice for both. After extracting, the page
   is released with F-024's `releasePage` unless it is in the render window. A failure rejects and
   isn't cached (F-024's rule)
+  (changed by F-049, 2026-12-25: `getPageText` returns `{ text, display }`: `display` holds the
+  page's own letter case, one entry per character of `text`, from the same one extraction. The
+  search still runs on `text`; `display` is used to cut a match's snippet when the match is found
+  and is not kept. Each match carries a `snippet` (at most 180 characters, memory only). The
+  matches, their order, the 1,000 cap and the skipped and failed counts are unchanged by rule; two
+  rare differences found in review are a backlog fix, 2026-12-25)
 - **Pure functions** (`lib/search-text.ts`, unit-tested):
   - `normalizeText(items: { str, hasEOL }[]) → { text, map }`: items joined in order, a space for
     `hasEOL`; NFKC (so "ﬁ" matches "fi"); soft hyphens (U+00AD) removed; whitespace runs collapsed
@@ -101,7 +111,10 @@ Out (goes to docs/backlog.md):
 - **Tokens** (added to `styles.css` and `tokens.md`): `--search-hit` (fill) Light `#FF7A5933`,
   Sepia `#E8684A33`, Dark `#FF947840`; `--search-hit-current` (fill, with a 2 px `--coral`
   outline) Light `#FF7A5966`, Sepia `#E8684A66`, Dark `#FF947866`. Coral keeps search marks apart
-  from the yellow Sunny highlights
+  from the yellow Sunny highlights. Changed by F-052 (2026-12-25): on Dark's black paper the two
+  fills are stronger, `--search-hit` `#FF947863` and `--search-hit-current` `#FF94786F`, so a
+  match stands at least 2:1 against the paper and its words keep 4.5:1; Light and Sepia are
+  unchanged
 - **Test hooks:** `__bookReaderTest.searchState() → { count, current, running, scannedSkipped,
   failedPages, capped }`, `searchMarkBoxes() → { page, current, x, y, width, height }[]` and
   `pageTextRequests() → number` (calls to `getPageText` so far, for AC-4's cancel check)
@@ -116,7 +129,12 @@ Out (goes to docs/backlog.md):
   "Search in book", `aria-label` "Search in book", `dir="auto"`), the count (`--text-muted`,
   tabular numbers, `aria-live="polite"`), "Previous match" (ChevronUp) and "Next match"
   (ChevronDown) icon buttons with tooltips "Previous match (Shift+F3)" and "Next match (F3)",
-  disabled with no matches, and a close button (X, "Close search"). The note about scanned or
+  disabled with no matches, and a close button (X, "Close search"). (Changed by F-049,
+  2026-12-25: a list button (lucide `List`, `Show results list (12 matches)` / `Hide results
+  list`, `aria-pressed`) sits between the count and "Previous match"; it opens F-049's "Search
+  results" panel in the right-hand dock. With that panel open the box sits left of it. From
+  900 px up, opening Contents, Highlights or Bookmarks closes the list and leaves the box open;
+  below 900 px it closes the box as before.) The note about scanned or
   failed pages sits on a second line in `--text-xs` `--text-muted`
 - It never covers the page arrows; in single-page mode and at 640 × 480 it shrinks to the reading
   area's width minus 16 px

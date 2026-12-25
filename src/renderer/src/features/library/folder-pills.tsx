@@ -22,6 +22,7 @@ export function FolderPills({ folders }: { folders: LibraryFolder[] }): React.JS
       {folders.map((folder) => (
         <li key={folder.path} className="flex max-w-full flex-col gap-1">
           <div
+            data-ui="chip"
             className="flex max-w-full items-center gap-2 rounded-pill bg-surface-raised py-1 pr-1 pl-4 text-sm text-text"
             title={folder.path}
           >

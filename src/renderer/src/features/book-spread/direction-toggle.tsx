@@ -41,8 +41,8 @@ export function DirectionToggle(): React.JSX.Element {
             className="max-[800px]:px-2"
           >
             {/* Below 800 px an arrow replaces the words (F-022: one toolbar row at 640 px). */}
-            <Icon aria-hidden="true" className="hidden size-4 max-[800px]:block" />
-            <span className="max-[800px]:sr-only">{label}</span>
+            <Icon aria-hidden="true" data-toolbar-icon="" className="hidden size-4 max-[800px]:block" />
+            <span data-toolbar-word="" className="max-[800px]:sr-only">{label}</span>
           </Button>
         )
       })}

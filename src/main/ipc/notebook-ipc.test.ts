@@ -65,3 +65,31 @@ describe('notebook:load handler', () => {
     expect(electron.ipcMain.removeHandler).toHaveBeenCalledWith('notebook:load')
   })
 })
+
+describe('notebook:book handler (F-062)', () => {
+  function bookSetup() {
+    const page = { isDestroyed: () => false }
+    const load = vi.fn()
+    const bookNotes = vi.fn(() => Promise.resolve({ status: 'unavailable' }))
+    const first = electron.ipcMain.handle.mock.calls.length
+    const dispose = registerNotebookIpc({ webContents: page } as never, { load, bookNotes } as never)
+    const call = electron.ipcMain.handle.mock.calls.slice(first).find(([channel]) => channel === 'notebook:book')
+    return { page, bookNotes, dispose, handler: call?.[1] as Handler | undefined }
+  }
+
+  // Catches: no fromPage or argument-count check (any frame could read a book's highlights), a
+  // handler never registered, or left registered after the window closed.
+  it('F062_AC5_otherSenderRefused', async () => {
+    const s = bookSetup()
+    expect(s.handler).toBeTypeOf('function')
+    const handler = s.handler as Handler
+    await expect(handler({ sender: { other: true } }, 'D:\\Books\\a.pdf')).rejects.toThrow()
+    await expect(handler({ sender: undefined }, 'D:\\Books\\a.pdf')).rejects.toThrow()
+    await expect(handler({ sender: s.page }, 'D:\\Books\\a.pdf', 'more')).rejects.toThrow()
+    expect(s.bookNotes).not.toHaveBeenCalled()
+    await expect(handler({ sender: s.page }, 'D:\\Books\\a.pdf')).resolves.toEqual({ status: 'unavailable' })
+    expect(s.bookNotes).toHaveBeenCalledWith('D:\\Books\\a.pdf')
+    s.dispose()
+    expect(electron.ipcMain.removeHandler).toHaveBeenCalledWith('notebook:book')
+  })
+})

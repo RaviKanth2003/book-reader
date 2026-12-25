@@ -52,7 +52,7 @@ export interface LinkQuestionDeps {
   createView(events: DialogViewEvents): DialogView
   /** The dialog page's URL as its main frame reports it (file URL, or dev server + '/link-dialog.html'). */
   pageUrl: string
-  /** F-023's theme; read once per question. Throws or invalid → 'light'. */
+  /** The saved theme, for a request without a shown theme; read then. Throws or invalid → 'light'. */
   theme(): Theme
   /** F-033's look; read once per question. Throws or invalid → 'classic'. */
   look(): Look
@@ -69,8 +69,11 @@ export interface LinkQuestionDeps {
 }
 
 export interface LinkQuestion {
-  /** URL rule (checkExternalUrl), one question at a time; 'shown' once the view is created. */
-  ask(input: unknown): OpenExternalResult
+  /**
+   * URL rule (checkExternalUrl), one question at a time; 'shown' once the view is created.
+   * `shownTheme` is the theme the page shows (F-043's evening rule); without it, the saved theme.
+   */
+  ask(input: unknown, shownTheme?: Theme): OpenExternalResult
   /** null unless the event is from the live view's main frame at pageUrl and pending exists. */
   get(event: DialogSenderEvent): LinkQuestionData | null
   /** true only for a valid sender with pending and 'cancel', or 'open' at ≥ OPEN_GUARD_MS after ready. */
@@ -188,7 +191,7 @@ export function createLinkQuestion(deps: LinkQuestionDeps): LinkQuestion {
   }
 
   return {
-    ask(input) {
+    ask(input, shownTheme) {
       const check = checkExternalUrl(input)
       if (!check.ok) {
         deps.log.warn(`[link] refused an external link: ${check.scheme} (${check.reason})`)
@@ -198,7 +201,7 @@ export function createLinkQuestion(deps: LinkQuestionDeps): LinkQuestion {
         deps.log.warn('[link] ignored a link request: a question is already open')
         return 'rejected'
       }
-      pending = { url: check.url, theme: readTheme(), look: readLook() }
+      pending = { url: check.url, theme: shownTheme ?? readTheme(), look: readLook() }
       readyAt = null
       asked = false
       // The events of a view that was removed (or replaced) never touch a newer question.

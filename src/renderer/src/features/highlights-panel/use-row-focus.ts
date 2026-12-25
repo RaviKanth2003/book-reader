@@ -10,11 +10,13 @@ export interface RowFocusOptions {
   /** The mounted range: a change retries a focus that waited for its row to be mounted. */
   rangeStart: number
   rangeEnd: number
+  /** F-048: a row's top in the list, when rows aren't every item (default index * rowHeight). */
+  topOf?: (index: number) => number
 }
 
 export function useRowFocus(
   listRef: React.RefObject<HTMLDivElement | null>,
-  { rowHeight, count, buttonSelector, rangeStart, rangeEnd }: RowFocusOptions
+  { rowHeight, count, buttonSelector, rangeStart, rangeEnd, topOf }: RowFocusOptions
 ): { focusRow(index: number): void; onKeyDown(event: React.KeyboardEvent<HTMLElement>): void } {
   const pending = useRef<number | null>(null)
   const [tick, setTick] = useState(0)
@@ -30,8 +32,8 @@ export function useRowFocus(
       return
     }
     // Not mounted: scroll it into the window; the render after the scroll focuses it.
-    list.scrollTop = Math.max(0, index * rowHeight - list.clientHeight / 2)
-  }, [tick, rangeStart, rangeEnd, count, rowHeight, buttonSelector, listRef])
+    list.scrollTop = Math.max(0, (topOf?.(index) ?? index * rowHeight) - list.clientHeight / 2)
+  }, [tick, rangeStart, rangeEnd, count, rowHeight, topOf, buttonSelector, listRef])
 
   const focusRow = useCallback((index: number): void => {
     pending.current = index

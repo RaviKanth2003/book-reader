@@ -73,7 +73,7 @@ export function ZoomControl(): React.JSX.Element {
         disabled={!canStep('out')}
         onClick={() => zoomStore.getState().zoomStep('out')}
       />
-      <span title={percentTitle} className="w-12 text-center text-sm text-text tabular-nums">
+      <span title={percentTitle} data-numbers="" className="w-12 text-center text-sm text-text tabular-nums">
         {percent === null ? '' : `${percent}%`}
       </span>
       <ZoomButton

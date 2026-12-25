@@ -16,6 +16,11 @@ stability triage 2026-11-27: one of the two parked ideas that protect a reader's
 In:
 - A "Relocate book…" button on a Recent card that shows "Missing" (F-012 AC-3), and nowhere else
   (decision 1)
+  (changed by F-060, 2026-12-25: in the Margin look a missing Recent book is a white spine with a
+  dashed edge and a warning icon, and `Relocate book…` stands under that spine, with the same words
+  and results. It moves into the record with F-062)
+  (changed by F-062, 2026-12-25: done. In Margin a missing book's record shows the `Missing` badge
+  and `Relocate book…` in place of the main button; nothing stands under the spine)
 - Main's file dialog to choose the moved file; the identity check (F-007's `compareIdentity`
   rules without the path) against the old saved data
 - Moving the book's saved data to the new path: `highlights\<key>.json` and `books\<key>.json`

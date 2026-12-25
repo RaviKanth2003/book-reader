@@ -40,8 +40,10 @@ describe('MeaningPopupView (F-036)', () => {
     expect(found).toContain('base&lt;img')
     expect(found.toLowerCase()).not.toMatch(/<img/)
     expect(found.toLowerCase()).not.toMatch(/<[^>]*\sonerror=/)
-    // every `<` in the markup starts a tag the app wrote: none of them is an img, script or svg
-    expect(found.toLowerCase()).not.toMatch(/<(img|script|svg|iframe|style|object)\b/)
+    // every `<` in the markup starts a tag the app wrote: none of them is an img or script, and the only
+    // svgs are the app's two icons (Search, Close)
+    expect(found.toLowerCase()).not.toMatch(/<(img|script|iframe|style|object)\b/)
+    expect(found.match(/<svg\b[^>]*>/g)).toEqual([expect.stringContaining('lucide-search'), expect.stringContaining('lucide-x')])
 
     const none = render({ status: 'none' }, `a${EVIL}`)
     expect(none).toContain('No entry for')

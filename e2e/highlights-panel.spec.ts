@@ -814,9 +814,14 @@ test.describe('highlights panel', () => {
     const firstIds = (await hookRows(window)).slice(0, 4).map((r) => r.id)
     expect((await getHighlightSelection(window)).selectedId).toBeNull()
 
-    // Tab from the close button: row 1's button first, then only row buttons and Trash buttons of
+    // Tab from the close button: the colour buttons (F-048), then row 1's button, then only row buttons and Trash buttons of
     // the first rows, reaching row 2's button.
     await closeButton(window).focus()
+    // F-048: the five colour buttons sit between Close and the list.
+    for (const colour of ['Sunny', 'Mint', 'Sky', 'Pink', 'Lavender']) {
+      await window.keyboard.press('Tab')
+      expect((await focusInfo(window)).label, `the colour button ${colour}`).toBe(`Show only ${colour} highlights`)
+    }
     const visited: Array<{ rowId: string | null; testId: string | null }> = []
     for (let i = 0; i < 6; i++) {
       await window.keyboard.press('Tab')

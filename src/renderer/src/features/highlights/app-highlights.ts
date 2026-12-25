@@ -95,6 +95,19 @@ export const highlightDeleter = createHighlightDeleter({
   books: openBookStore
 })
 
+// F-047: the J/K handler is registered by the highlights panel, which owns the row order and the
+// jump. A registry, because highlights-panel imports this feature.
+let stepHandler: ((dir: 1 | -1) => void) | null = null
+
+export function setHighlightStepHandler(handler: (dir: 1 | -1) => void): void {
+  stepHandler = handler
+}
+
+/** F-047: goes to the next (1) or previous (-1) highlight; does nothing until registered. */
+export function stepHighlight(dir: 1 | -1): void {
+  stepHandler?.(dir)
+}
+
 /**
  * F-008: any page change, and any new book, deselects the highlight and clears a selection (store
  * and page). Returns the unsubscribe; main.tsx starts it once.

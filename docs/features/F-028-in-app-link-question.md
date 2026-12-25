@@ -81,8 +81,13 @@ Out (goes to docs/backlog.md):
   the same app-files path helper as the main window's. The page gets the token CSS by importing
   the same stylesheet as the main app. Its production CSP is the baseline CSP, with no
   `wasm-unsafe-eval` (the page runs no PDF.js)
-- **Theme:** main reads the theme from F-023's settings once, at show time; if that fails it uses
-  Light. The renderer never sends it
+- **Theme (changed by backlog batch-19, 2026-12-25):** the question takes the theme the page
+  shows. The renderer sends the shown theme with the request (both callers: a page link and a
+  Contents entry); main accepts it only when it is a valid theme name (`isTheme`), and otherwise
+  reads the theme from F-023's settings, once, at show time; if that fails it uses Light. Why: in
+  the evening the shown theme can be F-043's evening theme or a toolbar pick, and a pick lives only
+  in the page's memory, so main can't work it out alone. The value only chooses the colours; it is
+  never part of the decision to open
 - **Address text:** the page writes the address with `textContent`, never as HTML
 - **Lifetime:** removing the view also closes its webContents (`webContents.close()`), so a
   question never leaks a process. Unit row: after cancel, the view is removed and closed
@@ -95,10 +100,15 @@ Out (goes to docs/backlog.md):
   window's `focus` and `restore` events. `link-dialog:state` (main → renderer) still sets F-006's
   `modalOpen` as a second layer
 - **IPC (renamed in the plan if needed):**
-  - `link:open-external(url: unknown) → 'shown' | 'rejected'` (main window only): the same URL
-    checks as F-025 (string, at most 2,048 characters, `new URL()`, `http:` or `https:`, no user
-    name or password); on success main stores `pending = { url }`, creates the view, and resolves
-    `'shown'`. The renderer never learns more and never sends an "open" message
+  - `link:open-external(url: unknown, shownTheme: unknown) → 'shown' | 'rejected'` (main window
+    only): the same URL checks as F-025 (string, at most 2,048 characters, `new URL()`, `http:` or
+    `https:`, no user name or password); on success main stores `pending = { url, theme, look }`
+    (changed by F-058, 2026-12-25: `look` may be `'margin'`, checked by the same `isLook`; the
+    question is then drawn in Margin: 440 px, a 1 px ink edge, no shadow, `Cancel` outlined and
+    focused first, one filled ink button. Its behaviour and checks are unchanged)
+    (`theme`: `shownTheme` when it is a valid theme name, else the saved theme; see Theme above),
+    creates the view, and resolves `'shown'`. A missing or invalid `shownTheme` never rejects the
+    request. The renderer never learns more and never sends an "open" message
   - `link-dialog:get() → { url, theme } | null` (dialog view only): main answers from `pending`;
     `null` when `pending` is empty
   - `link-dialog:decide(choice: 'open' | 'cancel') → boolean` (dialog view only; true when the
@@ -156,7 +166,8 @@ F-025's box: this matches F-025; the user still has to click Open.
 ## Edge cases
 - The window is minimised or loses focus while the dialog is open: it stays; main refocuses the
   view on `focus` and `restore`
-- The user changes theme (`Ctrl+,` is blocked by AC-5, so only at start): the theme is read once
+- The user changes theme (`Ctrl+,` is blocked by AC-5, so only at start): the theme is taken once,
+  when the question is asked
 - The dialog view crashes or fails to load: main clears `pending`, removes and closes the view,
   logs one line, nothing opens, and the app shows a toast "Couldn't show the link question. The
   link was not opened."

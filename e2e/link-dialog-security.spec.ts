@@ -92,6 +92,16 @@ test.describe('link question security', () => {
     const lookup = (await window.evaluate(`typeof window.bookReader.lookupMeaning`)) as string
     expect(lookup, 'lookupMeaning is exposed by the preload (and so was in the sweep)').toBe('function')
 
+    // F-039: setBookmarks is in the sweep above (junk arguments); a valid call while the question is
+    // open saves like setBookDirection does and leaves the question and its address as they were.
+    const bookmarks = (await window.evaluate(`(async () => {
+      const api = window.bookReader
+      if (typeof api.setBookmarks !== 'function') return 'missing'
+      const key = globalThis.__bookReaderTest.getHighlights().bookKey
+      try { await api.setBookmarks(key, [1], true); return 'saved' } catch (e) { return 'rejected' }
+    })()`)) as string
+    expect(bookmarks, 'setBookmarks is exposed by the preload (and so was in the sweep)').toBe('saved')
+
     await sleep(500)
     expect(await openedUrls(app)).toEqual([])
     expect(await linkDialogState(app)).toMatchObject({ open: true, url: URL_EXAMPLE })

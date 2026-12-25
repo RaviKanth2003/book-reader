@@ -2,7 +2,17 @@ import { describe, expect, it } from 'vitest'
 import type { Highlight } from '../../../shared/ipc'
 import type { PageGeometry } from '../pdf/types'
 import { groupHighlights } from './highlight-groups'
-import { focusAfterDelete, panelRowOf, rowLabel, sortHighlights } from './highlight-order'
+import {
+  filterRows,
+  focusAfterDelete,
+  groupRows,
+  panelRowOf,
+  rowLabel,
+  sortHighlights,
+  sortRows,
+  stepRow
+} from './highlight-order'
+import type { HighlightColor } from '../../../shared/ipc'
 import { applyPageOffset } from './page-labels'
 
 const uuid = (n: number): string => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`
@@ -185,5 +195,127 @@ describe('focusAfterDelete', () => {
     expect(focusAfterDelete(list, 'c'), 'the last row: the previous one').toBe('b')
     expect(focusAfterDelete(['a'], 'a'), 'the only row: the close button').toBe('close')
     expect(list).toEqual(['a', 'b', 'c'])
+  })
+})
+
+describe('stepRow (F-047)', () => {
+  // Catches: wrap-around at an end; a start rule that reads only the first shown page for K or only
+  // the last for J; a pair walked as two stops or placed by its second page; a selected second part
+  // treated as nothing selected; an unknown id treated as an end; an order of its own instead of the
+  // rows as given.
+  it('F047_AC1_AC4_stepRowTable', () => {
+    const groupId = uuid(900)
+    const a = text(2, 2, [72, 700, 300, 714])
+    const b = text(1, 2, [72, 300, 300, 314])
+    const c = text(3, 5, [72, 500, 300, 514])
+    const p1: Highlight = { ...text(4, 6, [72, 80, 300, 94]), groupId }
+    const p2: Highlight = { ...text(5, 7, [72, 560, 300, 574]), groupId }
+    const d = text(6, 8, [72, 500, 300, 514])
+    const rows = sortRows(groupHighlights([d, p2, b, c, p1, a]), new Map())
+    expect(rows.map((row) => row.id)).toEqual([a.id, b.id, c.id, p1.id, d.id])
+
+    const table: Array<[string, number[], string | null, 1 | -1, string | 'end']> = [
+      ['middle, next', [2, 3], b.id, 1, c.id],
+      ['middle, previous', [2, 3], b.id, -1, a.id],
+      ['the last row, next', [8], d.id, 1, 'end'],
+      ['the first row, previous', [2, 3], a.id, -1, 'end'],
+      ['nothing selected on a spread with highlights, next', [2, 3], null, 1, a.id],
+      ['nothing selected on a spread with highlights, previous', [2, 3], null, -1, b.id],
+      ['a highlight on the second shown page, previous', [4, 5], null, -1, c.id],
+      ['a highlight on the second shown page, next', [4, 5], null, 1, c.id],
+      ['a spread without highlights, next', [3, 4], null, 1, c.id],
+      ['a spread without highlights, previous', [3, 4], null, -1, b.id],
+      ['before every highlight, previous', [1], null, -1, 'end'],
+      ['before every highlight, next', [1], null, 1, a.id],
+      ['after every highlight, next', [9], null, 1, 'end'],
+      ['after every highlight, previous', [9], null, -1, d.id],
+      ["on the pair's second page, next", [7], null, 1, d.id],
+      ["on the pair's second page, previous", [7], null, -1, p1.id],
+      ['into the pair', [4, 5], c.id, 1, p1.id],
+      ['from the pair, next', [6, 7], p1.id, 1, d.id],
+      ["from the pair's second part, next", [6, 7], p2.id, 1, d.id],
+      ["from the pair's second part, previous", [6, 7], p2.id, -1, c.id],
+      ['an id in no row, next', [4, 5], uuid(777), 1, c.id],
+      ['an id in no row, previous', [3, 4], uuid(777), -1, b.id]
+    ]
+    for (const [name, shown, selected, dir, wanted] of table) {
+      expect(stepRow(rows, shown, selected, dir), name).toEqual(wanted === 'end' ? 'end' : { id: wanted })
+    }
+    expect(stepRow([], [1], null, 1)).toBe('end')
+    expect(stepRow([], [1], null, -1)).toBe('end')
+    expect(stepRow([], [1], a.id, 1)).toBe('end')
+
+    // Two highlights on a rotated page: the order given (sortRows) is the order walked.
+    const high = text(1, 3, [300, 700, 400, 710])
+    const low = text(2, 3, [100, 100, 200, 110])
+    const flat = sortRows(groupHighlights([low, high]), new Map())
+    const turned = sortRows(groupHighlights([high, low]), new Map([[3, geometry(90)]]))
+    expect(stepRow(flat, [3], null, 1), 'geometry unknown: the higher rect first').toEqual({ id: high.id })
+    expect(stepRow(flat, [3], high.id, 1)).toEqual({ id: low.id })
+    expect(stepRow(turned, [3], null, 1), 'geometry known: the order as shown').toEqual({ id: low.id })
+    expect(stepRow(turned, [3], low.id, 1)).toEqual({ id: high.id })
+    expect(stepRow(turned, [3], null, -1)).toEqual({ id: high.id })
+  })
+})
+
+describe('groupRows and filterRows (F-048)', () => {
+  const rowsOf = (items: Highlight[]) => sortRows(groupHighlights(items), new Map()).map((row) => panelRowOf(row, null))
+  const header = (title: string, count: number) => ({ kind: 'header' as const, title, count })
+
+  // Catches: a header above the rows before the first chapter; a header for an empty chapter; a pair
+  // grouped by its last page; two chapters with one title merged; a count of highlights, not rows.
+  it('F048_AC1_groupRowsByChapter', () => {
+    const chapters = [
+      { title: 'Intro', page: 2, end: 3 },
+      { title: 'Empty', page: 4, end: 4 },
+      { title: 'Part', page: 5, end: 8 },
+      { title: 'Part', page: 9, end: 12 }
+    ]
+    const groupId = uuid(900)
+    const before = text(1, 1, [72, 500, 300, 514])
+    const first = text(2, 2, [72, 500, 300, 514])
+    const pairStart: Highlight = { ...text(3, 3, [72, 80, 300, 94]), groupId }
+    const pairEnd: Highlight = { ...text(4, 4, [72, 560, 300, 574]), groupId }
+    const inPart = text(5, 5, [72, 500, 300, 514])
+    const inSecondPart = text(6, 10, [72, 500, 300, 514])
+    const rows = rowsOf([inSecondPart, pairEnd, inPart, before, pairStart, first])
+    expect(rows.map((row) => row.id)).toEqual([before.id, first.id, pairStart.id, inPart.id, inSecondPart.id])
+    const row = (i: number) => ({ kind: 'row' as const, row: rows[i]! })
+
+    expect(groupRows(rows, chapters)).toEqual([
+      row(0),
+      header('Intro', 2),
+      row(1),
+      row(2),
+      header('Part', 1),
+      row(3),
+      header('Part', 1),
+      row(4)
+    ])
+    expect(groupRows([], chapters)).toEqual([])
+  })
+
+  // Catches: a placeholder header ("No chapter") in a book without chapters, or a changed order.
+  it('F048_AC2_noChaptersRowsOnly', () => {
+    const rows = rowsOf([text(1, 3, [72, 500, 300, 514]), text(2, 1, [72, 500, 300, 514])])
+    expect(groupRows(rows, [])).toEqual(rows.map((row) => ({ kind: 'row', row })))
+    expect(groupRows([], [])).toEqual([])
+  })
+
+  // Catches: an empty set that hides everything; only the first pressed colour used; a filter on the
+  // stored colour (an unknown one would vanish from Sunny); rows re-ordered by colour.
+  it('F048_AC3_filterRows', () => {
+    const colored = (n: number, color?: string): Highlight =>
+      ({ ...text(n, n, [72, 500, 300, 514]), ...(color === undefined ? {} : { color }) }) as Highlight
+    const rows = rowsOf([colored(1, 'pink'), colored(2, 'mint'), colored(3), colored(4, 'red'), colored(5, 'pink')])
+    const shown = (...colours: HighlightColor[]) => filterRows(rows, new Set(colours)).map((row) => row.id)
+    const all = [1, 2, 3, 4, 5].map(uuid)
+
+    expect(shown()).toEqual(all)
+    expect(shown('pink')).toEqual([uuid(1), uuid(5)])
+    expect(shown('mint', 'pink')).toEqual([uuid(1), uuid(2), uuid(5)])
+    expect(shown('sunny')).toEqual([uuid(3), uuid(4)])
+    expect(shown('lavender')).toEqual([])
+    expect(rows.map((row) => row.id)).toEqual(all)
   })
 })

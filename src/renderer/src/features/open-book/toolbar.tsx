@@ -2,6 +2,7 @@
 // features' controls (F-003's reading direction) sit at the right end.
 import { FolderOpen } from 'lucide-react'
 import { Button } from '../../components/ui/button'
+import { useControls } from '../../stores/fullscreen-store'
 
 export function Toolbar({
   title,
@@ -18,10 +19,17 @@ export function Toolbar({
   back?: React.ReactNode
   children?: React.ReactNode
 }): React.JSX.Element {
+  // F-041: while reading fullscreen, an overlay over the pages.
+  const reading = useControls((state) => state.reading)
+  const shown = useControls((state) => state.shown.toolbar)
   return (
     // F-011 (plan R6): below 800 px the gaps, the side padding and the Open and Library buttons'
     // padding are tighter, so every control still fits one row in a 640 px window.
-    <header className="flex h-toolbar shrink-0 items-center gap-3 border-b border-border bg-surface px-4 max-[800px]:gap-1.5 max-[800px]:px-2">
+    <header
+      data-overlay="toolbar"
+      data-shown={shown}
+      className={`flex h-toolbar shrink-0 items-center gap-3 border-b border-border bg-surface px-4 max-[800px]:gap-1.5 max-[800px]:px-2 ${reading ? 'absolute inset-x-0 top-0 z-30' : ''}`}
+    >
       <Button
         variant="secondary"
         size="sm"

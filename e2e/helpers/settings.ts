@@ -16,6 +16,7 @@ export const settingsDialog = (window: Page): Locator =>
 
 export type RadioGroupName =
   | 'Theme'
+  | 'Evening theme'
   | 'Default zoom'
   | 'Default reading direction'
   | 'Read text on scanned pages'
@@ -32,6 +33,7 @@ export type SettingsRadio =
   | 'Off'
   | 'Classic'
   | 'Japanese'
+  | 'Margin (preview)'
 
 /** One of the three labelled radio groups inside the dialog. */
 export const settingsGroup = (window: Page, name: RadioGroupName): Locator =>

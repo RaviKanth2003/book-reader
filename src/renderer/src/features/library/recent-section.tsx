@@ -19,12 +19,21 @@ export function focusFirstRecentCard(): boolean {
 }
 
 /** The removed button leaves the page: focus goes to the "Recent" heading, or the "Library" one. */
-async function removeAndRefocus(path: string): Promise<void> {
+export async function removeAndRefocus(path: string): Promise<void> {
   await removeFromRecent(path)
   window.setTimeout(() => {
     const target = document.getElementById(RECENT_HEADING_ID) ?? document.getElementById(LIBRARY_HEADING_ID)
     target?.focus()
   }, 0)
+}
+
+/** ADV-12: when Recent appears, its first card gets the focus (unless the reader moved it). */
+export function useFocusFirstRecent(focusOnShow: boolean, present: boolean): void {
+  useEffect(() => {
+    if (!focusOnShow || !present) return
+    const active = document.activeElement
+    if (active === null || active === document.body || active.id === LIBRARY_HEADING_ID) focusFirstRecentCard()
+  }, [focusOnShow, present])
 }
 
 export function RecentSection({
@@ -40,11 +49,7 @@ export function RecentSection({
   focusOnShow?: boolean
 }): React.JSX.Element | null {
   const present = recent.length > 0
-  useEffect(() => {
-    if (!focusOnShow || !present) return
-    const active = document.activeElement
-    if (active === null || active === document.body || active.id === LIBRARY_HEADING_ID) focusFirstRecentCard()
-  }, [focusOnShow, present])
+  useFocusFirstRecent(focusOnShow, present)
   if (!present) return null
   return (
     <section data-recent-books="" aria-labelledby={RECENT_HEADING_ID} className="flex flex-col gap-4">

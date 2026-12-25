@@ -26,6 +26,11 @@ export interface SearchState {
   jumpSeq: number
   /** +1 whenever the box is asked to open: the input takes the focus and selects its text. */
   focusSeq: number
+  /**
+   * F-049: the reader wants the result list (the box's list button or the panel's close button).
+   * Kept when the box closes and when another book opens; false at app start.
+   */
+  listOpen: boolean
 }
 
 export type SearchProgress = RunnerProgress
@@ -44,6 +49,9 @@ export interface SearchActions {
   /** The pass ended; `wrap` first match if none was chosen yet. */
   finish(result: 'done' | 'capped' | 'cancelled' | 'stopped', startPage: number): void
   step(dir: 1 | -1): void
+  setListOpen(open: boolean): void
+  /** F-049: a result row was chosen; an index out of range does nothing. */
+  setCurrent(index: number): void
 }
 
 export type SearchStore = StoreApi<SearchState & SearchActions>
@@ -61,7 +69,8 @@ const INITIAL: SearchState = {
   capped: false,
   stopped: false,
   jumpSeq: 0,
-  focusSeq: 0
+  focusSeq: 0,
+  listOpen: false
 }
 
 const CLEARED = {
@@ -82,7 +91,7 @@ export function createSearchStore(): SearchStore {
     openBox: () => set((s) => ({ open: true, focusSeq: s.focusSeq + 1 })),
     closeBox: () => set({ open: false, query: '', ...CLEARED }),
     setQuery: (query, running) => set({ query, ...CLEARED, running }),
-    reset: () => set({ ...INITIAL, jumpSeq: get().jumpSeq, focusSeq: get().focusSeq }),
+    reset: () => set({ ...INITIAL, jumpSeq: get().jumpSeq, focusSeq: get().focusSeq, listOpen: get().listOpen }),
     applyProgress: (progress, startPage) => {
       const s = get()
       let { current, jumpSeq } = s
@@ -119,6 +128,12 @@ export function createSearchStore(): SearchStore {
       if (s.matches.length === 0) return
       const next = s.current === -1 ? 0 : stepIndex(s.current, s.matches.length, dir)
       set({ current: next, jumpSeq: s.jumpSeq + 1 })
+    },
+    setListOpen: (listOpen) => set({ listOpen }),
+    setCurrent: (index) => {
+      const s = get()
+      if (s.matches[index] === undefined) return
+      set({ current: index, jumpSeq: s.jumpSeq + 1 })
     }
   }))
 }

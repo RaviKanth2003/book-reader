@@ -27,6 +27,9 @@ In:
   the builder and proven by AC-6
 Out (goes to docs/backlog.md):
 - Filtering or grouping the panel by color; showing notes in a tooltip on hover
+  (changed by F-048, 2026-12-25: filtering the panel by colour is built, with this feature's five
+  colours, names and swatch look, and `displayColor` decides a row's colour; grouping by colour
+  stays out, F-048 Decisions 4)
 - Rich text or Markdown in notes; notes without a highlight (bookmarks stay in the backlog)
 - Custom colors or renaming colors
 - Export (F-017)

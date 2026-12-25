@@ -73,7 +73,7 @@ function ContentsRowView({ row, index, count, onJump, onToggle }: RowProps): Rea
         {row.target.kind === 'web' ? (
           <ExternalLink data-testid="contents-row-external" aria-hidden="true" className="size-4 shrink-0 text-muted" />
         ) : row.label !== '' ? (
-          <span data-testid="contents-row-label" className="shrink-0 text-xs text-muted tabular-nums">
+          <span data-testid="contents-row-label" data-numbers="" className="shrink-0 text-xs text-muted tabular-nums">
             {row.label}
           </span>
         ) : null}

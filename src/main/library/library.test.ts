@@ -44,6 +44,10 @@ function setup(
     titles?: Record<string, { stamp: string; title: string | null }>
     /** F-027: titles.patch rejects with an error of this name. */
     titlesPatchFails?: string
+    /** F-062: the key without realpath, for a network path. */
+    networkKey?: (path: string) => string
+    scanKeyOf?: (path: string) => string
+    bookKey?: (path: string) => string
   } = {}
 ) {
   const tree: Record<string, FakeKind> = options.tree ?? { [A]: 'file', [B]: 'file', [C]: 'file' }
@@ -117,7 +121,9 @@ function setup(
     scanFs: scan.fs as ScanFs,
     bookFs: bookFs as unknown as BookFs,
     access,
-    bookKey: keyOf,
+    bookKey: options.bookKey ?? keyOf,
+    ...(options.networkKey === undefined ? {} : { networkKey: options.networkKey }),
+    ...(options.scanKeyOf === undefined ? {} : { scanKeyOf: options.scanKeyOf }),
     extraPaths: options.extra ?? (() => []),
     recent: () => Promise.resolve(options.recent ?? []),
     chooseFolder,
@@ -783,5 +789,33 @@ describe('library:save-title and the titles in a scan (F-027)', () => {
     })
     const result = await w.library.scan()
     expect(result.books.map((b) => b.title)).toEqual([{ state: 'unread' }, { state: 'unread' }])
+  })
+})
+
+describe('the key of a known book (F-062)', () => {
+  // Catches: a network book's key taken through `bookKey`'s realpath (the share is contacted by
+  // only looking at its record), or a scanned book keyed differently from its scan.
+  it('F062_AC5_networkBookNeverTouched', async () => {
+    const shares = ['\\\\nas\\books\\far.pdf', '//nas/books/other.pdf']
+    const bookKey = vi.fn(keyOf)
+    const networkKey = vi.fn((path: string) => `net_${path}`)
+    const scanKeyOf = vi.fn((path: string) => `scan_${keyOf(path)}`)
+    const s = setup({ extra: () => shares, bookKey, networkKey, scanKeyOf })
+    await s.library.scan()
+    bookKey.mockClear()
+    s.bookFs.stat.mockClear()
+    s.bookFs.readFile.mockClear()
+    const realpath = vi.spyOn(s.scan.fs, 'realpath')
+    const library = s.library as unknown as { bookKeyOfKnown(path: string): string }
+
+    for (const share of shares) expect(library.bookKeyOfKnown(share)).toBe(`net_${share}`)
+    expect(library.bookKeyOfKnown(A)).toBe(`scan_${keyOf(A)}`)
+    expect(bookKey).not.toHaveBeenCalled()
+    expect(realpath).not.toHaveBeenCalled()
+    expect(s.bookFs.stat).not.toHaveBeenCalled()
+    expect(s.bookFs.readFile).not.toHaveBeenCalled()
+
+    // a local book outside the folders keeps its usual key
+    expect(library.bookKeyOfKnown('E:\\Other\\x.pdf')).toBe(keyOf('E:\\Other\\x.pdf'))
   })
 })

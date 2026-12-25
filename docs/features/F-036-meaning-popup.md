@@ -196,7 +196,8 @@ Out (the backlog lines are in `docs/backlog.md`, 2026-12-07):
   "Highlight" and "Search"; title `Meaning (D)`, or `Select up to 4 words` when disabled; keeps
   the selection when pressed. The pill room constants grow by its width
 - **Popup:** a small card (at most 360 px wide and 320 px high, `--surface`, border, soft shadow,
-  8 px radius; existing tokens only), `role="region"`, `aria-label` `Meaning of "<text>"`,
+  8 px radius; existing tokens only), `role="region"`, `aria-label` `Meaning of "<text>"`
+  (only the text's letters, numbers, spaces, apostrophes and hyphens: other characters are dropped),
   `aria-live="polite"`, placed in the DOM right after the pill so `Tab` reaches it next. Anchored
   to the selection's last line, below it; above the first line only when there is no room below;
   never over the selected text. Contents: headword (bold); the line `Form of "<base>"` when there
@@ -204,12 +205,22 @@ Out (the backlog lines are in `docs/backlog.md`, 2026-12-07):
   example in italics when the data has one; "Show more" after the 4th sense; a "Search the web"
   text link with the `Search` icon; the credit `WordNet` in `--text-muted` at `--text-xs`; a close
   button (`X`, `aria-label` `Close`)
-- **States:** found, no entry, error (`The dictionary couldn't be read.` with the search link).
+- **States:** found, no entry, error (`The dictionary couldn't be read.`, with a `--danger` icon and the search link).
   No loading state: nothing is shown until the answer arrives, within the AC-5 budget
 - **Not annoying:** opens only on button or key; never takes focus by itself; one popup at a
   time; no animation under reduced motion
 - Follows the `ui-design` skill (three themes, keyboard, reduced motion) and F-033's look through
   the shared tokens; no style of its own for the Japanese look
+
+## As built (recorded after the F-036 review)
+- **No `meaning-words.pdf` under `test-fixtures/`:** `npm run fixtures` makes none; the e2e writes
+  its own book of that name through `e2e/helpers/meaning.ts`. This replaces the "new generated
+  fixture page" under "Test words".
+- **Lookup rule, step (3):** after the ending rules, a base ending in a doubled consonant is also
+  tried with one letter less (`stopped` → `stop`, `quizzes` → `quiz`).
+- **Pill room:** `HIGHLIGHT_PILL_ROOM_PX` grew from 400 to 520 for the "Meaning" button.
+- **Preload:** `lookupMeaning(...args)` passes every argument on, so that main can refuse an extra
+  one (AC-6).
 
 ## Edge cases
 - A selection split across lines or pages (F-029): joined with single spaces (F-035's text rule);

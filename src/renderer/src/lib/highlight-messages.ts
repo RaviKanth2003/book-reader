@@ -21,3 +21,8 @@ export function panelChangedMessage(hiddenCount: number): string {
   const hidden = hiddenCount === 1 ? 'its 1 old highlight is hidden' : `its ${hiddenCount} old highlights are hidden`
   return `This file has changed since you highlighted it, so ${hidden}.`
 }
+
+/** F-047: the toasts of J and K. */
+export const LAST_HIGHLIGHT_MESSAGE = 'This is the last highlight.'
+export const FIRST_HIGHLIGHT_MESSAGE = 'This is the first highlight.'
+export const NO_HIGHLIGHTS_MESSAGE = 'This book has no highlights yet.'

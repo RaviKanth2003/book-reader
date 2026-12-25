@@ -20,13 +20,13 @@ The learner writes the specs and the agent system; the agents write the app code
 | D11 | Books open | One book at a time; a single app instance (a second launch hands its file to the open window) | No tabs or side-by-side books |
 | D12 | Reading direction | Left-to-right and right-to-left books; the spread and navigation logic takes a direction from the start | Every spread and navigation test runs in both directions |
 | D13 | Settings | A settings screen | One more screen to design and test |
-| D14 | Look | Friendly and colorful; UI font Nunito (variable, OFL-1.1, bundled via @fontsource-variable/nunito 5.3.0, works offline) | Bolder look; less "serious tool" feel |
+| D14 | Look | **Changed 2026-12-25 (learner 2026-12-25: "Yes I'm good with the UI design", "one look is fine for me"):** Margin, a book on a desk: ink on paper, square 4 px corners, hairlines, no shadows; colour only on the book spines and the highlights. One look in three themes (Light, Sepia, Dark). UI font Atkinson Hyperlegible Next, numbers in Atkinson Hyperlegible Mono (both OFL-1.1, bundled via @fontsource-variable 5.3.1, work offline). Applies in steps: from F-058 Margin is a preview beside Classic and Japanese and the new fonts ship beside Nunito; from F-067 Margin is the only look; F-068 removes the old looks and Nunito. Was: friendly and colorful, UI font Nunito (@fontsource-variable/nunito 5.3.0), looks Classic and Japanese (F-033) | Calmer and more of a "serious tool" than before; the Library shows spines, a cover only in the book record |
 | D15 | External links in PDFs | Ask "Open this link in your browser?" in a dialog shown by the main process in a separate locked-down view the page can't reach; on "Open" the link opens in the system's default browser, from main only. The app never loads it itself (F-028, learner 2026-11-26). In addition, a **user-started web search** (F-035) opens the system's default browser **without** a question: the reader pressed the Search button or key on text they selected. Main builds the URL from its fixed list of https search templates; the app never loads it itself and makes no network call (learner 2026-12-07) | Trust rests on main holding the address, only the dialog view being able to answer, and tests proving it. For a web search: the page sends text and a site id, never a URL; main builds the URL from fixed templates, so the text is only a query value |
 | D16 | Reading position | Always stored as a PDF page index, never a spread index; page labels (e.g. "xii") are only for display and input | Converting between labels and indexes |
 | D17 | Spread rules | Cover alone; wide pages (width > height) always alone; pairing restarts after a page shown alone. A book with "Shift pages by one" on (F-042) pairs from page 1: its first page is not shown alone as a cover (learner 2026-12-20) | Some spreads show one page. A shifted book has no cover page on its own; after a wide page the pairing restarts the same way with the switch on or off |
-| D18 | Commands | A toolbar (Open, reading direction, later settings); no native Windows menu bar, so Electron's default Reload and DevTools menu entries never ship | Shortcuts are handled by the app itself, not by menu accelerators |
+| D18 | Commands | **Changed 2026-12-25 (learner 2026-12-25: "Yes I'm good with the UI design", "one look is fine for me"):** a rail on the left (Library, Notebook; with a book open Search, Contents, Highlights, Bookmarks, Margin notes, View; Settings at the foot) and a bar under the pages (page arrows, Back, chapter, page numbers). A file is opened from the Library header, with `Ctrl+O` or by dropping it. No native Windows menu bar, so Electron's default Reload and DevTools menu entries never ship. Applies in the Margin look from F-061 (the bar from F-059), for everyone from F-067; until then Classic and Japanese keep the toolbar. Was: a toolbar (Open, reading direction, settings) | Shortcuts are handled by the app itself, not by menu accelerators. Rail buttons are icons; their names show on hover and focus |
 | D19 | Go to page | A typed value matches a printed page label first (ignoring case), then a page number | In books with labels, typing "1" goes to the page printed "1", not PDF page 1 |
-| D20 | Start screen | **Changed 2026-11-22 (learner; built in batch-5):** a normal start opens the Library instead of reopening the last book; the last book stays first in Recent and opens at its saved page. A PDF passed on the command line (Open with, double-click) still opens that book; a second launch with a PDF is unchanged. `session.json` `lastBook` is still saved, for Recent order and the v0.2 upgrade (at start main copies a v0.2 `lastBook` page into the book's own books file and lists the book first in Recent). While the Library covers the reading area the toolbar hides Search, Contents, Highlights, zoom, reading direction and the book title (F-011 AC-3). Was: reopen the last book at the last page (F-026, v0.1b) | F-012 keeps recent books and per-book positions |
+| D20 | Start screen | **Changed 2026-11-22 (learner; built in batch-5):** a normal start opens the Library instead of reopening the last book; the last book stays first in Recent and opens at its saved page. A PDF passed on the command line (Open with, double-click) still opens that book; a second launch with a PDF is unchanged. `session.json` `lastBook` is still saved, for Recent order and the v0.2 upgrade (at start main copies a v0.2 `lastBook` page into the book's own books file and lists the book first in Recent). While the Library covers the reading area the toolbar hides Search, Contents, Highlights, zoom, reading direction and the book title (F-011 AC-3). **In Margin (learner 2026-12-25, "one look is fine for me"; from F-061, for everyone from F-067):** while the Library covers the reading area the rail hides its reader buttons (Search, Contents, Highlights, Bookmarks, Margin notes, View) and the bar is hidden with the reading view; `Back to <title>` is first in the Library header (F-011 AC-3, F-061). Was: reopen the last book at the last page (F-026, v0.1b) | F-012 keeps recent books and per-book positions |
 
 ## Agent team
 
@@ -44,6 +44,7 @@ The learner writes the specs and the agent system; the agents write the app code
 | `advisor` | 2026-11-26 (on demand, Fable) | Only the running app (quiet Playwright walkthroughs with its kit `.advisor/kit/`); no code; the feature list, backlog, click-throughs and earlier advice to avoid duplicates | `docs/reviews/advice-*.md`, screenshots in `.advisor/shots/` |
 | `git-keeper` | 2026-11-27 (on demand, Opus, medium effort) | Team branches, worktrees, `docs/backlog.md` conflicts | Merges into `main`, worktrees, WIP commits |
 | `product-owner` | 2026-12-20 (Fable; learner approved) | Learner requests, product spec, ROADMAP, specs, spec and code reviews, backlog | Specs, `docs/reviews/po-decisions-*.md`, ROADMAP release lines, backlog lines; Gate 1 and Gate 2 product acceptance in the learner's place |
+| `ui-designer` | 2026-12-25 (on demand, Opus; learner asked for it) | The learner's request, the running app (`scripts/design-shots.mjs`, quiet), `docs/design/`, the `ui-design` skill | Drawings and pictures in `docs/design/pitches/`, build notes in `docs/design/` |
 
 ## Phase A: Foundation (learner writes)
 
@@ -132,13 +133,48 @@ Retires the memory known limits of v0.2-v0.4 (`docs/releases/v0.4.md` "Known lim
 ### v0.7 Looks
 The Japanese look: F-033 first (themes and tokens, look switch), then F-034 (reading band, fonts, empty-state art). Draft; spec review and Fable decisions applied (ceb5bd8). Learner placed both here 2026-11-29; F-033 merged 2026-12-08 (3ef47e7).
 - [x] F-033 Japanese look: a second look (Japanese) beside Classic, switchable in Settings (done (review), merged 2026-12-08, 3ef47e7)
-- [ ] F-034 Japanese look, step 2: reading band, display font, empty-state art and toolbar seal; the app icon stays as today (draft)
+- F-034 (step 2, draft) was never built: not built: it falls away with the Japanese look at F-067 and F-068 (learner 2026-12-25: "one look is fine for me"); the file is kept until then.
 
 ### v0.8 Look up
 Look up what you read: F-035 first (Search the web from a selection or highlight; D15 amended 2026-12-07), then F-036 (offline meaning popup, WordNet after spike S1). Spec review and Fable decisions applied (a045b13). Learner placed both here 2026-12-07. Build order: after F-033 merges (shared files).
 
 - [x] F-035 Search the web: Search button and `S` key open the default browser on the selected text or highlight (done (review), merged 2026-12-10)
 - [x] F-036 Meaning popup: "Meaning" button and `D` key show an offline WordNet meaning popup for a selection of up to 4 words (done (review), merged 2026-12-11)
+
+### Build schedule (learner, 2026-12-25)
+**The learner closed the feature scope on 2026-12-25:** "after this version. I'm good with the
+features. Put the remaining in the Additional and make it another version. after the current version
+we'll be working migrating the UI. so prepare the migration features. Yes I'm good with the UI design."
+So there are three versions ahead (`docs/reviews/po-decisions-margin.md`):
+
+| Version | What | Features |
+|---|---|---|
+| Current (v0.9 to v0.11 as built) | Closes with three features; then no new feature starts | F-041, F-048, F-049 |
+| v0.12 Margin | The app moves to the approved Margin design (`docs/design/margin/`) | F-058 to F-070 and F-057, plan in `docs/design/margin/plan.md` |
+| v0.13 Additional | Every planned feature not started, built directly in Margin | F-051, F-042, F-055, F-056, F-044, F-046 (F-057 moved to v0.12 on 2026-12-25); parked: F-053, F-054, F-015 (F-034 falls away) |
+
+Features that share no app code run in pairs (`docs/reviews/process-review-2026-12-25.md`, R1). If a
+plan shows a shared app file, that pair runs one after the other. This table replaces the "Build
+order" parts of the release sections below.
+
+| Step | Team A or C | Team B |
+|---|---|---|
+| 1 (done 2026-12-25) | F-039, then F-052; both merged | F-047, merged |
+| 2 (F-041 merged 2026-12-25) | F-041 | F-048, merged 2026-12-25 |
+| 3 (F-049 accepted 2026-12-25; merge when its app specs and the regression suite pass) | backlog batch | F-049 (after F-048) |
+| | **The current version closes here.** Full e2e: approved by the learner on 2026-12-25 ("after 49 you can do the e2e"); the main session runs it right after F-049's merge, alone. Then F-058 starts. Release gate when the learner says | |
+| 4 (F-058 merged 2026-12-25) | F-058 Margin look (preview), alone | |
+| 5 | F-059 Bottom bar (merged 2026-12-25) | F-060 Shelf rows of spines (merged 2026-12-25) |
+| 6 | F-061 Rail and View menu (`ready`; next in Team B, beside F-062) | F-062 Book record (merged 2026-12-25) |
+| 6b | | F-069 Library in piles (`ready`; next in Team C) |
+| 6c | | F-070 The open book shows its pages (`ready`; right after F-069, same team). F-069 is now "Library in piles" (learner 2026-12-25: "piles looks awesome"; `docs/design/margin/library-piles.md`) |
+| 6d | | F-057 Shelves of my own, with dragging (`ready`, revised for Piles; after F-070, same team; needs F-061 merged) |
+| 7 | F-063 Panels on the left, one Search panel | F-064 Notebook and Settings as screens |
+| 8 | F-065 Margin notes, alone | |
+| 9 | F-066 Write in the margin, alone | |
+| 10 | F-067 Margin for everyone, alone; full e2e and release gate when the learner says | |
+| 11 | F-068 Old looks removed, alone | |
+| | **v0.12 closes here.** v0.13 Additional follows, in the order of its section | |
 
 ### v0.9 Find my way
 Where am I in the book, and how do I get back? Learner picked and ordered 2026-12-20 from the feature
@@ -155,7 +191,7 @@ second team.
 - [x] F-040 Page number offset: "this page is printed 196" for books without page labels; go-to, indicator and export follow it (done (review), merged 2026-12-20; Gate 2 product acceptance: Accept, product-owner 2026-12-20)
 - [x] F-037 Back after a jump: one jump history for links, Contents, search, go-to and highlights-panel rows; "Back to page xii", `Alt+Left` (done (review), merged 2026-12-21 as e177042; Gate 2 product acceptance: Accept, product-owner 2026-12-21; full e2e at the end of the merge wave, on F-050)
 - [x] F-038 Page scrubber: a bar along the bottom with chapter and highlight marks, plus chapter progress ("Chapter 4 · 9 pages left") in the indicator (done (review), merged 2026-12-25 as `8f8ca0d`; Gate 2 product acceptance: Accept, product-owner 2026-12-25; full e2e of the merge wave run on this code)
-- [ ] F-039 Bookmarks: mark pages without highlighting, list and jump to them; marks on the scrubber (ready; build 4th)
+- [x] F-039 Bookmarks: mark pages without highlighting, list and jump to them; marks on the scrubber (done (review), merged 2026-12-25 as `3e90db1`; Gate 2 product acceptance: Accept, product-owner 2026-12-25; full e2e: waits for the learner's next full run, learner rule 2026-12-25)
 
 ### v0.10 Reading comfort
 Reading for hours without the app in the way. Learner placed and ordered the five on 2026-12-20
@@ -176,12 +212,13 @@ Build order:
 - **F-044 and F-046 are last and alone:** F-044 starts when F-042 and F-045 are merged (it changes
   how every page is drawn).
 
-- [ ] F-041 Fullscreen reading: `F11` and a toolbar button; in fullscreen the toolbar, indicator row and arrows step back and return at the screen edges (ready; Team A 1st)
-- [ ] F-042 Facing-pages shift: a per-book switch that pairs pages 1-2, 3-4 instead of cover alone; D17 has the line since 2026-12-20 (ready; Team A 2nd)
+Scope closed by the learner on 2026-12-25: F-041 is the last one built here. **F-042, F-044 and F-046
+moved to v0.13 Additional** (specs kept, still `ready`); the build order above no longer applies to them.
+
+- [x] F-041 Fullscreen reading: `F11` and a toolbar button; in fullscreen the toolbar, indicator row and arrows step back and return at the screen edges (done (review), built by Team B; code review approved in round 2; Gate 2 product acceptance: Accept, product-owner 2026-12-25; merged 2026-12-25 as `8fff883`; app specs 122/122, regression 79/79; full e2e: waits for the learner's next full run; the real Windows fullscreen is one line in `docs/click-through.md`)
 - [x] F-043 Evening theme by the clock: Sepia or Dark between two times of this PC's clock; a manual pick wins until the evening ends (done (review), merged 2026-12-20; Gate 2 product acceptance: Accept, product-owner 2026-12-20)
 - [x] F-045 Link peek: rest on a link inside the book, or `Alt` + click, for a small preview of the target page; a click still jumps (done (review), merged 2026-12-23 as `6ec7f56`; Gate 2 product acceptance: Accept, product-owner 2026-12-23; the merge wave's full e2e ran with F-038 on 2026-12-25 and no failure names the peek)
-- [ ] F-044 Turn a page, step 1: the app can hold and draw a quarter turn for one page, saved per book; highlights, links, search marks and OCR words follow it; no button yet (ready; Team A 3rd, alone, after F-042 and F-045)
-- [ ] F-046 Turn a page, step 2: the `Turn page` button on each page, and a turned scanned page is read again by OCR, and every OCR result records its turn (ready; last, alone)
+- [x] F-052 Dark theme goes completely black: black paper, surroundings, toolbar and panels in both looks; scanned pages inverted too (learner 2026-12-25; done (review), built by Team C, merged 2026-12-25 as `b61f55a`; Gate 2 product acceptance: Accept, product-owner 2026-12-25; full e2e: waits for the learner's next full run)
 
 ### v0.11 Study
 Going back over what I marked. Learner placed and ordered the four on 2026-12-20 ("yes draft v0.11
@@ -200,24 +237,91 @@ Build order:
   `src/shared/ipc.ts` and the preload and its own function to `lib/panel-window.ts`). Then
   **F-051**, when F-050 and all of v0.9 and F-041 are in `main` (it needs F-037's jump, and
   `lib/input-map.ts` is also changed by F-037, F-038 and F-041).
-- **Team A, after v0.9 and its v0.10 features merge, one after the other: F-047 → F-048 → F-049.**
+- **Team B (schedule table above, learner 2026-12-25), one after the other: F-047 → F-048 → F-049.**
   F-047 and F-048 share `lib/highlight-order.ts` and `features/highlights-panel/`; F-048 and F-049
   share `lib/panel-window.ts` (each adds its own function; `visibleRange` stays) and F-049 adds
   `'search'` to `stores/panel-store.ts` after F-039's `'bookmarks'`.
-- Team A's three and Team B's two can run side by side: the only file both touch is
+- These three and the Notebook's two share one app file: the only file both touch is
   `lib/panel-window.ts`, a new function each.
 
-- [ ] F-047 Next and previous highlight keys: `J` / `K` walk the highlights in page order and select each one; a step to another spread is a jump with Back (ready; Team A 1st)
-- [ ] F-048 Highlights panel by chapter and colour: chapter headers from F-038's chapter rule, five colour buttons that filter the list (ready; Team A 2nd)
-- [ ] F-049 Search result list with snippets: every match as a row in the right-hand dock, with its page and the words around it; a click jumps (ready; Team A 3rd)
-- [x] F-050 Notebook, step 1: a `Books | Notebook` switch on the Library; every book's highlights and notes read read-only and listed by book, Missing books included, network paths never touched (done (review), merged 2026-12-21 as 2bf39ac; Gate 2 product acceptance: Accept, product-owner 2026-12-21; full e2e skipped by the learner, it and AC-7's `@slow` `notebook-many.spec.ts` run on `main` next session)
-- [ ] F-051 Notebook, step 2: a filter box over text, notes and titles; a row opens its book at that highlight, with Back to the page I was reading (ready; Team B, after F-050, v0.9 and F-041)
+Scope closed by the learner on 2026-12-25: F-048 and F-049 are the last two built here. **F-051 moved to
+v0.13 Additional** (spec kept, still `ready`).
 
-Planned next (learner 2026-12-20, no specs yet): **v0.12 Beyond the app**: OCR in more languages,
-export an annotated copy of the PDF, shelves and reading status, printing.
+- [x] F-047 Next and previous highlight keys: `J` / `K` walk the highlights in page order and select each one; a step to another spread is a jump with Back (done (review), built by Team B, merged 2026-12-25 as `9a9b8bf`; Gate 2 product acceptance: Accept, product-owner 2026-12-25; full e2e: waits for the learner's next full run)
+- [x] F-048 Highlights panel by chapter and colour: chapter headers from F-038's chapter rule, five colour buttons that filter the list (done (review), built in the Team C worktree, merged 2026-12-25 as `052bead`; Gate 2 product acceptance: Accept, product-owner 2026-12-25; full e2e: waits for the learner's next full run)
+- [x] F-049 Search result list with snippets: every match as a row in the right-hand dock, with its page and the words around it; a click jumps (done (review), built in the Team C worktree; code review approved in round 1; Gate 2 product acceptance: Accept, product-owner 2026-12-25; merged 2026-12-25 as `feaa0e7`; app specs 86/86, regression 82/82; full e2e: approved by the learner for right after this merge)
+- [x] F-050 Notebook, step 1: a `Books | Notebook` switch on the Library; every book's highlights and notes read read-only and listed by book, Missing books included, network paths never touched (done (review), merged 2026-12-21 as 2bf39ac; Gate 2 product acceptance: Accept, product-owner 2026-12-21; full e2e skipped by the learner, it and AC-7's `@slow` `notebook-many.spec.ts` run on `main` next session)
+
+### v0.12 Margin: the new UI
+The whole app moves to the Margin design: a left rail and a bottom bar instead of the toolbar, the
+Library as shelf rows of book spines with a book record, notes in the margin beside their lines.
+Approved by the learner on 2026-12-25 ("Yes I'm good with the UI design"), which covers the team's
+recommended answers in `docs/design/margin/screens.md` section 9 and texture A (cloth spines).
+
+- **The plan:** `docs/design/margin/plan.md` (each feature's scope, files, size, needs, changed
+  specs, pairs). Decisions: `docs/reviews/po-decisions-margin.md`.
+- **Safe at every step:** Settings > Look gets a third choice, `Margin (preview)`. Classic stays the
+  default, and every screen stays usable in all three looks, until F-067 switches everyone over.
+- **No feature work beside it.** The features that were planned to come first (F-042, F-044, F-046,
+  F-051, F-055, F-056, F-057) come after, in v0.13, and are built directly in Margin. The migration
+  therefore has no shift item in the View menu, no status tabs, no shelf rows and no turned pages.
+- **Tests, by the lighter rule (`docs/accepted-gaps.md`):** the Classic tests stay as they are until
+  F-067; each feature adds one Margin spec file and its regression case; no full e2e before F-067.
+- **Expected: 11 pipeline runs in 8 steps** (10 if F-068 fits into F-067; 12 if F-061 must be
+  split). Riskiest: F-065.
+- Specs: F-058, F-059 and F-060 are `ready` (Gate 1 by the product owner, 2026-12-25, after one spec
+  review round); the others are outlines in the plan and are written when the first three show how
+  the preview behaves.
+- **The learner accepted all five questions on 2026-12-25** ("one look is fine for me"): Classic and
+  Japanese are removed at F-067 and F-068; D14, D18 and D20 and product spec principle 5 describe
+  Margin (each line says from which feature it applies).
+- No build starts before F-041 and F-049 have merged.
+
+- [x] F-058 Margin look (preview): a third look in Settings: ink on paper, the new font, square corners, the new buttons, on today's layout (done (review), built by Team B; code review approved in round 1; Gate 2 product acceptance: Accept, product-owner 2026-12-25; merged 2026-12-25 as `5eefe47`; specs 45/45, regression 85/85; no full e2e during the migration)
+- [x] F-059 Bottom bar: page arrows, Back, chapter, coloured marks and page numbers on one bar that is always there; the pages get the arrows' space (done (review), built by Team B; code review approved in round 1; Gate 2 product acceptance: Accept, product-owner 2026-12-25; merged 2026-12-25 as `0e00328`; specs 96/96, regression 91/91; no full e2e during the migration)
+- [x] F-060 Shelf rows of spines: the Library as rows of cloth spines, Recent and one row a folder; width and band show how far I am (done (review), built by Team C at `110d502`, merged 2026-12-25 as `3ec3d4e`; code review approved in round 1; Gate 2 product acceptance: Accept, product-owner 2026-12-25; no full e2e during the migration)
+- [ ] F-061 Rail and View menu: the toolbar goes; a left rail holds every tool, one View menu holds zoom, fit, theme, direction and fullscreen (ready, Gate 1 by the product owner 2026-12-25 after a last check against `main` with F-059 merged; starts now, beside F-062)
+- [ ] F-069 Library in piles: books lie flat in piles on shelf boards that flow along the row; the book being read lies open on top with `Continue reading`; `Recent` and one shelf a folder; one Tab stop a shelf with arrow keys (ready, rewritten for the Piles look by the product owner 2026-12-25; learner: "piles looks awesome"; `docs/design/margin/library-piles.md`; Team C right after F-062; no main change)
+- [ ] F-070 The open book shows its pages: the two pages I stopped at and the chapter on the open book in the Library; the scan carries the book's direction (ready, 2026-12-25; split from F-069; Team C right after it)
+- [ ] F-057 Shelves of my own: make, name, rename and delete shelves (up to 30); drag a book onto a shelf or tick it in the book's record; a book on several; a folder's shelf keeps the books not sorted yet; carried by backup, restore and relocate (ready, revised for Margin by the product owner 2026-12-25; learner the same day: "yes add my own shelves with dragging to this version"; Team C right after F-069; the spec lists what is checked again before the build)
+- [x] F-062 Book record: one click on a spine shows its cover, page, last highlights, Continue, Relocate (done (review), built by Team C; code review approved in round 1; Gate 2 product acceptance: Accept, product-owner 2026-12-25; merged 2026-12-25 as `94fce0a`; specs 98/98, regression 94/94; no full e2e during the migration)
+- [ ] F-063 Panels on the left, one Search panel: Contents, Highlights, Bookmarks beside the rail; search field and results in one panel (outline)
+- [ ] F-064 Notebook and Settings as screens (outline)
+- [ ] F-065 Margin notes: highlights and notes as slips beside their lines (outline; starts with a trial on a crowded spread)
+- [ ] F-066 Write in the margin: the slip becomes the note editor (outline)
+- [ ] F-067 Margin for everyone: Margin is the only look; the Look choice goes; the test suite moves (outline)
+- [ ] F-068 Old looks removed: Classic and Japanese code, art and font leave the app; nothing visible changes (outline)
+
+### v0.13 Additional
+Every planned feature that had not started when the learner closed the scope (2026-12-25: "Put the
+remaining in the Additional and make it another version"). Nothing was deleted: the specs are kept.
+All seven `ready` specs describe today's layout; **each gets a Margin revision and a new Gate 1 before
+its build** (what changes is listed per spec in `docs/design/margin/plan.md`, "After the migration").
+Earlier decisions stand (`docs/reviews/po-decisions-v0.10.md`, `-v0.11.md`, `-v0.12.md`).
+
+Order, short:
+- **F-051** first: it needs only the Notebook screen (F-064). Can run beside F-042 or F-055.
+- **F-042**: its switch becomes the item `Shift pages by one` in the View menu.
+- **F-055 → F-056**, one after the other (F-057 moved to v0.12 on 2026-12-25; F-056 fits itself to its shelves). F-055 starts with its measuring spike and uses
+  F-061's menu. F-056 comes after F-051, F-042 and F-055 (it shares `book-state.ts` and the Library):
+  status tabs, the Finished spine, the record's status button, the title search.
+- **F-044, then F-046**, last and each alone (F-044 changes how every page is drawn; margin slips
+  must follow a turned page).
+
+- [ ] F-051 Notebook, step 2: a filter box over text, notes and titles; a row opens its book at that highlight, with Back to the page I was reading (ready; Margin revision needed)
+- [ ] F-042 Facing-pages shift: a per-book switch that pairs pages 1-2, 3-4 instead of cover alone; D17 has the line since 2026-12-20 (ready; Margin revision needed)
+- [ ] F-055 Export an annotated copy of the PDF: "PDF copy with highlights" in the panel's Export menu; highlights and notes as ordinary PDF annotations in a copy I save; no book file is ever written over (ready; Margin revision needed)
+- [ ] F-056 Reading status in the Library: Not started, Reading (sets itself), Finished (by hand); status tabs over the shelf rows (ready; Margin revision needed)
+- [ ] F-044 Turn a page, step 1: the app can hold and draw a quarter turn for one page, saved per book; highlights, links, search marks and OCR words follow it; no button yet (ready; Margin revision needed)
+- [ ] F-046 Turn a page, step 2: the `Turn page` button on each page, and a turned scanned page is read again by OCR, and every OCR result records its turn (ready; Margin revision needed)
+
+Parked inside Additional, not ordered; the learner says when one starts:
+- [ ] F-053 OCR language per book, F-054 OCR for Japanese and right-to-left books (drafts)
+- [ ] F-015 Page-flip animation (CSS 3D, only during a turn, respects reduced motion; no spec yet)
+- F-034 Japanese look, step 2 (draft): **not built.** It falls away with the Japanese look at F-067 and F-068 (learner 2026-12-25: "one look is fine for me"); the spec file is kept until F-068
+- Printing (no spec written)
 
 ### Later
-- [ ] F-015 Page-flip animation (CSS 3D, only during a turn, respects reduced motion)
 - Ideas not yet scheduled: see `docs/backlog.md`
 
 ## Phase C/D: Improve + maintain (ongoing)

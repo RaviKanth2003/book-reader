@@ -35,6 +35,8 @@ export interface Covers {
   /** The file names in the folder (empty when it doesn't exist yet). */
   cached(): Promise<Set<string>>
   read(key: string, stamp: string): Promise<Uint8Array | null>
+  /** F-062: the key's saved cover whatever its stamp (its file is gone); saving keeps only one. */
+  readLatest(key: string): Promise<Uint8Array | null>
   /** Never throws for I/O: the first failure per session logs one line, later ones are silent. */
   save(key: string, stamp: string, bytes: Uint8Array): Promise<void>
 }
@@ -49,6 +51,15 @@ export function createCovers(deps: { dir: string; fs: CoversFs; log: (line: stri
   const { dir, fs, log } = deps
   let failureLogged = false
 
+  const readFile = async (name: string): Promise<Uint8Array | null> => {
+    try {
+      const bytes = await fs.readFile(join(dir, name))
+      return new Uint8Array(bytes.buffer, bytes.byteOffset, bytes.byteLength)
+    } catch {
+      return null
+    }
+  }
+
   return {
     async cached() {
       try {
@@ -58,10 +69,12 @@ export function createCovers(deps: { dir: string; fs: CoversFs; log: (line: stri
       }
     },
 
-    async read(key, stamp) {
+    read: (key, stamp) => readFile(coverFileName(key, stamp)),
+
+    async readLatest(key) {
       try {
-        const bytes = await fs.readFile(join(dir, coverFileName(key, stamp)))
-        return new Uint8Array(bytes.buffer, bytes.byteOffset, bytes.byteLength)
+        const name = (await fs.readdir(dir)).find((file) => file.startsWith(`${key}.`) && file.endsWith('.webp'))
+        return name === undefined ? null : await readFile(name)
       } catch {
         return null
       }

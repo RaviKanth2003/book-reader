@@ -3,16 +3,16 @@
 import type { StorageNotice, StorageNoticeKind } from '../../shared/ipc'
 
 const UNCHANGED = (name: string): string =>
-  `Couldn't read the reading position for "${name}". It was left unchanged; page changes won't be saved.`
+  `Couldn't read the reading position and bookmarks for "${name}". They were left unchanged; changes won't be saved.`
 
 const MESSAGES: Record<StorageNoticeKind, (name: string) => string> = {
   recovered: (name) =>
-    `Couldn't read the reading position for "${name}". It was kept aside and the book opens at the first page.`,
+    `Couldn't read the reading position and bookmarks for "${name}". They were kept aside and the book opens at the first page.`,
   unreadable: UNCHANGED,
   'migration-failed': UNCHANGED,
   'read-only': (name) =>
-    `The reading position for "${name}" was saved by a newer version of Book Reader. Page changes won't be saved.`,
-  'save-failed': (name) => `Couldn't save the reading position for "${name}". Book Reader will keep trying.`
+    `The reading position and bookmarks for "${name}" were saved by a newer version of Book Reader. Changes won't be saved.`,
+  'save-failed': (name) => `Couldn't save the reading position and bookmarks for "${name}". Book Reader will keep trying.`
 }
 
 /**

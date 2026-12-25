@@ -39,7 +39,10 @@ v0.9 "Find my way").
   ships with the kinds `chapter` and `highlight` and doesn't know about bookmarks. F-039, built
   next, adds the kind `bookmark` (a small flag above the track, its own shape): one more source for
   `scrubberMarks`, the drawing and its test (F-039 AC-8). Shared files: `lib/scrubber.ts`, the bar
-  component and the test hook's `scrubber()`.
+  component and the test hook's `scrubber()`. (Changed by F-039, 2026-12-25: built. The bar now
+  also draws a `bookmark` mark per bookmarked page: an 8 × 8 px `--accent` square standing on the
+  track, above the pill, with the contrast pair `--accent` / `--bg` in this feature's contrast
+  unit test.)
 - **F-013:** F-038 asks for the outline when a book opens, through F-013's existing
   `requestOutline(doc)` (one load per book, shared with the Contents panel; not read twice). The
   test hooks `failNextOutline` and `setOutlineDelay` stay one-shot and unchanged, and Contents still
@@ -183,6 +186,10 @@ Out:
   - `chapterList(outline: OutlineEntry[]): Chapter[]` with `Chapter = { title: string; page: number;
     end: number }` (the "Chapters" rule; `end` needs `pageCount`, so the signature also takes it)
   - `chapterAt(chapters, page): Chapter | null`
+    (changed by F-048, 2026-12-25: `chapterList` and `chapterAt` have a second caller, the
+    highlights panel, which groups its rows under chapter headers with them and adds no chapter rule
+    of its own. It reads the outline this feature already asked for when the book opened: no second
+    request per book. A change to the "Chapters" rule now changes the panel's headers too)
   - `chapterProgressText(chapters, spread, pageCount, labels): string` — the indicator text: the
     chapter part plus `formatIndicator`'s text, or `formatIndicator`'s text alone
   - `pageAtOffset(x, trackWidth, pageCount, direction): number` and
@@ -232,6 +239,16 @@ Out:
 - **Shown** while the pointer is in the indicator row, while dragging, and while the bar has focus;
   hidden 1,500 ms after the pointer leaves (a fade of 150 ms; none with reduced motion). Hidden it
   still takes `Tab` focus, which shows it.
+  (changed by F-041, 2026-12-25: while a book is shown in fullscreen the whole indicator row
+  follows F-041's rule: hidden, laid over the pages on `--surface` with a top `--border` line when
+  it returns, so there the row does cover the bottom of a page. Both rules use the bottom 48 px
+  and 1,500 ms, so the bar and the row come and go together; the bar's own rule is unchanged.)
+  (changed by F-059, 2026-12-25: in the Margin look the track is part of the bottom bar and is
+  always drawn, at rest in the muted colour; hover or keyboard focus shows the label above the
+  bar. A highlight mark has its highlight's colour (one mark a page, the first highlight in
+  F-047's page order; in one pixel column the lowest page wins); chapter and bookmark marks are
+  ink. A `Mark` may carry a colour. Keys, click-to-jump and the chapter rule are unchanged; in
+  fullscreen the whole bar follows F-041. Classic and Japanese are as above.)
 - **Marks:** the part of the track before the position is filled with `--accent`; the position is a
   12 px round knob (`--accent`, 1 px `--surface` ring); chapter ticks are 2 px wide, 12 px tall
   vertical lines centred on the track (`--text-muted`), so they pass beyond it at both ends and stay

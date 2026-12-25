@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import type { SavedResult, Settings } from '../../../shared/ipc'
+import { startThemeSync } from '../features/themes/apply-theme'
 import {
   createSettingsStore,
   eveningActiveOf,
@@ -7,6 +8,7 @@ import {
   shownThemeOf,
   type SettingsStoreDeps
 } from './settings-store'
+import type { Theme } from '../../../shared/themes'
 
 const result = (theme: Settings['theme'], readOnly = false): SavedResult<Settings> => ({
   data: { theme, defaultZoom: 'fit-spread', defaultDirection: 'ltr', highlightColor: 'sunny', look: 'classic' },
@@ -395,5 +397,36 @@ describe('settings store: evening theme (F-043)', () => {
     expect(state().themeOverride).toBeNull()
     expect(state().settings.theme).toBe('sepia')
     expect(shownThemeOf(state())).toBe('sepia')
+  })
+
+  // Catches: a pick that survives a sleep from one evening into the next, because both checks
+  // say "evening"; and one that is dropped by a long sleep inside the same evening.
+  it('F043_AC3_overrideClearedAfterSleepingThroughADaytime', () => {
+    const at = (day: number, hours: number, minutes = 0): Date => new Date(2026, 0, day, hours, minutes)
+    const cases: Array<[string, Date, Date, Theme]> = [
+      ['same evening, across midnight', at(5, 21), at(6, 6, 59), 'sepia'],
+      ['next evening, earlier clock time', at(5, 23), at(6, 20, 30), 'dark'],
+      ['next evening, later clock time', at(5, 21), at(6, 22), 'dark'],
+      ['exactly one day later', at(5, 21), at(6, 21), 'dark'],
+      ['several days later', at(5, 21), at(9, 21, 5), 'dark']
+    ]
+    for (const [name, before, after, shown] of cases) {
+      const { store } = evening()
+      let now = before
+      let wake = (): void => {}
+      const stop = startThemeSync(store, { dataset: {} }, () => () => {}, {
+        now: () => now,
+        every: () => () => {},
+        listen: (onWake) => {
+          wake = onWake
+          return () => {}
+        }
+      })
+      store.getState().pickTheme('sepia')
+      now = after
+      wake()
+      expect(shownThemeOf(store.getState()), name).toBe(shown)
+      stop()
+    }
   })
 })

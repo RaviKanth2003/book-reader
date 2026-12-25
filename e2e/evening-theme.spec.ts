@@ -16,7 +16,19 @@ import {
   themeRow,
   toInput
 } from './helpers/evening'
+import { contentsRows, openContents, outlinePdf, rowButton } from './helpers/contents-panel'
 import { launchApp, logLines, logText, makeUserDataDir, requests, type LaunchedApp } from './helpers/launch'
+import {
+  clickWebLink,
+  dialogSnapshot,
+  expectDialogClosed,
+  expectDialogDrawn,
+  expectDialogOpen,
+  openedUrls,
+  openLinksBook,
+  sendLinkDialogInput,
+  stubOpenExternal
+} from './helpers/links'
 import { openPath } from './helpers/open-book'
 import { expectBlocked } from './helpers/saved'
 import {
@@ -382,5 +394,43 @@ test.describe('evening theme', () => {
     await expect(themeRow(window, 'Theme (daytime)')).toHaveCount(0)
     await expect(note('Dark is shown until 07:00.')).toHaveCount(0)
     await expect(settingsRadio(window, 'Theme', 'Sepia')).toBeChecked()
+  })
+
+  // Catches: a link question that takes settings.json's daytime theme in the evening (from a link
+  // in the page or a web entry in Contents), and one that ignores a toolbar pick for this evening.
+  test('F043_linkQuestionMatchesThePageInTheEvening', async () => {
+    test.setTimeout(240_000)
+    const launched = await launch({ theme: 'light', ...NIGHT })
+    const { app, window, userDataDir } = launched
+    await stubOpenExternal(app) // no browser can ever open
+    // 21:00 on a running clock (a stopped one would stop the page from being drawn).
+    await startAt(window, at(21), false)
+    const expectQuestionTheme = async (theme: string, from: string): Promise<void> => {
+      await expectDialogOpen(app, 'https://example.com/')
+      await expectDialogDrawn(app)
+      expect((await dialogSnapshot(app)).theme, `${from}: the question's theme`).toBe(theme)
+      await sendLinkDialogInput(app, 'click-cancel')
+      await expectDialogClosed(app)
+    }
+
+    await openLinksBook(launched)
+    await expect.poll(() => htmlTheme(window)).toBe('dark')
+    await clickWebLink(launched)
+    await expectQuestionTheme('dark', 'evening, page link')
+    for (const name of ['Sepia', 'Light', 'Dark'] as const) {
+      await chooseTheme(window, name)
+      await expect.poll(() => htmlTheme(window)).toBe(name.toLowerCase())
+      await clickWebLink(launched)
+      await expectQuestionTheme(name.toLowerCase(), `${name} picked, page link`)
+    }
+
+    // The Contents panel's web entry asks the same question.
+    expect(await openPath(window, outlinePdf())).toBe('opened')
+    await openContents(window)
+    await expect.poll(async () => (await contentsRows(window)).length).toBeGreaterThan(0)
+    await rowButton(window, 'Website').click()
+    await expectQuestionTheme('dark', 'evening, Contents entry')
+    expect(await savedTheme(userDataDir), 'the daytime theme is untouched').toBe('light')
+    expect(await openedUrls(app)).toEqual([])
   })
 })
