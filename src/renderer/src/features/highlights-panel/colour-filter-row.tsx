@@ -4,7 +4,8 @@ import { Check } from 'lucide-react'
 import { HIGHLIGHT_COLORS, type HighlightColor } from '../../../../shared/ipc'
 import { COLOR_LABELS } from '../../lib/highlight-color'
 
-export const KEYS_LINE = 'J / K: next / previous highlight'
+/** F-063: the line naming F-047's keys, at the right of the buttons. */
+export const MARGIN_KEYS_HINT = 'J / K to move'
 
 interface ColourFilterRowProps {
   pressed: ReadonlySet<HighlightColor>
@@ -13,7 +14,7 @@ interface ColourFilterRowProps {
 
 export function ColourFilterRow({ pressed, onToggle }: ColourFilterRowProps): React.JSX.Element {
   return (
-    <div className="flex shrink-0 flex-col gap-1 border-b border-border px-4 py-2">
+    <div data-colour-row="" className="flex shrink-0 flex-col gap-1 border-b border-border px-4 py-2">
       <div data-testid="panel-colours" role="group" aria-label="Filter by color" className="flex items-center gap-2">
         {HIGHLIGHT_COLORS.map((colour) => {
           const on = pressed.has(colour)
@@ -22,6 +23,7 @@ export function ColourFilterRow({ pressed, onToggle }: ColourFilterRowProps): Re
             <button
               key={colour}
               type="button"
+              data-colour=""
               aria-label={label}
               aria-pressed={on}
               title={label}
@@ -39,7 +41,7 @@ export function ColourFilterRow({ pressed, onToggle }: ColourFilterRowProps): Re
         })}
       </div>
       <p data-testid="panel-keys" className="text-xs text-muted">
-        {KEYS_LINE}
+        {MARGIN_KEYS_HINT}
       </p>
     </div>
   )

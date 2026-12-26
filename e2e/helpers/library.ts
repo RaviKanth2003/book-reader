@@ -9,8 +9,10 @@ import { dirname, join, relative } from 'node:path'
 import type { BookReaderTestHook, LibraryCoverState, MainTestHook } from '../../src/shared/e2e'
 import { bookKey } from '../../src/main/highlights/book-key'
 import { launchApp, type LaunchedApp } from './launch'
+import { closeRecord, doubleClickAt, record, recordCover } from './record'
 import { workingSetByType, type WorkingSetByType } from './render-window'
 import { toolbarLayout } from './settings'
+import { railButton } from './view-menu'
 
 type HookHost = { __bookReaderTest: BookReaderTestHook }
 type MainHost = { __bookReaderMainTest: MainTestHook }
@@ -61,26 +63,23 @@ export function ac1Files(sources: { one: string; two: string; rtl: string }): Re
 
 // ---- locators ---------------------------------------------------------------------------
 
-
-export const libraryButton = (window: Page): Locator =>
-  window.getByRole('button', { name: 'Library (Ctrl+L)', exact: true })
+/** The rail's "Library" button. */
+export const libraryButton = (window: Page): Locator => railButton(window, 'Library')
 
 export const libraryHeading = (window: Page): Locator =>
   window.getByRole('heading', { name: 'Library', exact: true })
 
-/**
- * F-012: the cards of "All books". Recent cards (inside `[data-recent-books]`, F-012's section) are
- * excluded, so a title matches one card and F-011's specs keep their meaning. Before F-012 there is
- * no Recent section, so this is every card.
- */
-export const bookCards = (window: Page): Locator =>
-  window.locator('[data-book-card]:not([data-recent-books] [data-book-card])')
+/** The spines on the folder shelves: not the Recent ones, so a file name matches one spine. */
+const SHELF_SPINE = '[data-book-card]:not([data-recent-card] [data-book-card])'
 
-/** F-012: the Recent section (`data-recent-books`), when it is shown. */
+/** The books of the library folders, in order (the old "All books"; F-062: spines on their shelves). */
+export const bookCards = (window: Page): Locator => window.locator(SHELF_SPINE)
+
+/** The Recent shelf (`data-recent-books`), when it is shown. The newest books stand in Reading now. */
 export const recentSection = (window: Page): Locator => window.locator('[data-recent-books]')
 
-/** F-012: the cards of the Recent section, in order. */
-export const recentCards = (window: Page): Locator => recentSection(window).locator('[data-book-card]')
+/** The Recent books, newest first: those in Reading now, then the Recent shelf. */
+export const recentCards = (window: Page): Locator => window.locator('[data-recent-card] [data-book-card]')
 
 /**
  * F-027: a card is found by its file name without `.pdf` (`data-file-stem`), not by the text it
@@ -94,13 +93,17 @@ export const recentCard = (window: Page, title: string): Locator =>
   recentCards(window).and(window.locator(stemSelector(title)))
 
 /**
- * F-012: the wrapper of a Recent card (`data-recent-card`: the card, its progress bar, its
- * "Remove from recent" button), found by the card's file name stem.
+ * F-012: the wrapper of a Recent book (`data-recent-card`: its spine and its label), found by the
+ * file name stem. Its buttons are in the book record: see `selectBook`.
  */
 export const recentWrapper = (window: Page, title: string): Locator =>
   window.locator('[data-recent-card]').filter({ has: window.locator(stemSelector(title)) })
 
-/** F-012: the "Remove from recent" button of a Recent card. */
+/** F-012: checks the page a Recent book is on: a spine says it in its accessible name ("…, page 3 of 4"). */
+export const expectRecentPage = (window: Page, title: string, page: number, pageCount: number): Promise<void> =>
+  expect(recentCard(window, title)).toHaveAttribute('aria-label', new RegExp(`page ${page} of ${pageCount}$`, 'i'))
+
+/** F-012: the "Remove from recent" button: `wrapper` is the book record. */
 export const removeFromRecentButton = (wrapper: Locator): Locator =>
   wrapper.getByRole('button', { name: 'Remove from recent', exact: true })
 
@@ -108,30 +111,50 @@ export const removeFromRecentButton = (wrapper: Locator): Locator =>
 export const bookCard = (window: Page, title: string): Locator =>
   bookCards(window).and(window.locator(stemSelector(title)))
 
+/** One click: selects the book and waits for its record. Returns the record (its buttons are in it). */
+export async function selectBook(window: Page, spine: Locator): Promise<Locator> {
+  await spine.click()
+  await expect(record(window), 'one click opens the book record').toBeVisible()
+  return record(window)
+}
+
+/** A double-click opens the book. */
+export const openBookFromLibrary = (window: Page, title: string): Promise<void> =>
+  doubleClickAt(window, bookCard(window, title))
+
+/** The same for a Recent book. */
+export const openRecentBook = (window: Page, title: string): Promise<void> =>
+  doubleClickAt(window, recentCard(window, title))
+
 /** The file name stem (`data-file-stem`) of every card, in order. */
 export function cardTitles(window: Page): Promise<string[]> {
-  return window.evaluate(`Array.from(document.querySelectorAll('[data-book-card]:not([data-recent-books] [data-book-card])')).map((el) =>
+  return window.evaluate(`Array.from(document.querySelectorAll('${SHELF_SPINE}')).map((el) =>
     el.getAttribute('data-file-stem') || ''
   )`) as Promise<string[]>
 }
 
-/** F-027: the title every card shows (its accessible name without the error cover's reason word), in order. */
-export function cardTexts(window: Page): Promise<string[]> {
-  return window.evaluate(`Array.from(document.querySelectorAll('[data-book-card]:not([data-recent-books] [data-book-card])')).map((el) =>
-    (el.getAttribute('aria-label') || el.textContent || '')
-      .trim()
-      .replace(/\\s*(Damaged|Password-protected|Not a PDF|Can't be read)\\s*$/, '')
-  )`) as Promise<string[]>
-}
-
-/** F-027: the title a single card shows (see `cardTexts`). */
+/**
+ * F-027: the title a single spine shows: the text on it, or the first line of its label where the
+ * book has no text of its own (the open book, a spine without a title yet).
+ */
 export async function cardText(card: Locator): Promise<string> {
-  const label = (await card.getAttribute('aria-label')) ?? (await card.textContent()) ?? ''
-  return label.trim().replace(/\s*(Damaged|Password-protected|Not a PDF|Can't be read)\s*$/, '')
+  const text = card.locator('[data-spine-title]')
+  if ((await text.count()) > 0) return ((await text.textContent()) ?? '').trim()
+  const tip = card.locator('xpath=ancestor-or-self::*[.//*[@data-spine-tip]][1]').locator('[data-spine-tip] > span')
+  return ((await tip.first().textContent()) ?? '').trim()
 }
 
-/** A card's `data-cover`. */
-export const coverOf = (card: Locator): Promise<string | null> => card.getAttribute('data-cover')
+/** F-027: the file name under the title in a spine's label (the old card's tooltip). */
+export async function cardFileName(card: Locator): Promise<string> {
+  const tip = card.locator('xpath=ancestor-or-self::*[.//*[@data-spine-tip]][1]').locator('[data-spine-tip] > span')
+  return ((await tip.nth(1).textContent()) ?? '').trim()
+}
+
+/** F-027: the title every spine of the folder shelves shows, in order. */
+export async function cardTexts(window: Page): Promise<string[]> {
+  const cards = await bookCards(window).all()
+  return Promise.all(cards.map(cardText))
+}
 
 export const addFolderFromEmptyState = (window: Page): Locator =>
   window.getByRole('button', { name: 'Add a library folder', exact: true })
@@ -147,7 +170,7 @@ export const removeFolderButtons = (window: Page): Locator =>
 
 export const UNREACHABLE_MESSAGE =
   "Can't open this folder. It may have been moved or be on a drive that isn't connected."
-export const EMPTY_MESSAGE = 'No PDF files in these folders yet.'
+export const EMPTY_MESSAGE = 'No PDF files here yet.'
 
 // ---- hooks ------------------------------------------------------------------------------
 
@@ -202,8 +225,10 @@ export async function expectCardTitles(window: Page, titles: string[], timeout =
 }
 
 /**
- * Waits until there are cards and every card has a cover (or an error cover); returns the final
- * states. An empty list does not count: right after the add-folder click the scan hasn't returned.
+ * Makes every book's cover: F-062 makes one only when a book's record opens, so this selects each
+ * book, waits for its cover or error, and closes the record. Returns the final states, where 'shown'
+ * is a cover image drawn in the record (the store keeps failures only). An empty list does not count:
+ * right after the add-folder click the scan hasn't returned.
  */
 export async function waitForAllCovers(
   window: Page,
@@ -213,36 +238,51 @@ export async function waitForAllCovers(
     .poll(
       async () => {
         const { books } = await libraryState(window)
-        return books.length > 0 && books.every((b) => b.cover !== 'loading')
+        return books.length > 0 && (await bookCards(window).count()) === books.length
       },
-      { timeout }
+      { timeout, message: 'the shelves show the scan' }
     )
     .toBe(true)
-  return (await libraryState(window)).books
+  const { books } = await libraryState(window)
+  const drawn = new Set<string>()
+  for (const { fileName } of books) {
+    const stem = fileName.replace(/\.pdf$/i, '')
+    const coverOf = async (): Promise<LibraryCoverState> => {
+      const image = recordCover(window)
+      const width = (await image.count()) === 0 ? 0 : await image.evaluate((el) => (el as unknown as { naturalWidth: number }).naturalWidth)
+      if (width > 0) return 'shown'
+      return (await libraryState(window)).books.find((b) => b.fileName === fileName)?.cover ?? 'loading'
+    }
+    await selectBook(window, bookCard(window, stem).first())
+    await expect.poll(coverOf, { timeout, message: `the cover of ${stem}` }).not.toBe('loading')
+    if ((await coverOf()) === 'shown') drawn.add(fileName)
+    await closeRecord(window).click()
+    await expect(record(window)).toHaveCount(0)
+  }
+  return (await libraryState(window)).books.map((b) => (drawn.has(b.fileName) ? { ...b, cover: 'shown' } : b))
 }
 
-/** Records every `data-cover` value each card shows, from now on (a MutationObserver in the page). */
+/** Records every cover state each book has, from now on (the test hook, at every change of the page). */
 export async function watchCovers(window: Page): Promise<void> {
   await window.evaluate(`(() => {
     const seen = {}
     window.__coverLog = seen
-    const title = (el) => el.getAttribute('data-file-stem') || ''
     const record = () => {
-      document.querySelectorAll('[data-book-card]:not([data-recent-books] [data-book-card])').forEach((el) => {
-        const key = title(el)
-        const value = el.getAttribute('data-cover') || ''
+      window.__bookReaderTest.libraryState().books.forEach((book) => {
+        const key = book.fileName.replace(/\\.pdf$/i, '')
+        const value = book.cover
         const list = (seen[key] = seen[key] || [])
         if (list[list.length - 1] !== value) list.push(value)
       })
     }
     new MutationObserver(record).observe(document.body, {
-      subtree: true, childList: true, attributes: true, attributeFilter: ['data-cover']
+      subtree: true, childList: true, attributes: true
     })
     record()
   })()`)
 }
 
-/** What `watchCovers` recorded: for each card's name, its `data-cover` values in order. */
+/** What `watchCovers` recorded: for each book's file name, its cover states in order. */
 export function coverLog(window: Page): Promise<Record<string, string[]>> {
   return window.evaluate(`window.__coverLog || {}`) as Promise<Record<string, string[]>>
 }
@@ -296,24 +336,23 @@ export async function linkOrCopy(source: string, target: string): Promise<void> 
   }
 }
 
-// ---- toolbar ----------------------------------------------------------------------------
+// ---- rail -------------------------------------------------------------------------------
 
-/** Fails unless the toolbar has one row with every control inside it and nothing overflowing. */
+/** Fails unless the rail is one column with every button inside it and nothing overflowing. */
 export async function expectOneRowToolbar(window: Page, context: string): Promise<void> {
   const { header, items } = await toolbarLayout(window)
-  expect(items.map((item) => item.label), `${context}: the Library button is in the toolbar`).toContain(
-    'Library (Ctrl+L)'
-  )
+  expect(items.map((item) => item.label), `${context}: the Library button is in the rail`).toContain('Library')
   expect(header.scrollWidth, `${context}: nothing overflows sideways`).toBeLessThanOrEqual(header.clientWidth + 1)
+  expect(header.scrollHeight, `${context}: nothing overflows down`).toBeLessThanOrEqual(header.clientHeight + 1)
   for (const item of items) {
     const what = `${context}: ${item.tag} "${item.label}"`
-    expect(item.left, `${what}: left edge inside the toolbar`).toBeGreaterThanOrEqual(header.left - 1)
-    expect(item.right, `${what}: right edge inside the toolbar`).toBeLessThanOrEqual(header.right + 1)
-    expect(item.top, `${what}: top inside the toolbar`).toBeGreaterThanOrEqual(header.top - 1)
-    expect(item.bottom, `${what}: bottom inside the toolbar`).toBeLessThanOrEqual(header.bottom + 1)
+    expect(item.left, `${what}: left edge inside the rail`).toBeGreaterThanOrEqual(header.left - 1)
+    expect(item.right, `${what}: right edge inside the rail`).toBeLessThanOrEqual(header.right + 1)
+    expect(item.top, `${what}: top inside the rail`).toBeGreaterThanOrEqual(header.top - 1)
+    expect(item.bottom, `${what}: bottom inside the rail`).toBeLessThanOrEqual(header.bottom + 1)
   }
-  const centers = items.map((item) => item.centerY)
-  expect(Math.max(...centers) - Math.min(...centers), `${context}: all controls on one row`).toBeLessThanOrEqual(1)
+  const centers = items.map((item) => item.centerX)
+  expect(Math.max(...centers) - Math.min(...centers), `${context}: all buttons in one column`).toBeLessThanOrEqual(1)
 }
 
 // ---- memory -----------------------------------------------------------------------------

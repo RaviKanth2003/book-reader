@@ -1,9 +1,8 @@
-# Margin look (v0.12, F-058 on)
+# Margin, the app's look
 
-Approved by the learner on 2026-12-25; it becomes the only look at F-067 ("one look is fine for me").
-Until then it is the preview: `html[data-look='margin']`. **For the Margin look this file replaces the
-principles, layout, "Do / Don't" and shape rules of `SKILL.md`.** Required states, accessibility and the
-review checklist still apply. Classic and Japanese keep their own rules and don't change.
+Approved by the learner on 2026-12-25 ("one look is fine for me"); the only look since F-067, and the
+older two left the code in F-068. `<html data-look="margin">` and the `html[data-look='margin']`
+selectors stay. Required states, accessibility and the review checklist are in `SKILL.md`.
 
 The look in one sentence: **a book on a desk.** Ink on paper, quiet around the pages.
 
@@ -32,8 +31,6 @@ Sources, later wins: `docs/design/margin/agreed-base.md` (shared rules, part 3) 
 10. **Nothing slides in or fades for show.** The bottom bar is always drawn; fullscreen is the exception.
 
 ## In code
-- Only CSS under `html[data-look='margin']` and tokens for a restyle. A component may check the look only
-  where a feature's spec moves or replaces something in the layout.
-- Colour values are tokens in the Margin blocks of `styles.css`; the table is in F-058's spec until that
-  feature puts it in `tokens.md`.
-- After each feature the app must be fully usable in all three looks: no control may be out of reach.
+- Colour values are tokens in the `html[data-look='margin']` blocks of `styles.css`. They override the base
+  theme blocks, which still supply every token the Margin blocks don't set.
+- Components never check the look or the theme in code.

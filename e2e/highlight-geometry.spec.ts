@@ -23,7 +23,7 @@ import {
   waitTextLayers,
   withoutOverlays
 } from './helpers/text-highlighter'
-import { expectZoomText, getZoom, shownCanvasSizes, zoomButton, zoomToPercent } from './helpers/zoom'
+import { expectZoomText, getZoom, shownCanvasSizes, clickZoom, zoomToPercent } from './helpers/zoom'
 
 const FILE = 'highlight-text.pdf'
 
@@ -112,7 +112,10 @@ test.describe('highlight geometry', () => {
       width: Math.min(wanted.x + wanted.width, client.x + client.width) - left,
       height: Math.min(wanted.y + wanted.height, client.y + client.height) - top
     }
+    // The floating pill has an outline, which would count as ink too.
+    const noPill = await window.addStyleTag({ content: '[data-ui="float"] { visibility: hidden !important; }' })
     const png = await withoutOverlays(window, () => screenshotRegion(window, region))
+    await noPill.evaluate('(el) => el.remove()')
     const found = await inkBox(png)
     expect(found, `${what}: there is ink to measure`).not.toBeNull()
     const ox = Math.floor(region.x)
@@ -191,12 +194,12 @@ test.describe('highlight geometry', () => {
     await highlightText(window, 2, S1.text, 'key')
 
     // Fit width.
-    await zoomButton(window, 'Fit width').click()
+    await clickZoom(window, 'Fit width')
     await expect.poll(async () => (await getZoom(window)).mode).toBe('fit-width')
     await expectHighlightOnText(window, 2, S1.text, 'S1 at fit width', false)
 
     // Single-page mode: an 800 x 900 window shows one page.
-    await zoomButton(window, 'Fit spread').click()
+    await clickZoom(window, 'Fit spread')
     await setContentSize(app, 800, 900)
     await expectInnerSize(window, 800, 900)
     await expect.poll(async () => (await shownPages(window)).length, { message: 'single-page mode' }).toBe(1)

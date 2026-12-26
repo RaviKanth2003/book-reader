@@ -192,3 +192,9 @@ all three themes. Saved highlights needed before launch are written with F-007's
 ## Open questions
 (none: open question 1, delete with or without undo, was decided by the learner on 2026-11-21:
 a "Highlight deleted." toast with Undo for 10 s, AC-4)
+
+## Changed by F-065 (2026-12-26)
+In the Margin look while note margins show (F-065), the selection's buttons stay between the pages' outer edges, never over a margin, and a click on a highlight's slip in the margin selects the highlight exactly as a click on the page does. A new highlight gets its slip at once; `Delete` removes the slip and Undo brings it back.
+
+## Changed by F-066 (2026-12-26)
+In the Margin look while note margins show, a mouse click on a highlight's slip selects the highlight and opens its note editor in the slip (F-066); `Enter` or `Space` on a focused slip only selects, as a click on the page does. While that editor is open the selection's buttons are hidden, as with the popover. The toasts, `Highlight deleted.` with `Undo` among them, stand centred on the spread, 16 px above the bottom bar, never over a margin; where the margins do not show, and in Classic and Japanese, they stand at the bottom right as before.

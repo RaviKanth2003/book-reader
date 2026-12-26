@@ -20,11 +20,12 @@ import { bookIdentity } from './helpers/highlights-file'
 import { logLines, logText, makeUserDataDir, secondLaunch, storageFolder } from './helpers/launch'
 import {
   addFolderFromEmpty,
-  bookCard,
   callBridge,
   libraryButton,
   libraryHeading,
   libraryScope,
+  openBookFromLibrary,
+  openRecentBook,
   recentCards,
   snapshotTree
 } from './helpers/library'
@@ -110,17 +111,14 @@ test.describe('reading progress: every route opens at the saved page', () => {
         name: 'library card',
         run: async () => {
           await libraryButton(window).click()
-          await bookCard(window, 'DeepWork').click()
+          await openBookFromLibrary(window, 'DeepWork')
         }
       },
       {
         name: 'Recent card',
         run: async () => {
           await libraryButton(window).click()
-          await window
-            .locator('[data-recent-books] [data-book-card]')
-            .and(window.locator('[data-file-stem="DeepWork"]'))
-            .click()
+          await openRecentBook(window, 'DeepWork')
         }
       },
       { name: 'drop', run: () => dropFiles(launched, [deepWork]) },
@@ -143,7 +141,8 @@ test.describe('reading progress: every route opens at the saved page', () => {
         page: 120,
         direction: null,
         pageOffset: 0,
-        bookmarks: []
+        bookmarks: [],
+        shelfIds: []
       })
     }
     // java kept its own page all along
@@ -226,12 +225,12 @@ test.describe('reading progress: every route opens at the saved page', () => {
     // the book's file from `lastBook` at start (no page turned) and lists the book first in Recent.
     await expect
       .poll(() => readBookState(userDataDir, deepWork), { timeout: 10_000 })
-      .toEqual({ schemaVersion: 1, book: identity, page: 120, direction: null, pageOffset: 0, bookmarks: [] })
+      .toEqual({ schemaVersion: 1, book: identity, page: 120, direction: null, pageOffset: 0, bookmarks: [], shelfIds: [] })
     await expect(libraryHeading(launched.window)).toBeVisible()
     expect(await getOpenBook(launched.window)).toBeNull()
     await expect(recentCards(launched.window).first()).toHaveAttribute('data-file-stem', DEEPWORK.replace(/\.pdf$/i, ''))
     // the reader opens it from its Recent card, at the session's page
-    await recentCards(launched.window).first().click()
+    await openRecentBook(launched.window, DEEPWORK.replace(/\.pdf$/i, ''))
     await expect
       .poll(async () => getOpenBook(launched.window), { timeout: 15_000 })
       .toMatchObject({ fileName: DEEPWORK, currentPage: 120 })
@@ -241,7 +240,8 @@ test.describe('reading progress: every route opens at the saved page', () => {
       page: 120,
       direction: null,
       pageOffset: 0,
-      bookmarks: []
+      bookmarks: [],
+      shelfIds: []
     })
     await expectBlocked(launched.app, 0)
   })

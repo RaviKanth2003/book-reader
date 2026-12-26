@@ -158,6 +158,12 @@ const api: BookReaderApi = {
   libraryGetCover: (path) => ipcRenderer.invoke(IpcChannel.libraryGetCover, path),
   librarySaveCover: (path, bytes) => ipcRenderer.invoke(IpcChannel.librarySaveCover, path, bytes),
   saveBookTitle: (path, title) => ipcRenderer.invoke(IpcChannel.librarySaveTitle, path, title),
+  // F-057: main checks names, ids and paths; a refusal is an answer with a reason.
+  shelvesCreate: (name, path) => ipcRenderer.invoke(IpcChannel.shelvesCreate, name, path),
+  shelvesRename: (id, name) => ipcRenderer.invoke(IpcChannel.shelvesRename, id, name),
+  shelvesDelete: (id) => ipcRenderer.invoke(IpcChannel.shelvesDelete, id),
+  shelvesRestore: (id) => ipcRenderer.invoke(IpcChannel.shelvesRestore, id),
+  shelvesSetBook: (path, change) => ipcRenderer.invoke(IpcChannel.shelvesSetBook, path, change),
   // F-018: no arguments; main decides the exe path and the registry root.
   openWithStatus: () => ipcRenderer.invoke(IpcChannel.openWithStatus),
   openWithRegister: () => ipcRenderer.invoke(IpcChannel.openWithRegister),

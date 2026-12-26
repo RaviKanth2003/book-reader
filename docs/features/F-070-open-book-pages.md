@@ -2,7 +2,7 @@
 id: F-070
 title: The open book shows its pages
 release: v0.12
-status: ready
+status: done (review)
 depends_on: [F-021, F-027, F-038, F-060, F-069]
 ---
 
@@ -48,7 +48,8 @@ Out:
 - AC-2 (which pages): unit tests of `openPages(page, pageCount, sizes, shift)`: page 1 alone; an
   even page with the next one; an odd page with the one before; with a shift (F-042, not built yet: the argument is there and is `false` today), the other
   way round; a wide page (wider than high) alone, across both sheets; no partner (the last page
-  of an odd count) alone. A page alone lies on its own side and the other side is plain cloth.
+  of an even count, such as 8 of 8; with a shift the last page of an odd count, such as 7 of 7, and
+  page 2, whose partner would be page 1) alone. A page alone lies on its own side and the other side is plain cloth.
 - AC-3 (direction): Given `rtl.pdf` left on page 4 with its direction saved as right to left, then
   the first of the two pages lies at the right and the thin page-edge lines are mirrored (left `1
   + round(4 × (1 − read))`, right `1 + round(4 × read)`; left to right the other way round).
@@ -133,6 +134,19 @@ user of the chapter rule), F-069 (the sheets' title is the fallback).
 2. The 15 s limit, memory only, and "no page sizes of the whole book" are the ui-designer's
    cheapest build that looks right; accepted as written.
 3. The pictures use the page filter in CSS, so a theme change costs nothing.
+
+## As built (Gate 2, product owner, 2026-12-26)
+- **While the pictures are not ready, and for good when slow or failed, the sheets carry the
+  title** (F-069's sheets), not `library-piles.md`'s "two empty sheets": the ACs win.
+- **A right-to-left book's sheet title lies at the right for an even page**, before the pictures
+  too, so nothing moves when they arrive.
+- **With a shift, page 2 is alone** ("page 1 alone" kept). F-042 decides for good; nothing passes
+  `true` today.
+- **The book record took the `DetailLibrary` layout in this feature** (the backlog line "→ with
+  F-070"; looks only, F-062's buttons and words unchanged). It is an exception to "Out: any change
+  to the record", made by that line. It has no test and no picture of its own yet: a QA line.
+- Known fault, not blocking: after a rescan, waiting for the old queue's cancelled load counts
+  against the 15 s (code review finding 1; backlog, fast lane).
 
 ## Open questions
 None.

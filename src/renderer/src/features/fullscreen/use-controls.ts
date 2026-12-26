@@ -18,6 +18,8 @@ import { panelStore } from '../highlights-panel'
 import { libraryStore } from '../library'
 import { meaningStore } from '../meaning'
 import { searchStore } from '../search'
+import { settingsPanelStore } from '../settings'
+import { settingsScreenShown } from '../settings/screen'
 import { settingsStore } from '../themes'
 import { modalStore } from '../zoom'
 
@@ -30,7 +32,8 @@ const isReading = (): boolean => {
     book !== null &&
     document !== null &&
     loading === null &&
-    !libraryStore.getState().shown
+    !libraryStore.getState().shown &&
+    !settingsScreenShown() // F-064: the book is not shown, so the rail stays
   )
 }
 
@@ -77,7 +80,12 @@ function startControls(): () => void {
 
   const update = (): void => {
     const reading = isReading()
-    const area = document.querySelector('main')?.getBoundingClientRect() ?? { left: 0, right: window.innerWidth }
+    // The zones only matter while reading. Measuring at other times would lay the whole page out on
+    // every store change, in the middle of a look switch too (F-064: Margin drawn within 200 ms).
+    const area = (reading ? document.querySelector('main')?.getBoundingClientRect() : undefined) ?? {
+      left: 0,
+      right: window.innerWidth
+    }
     const zones = pointerZones(point, window.innerHeight, area)
     const open = somethingOpen()
     // The last open thing closed: whatever it gave the focus back to would stay over the page for
@@ -91,8 +99,8 @@ function startControls(): () => void {
     const next = controlsShown({
       reading,
       zones,
-      // F-061: in Margin the rail takes the toolbar's place, shown from the left edge.
-      railZone: settingsStore.getState().settings.look === 'margin' ? railZone(point) : undefined,
+      // F-061: the rail is shown from the left edge.
+      railZone: railZone(point),
       focused,
       somethingOpen: open,
       direction: readingDirectionStore.getState().direction
@@ -185,7 +193,8 @@ function startControls(): () => void {
     highlightsStore,
     modalStore,
     readingDirectionStore,
-    settingsStore
+    settingsStore,
+    settingsPanelStore
   ].map((store) => (store as { subscribe(listener: () => void): () => void }).subscribe(update))
   update()
 

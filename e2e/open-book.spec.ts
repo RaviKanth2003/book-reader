@@ -6,6 +6,7 @@ import { dialogCalls, stubOpenDialog } from './helpers/dialog'
 import { ALLA_PRIMA, book, generated } from './helpers/fixtures'
 import { expectedWindowTitle } from './helpers/titles'
 import { launchApp, requests, type LaunchedApp } from './helpers/launch'
+import { libraryState } from './helpers/library'
 import {
   expectNativeTitle,
   expectOpenBook,
@@ -30,7 +31,7 @@ const PDF_FILTER = [{ name: 'PDF', extensions: ['pdf'] }]
 
 const openButton = (l: LaunchedApp) => l.window.getByRole('button', { name: 'Open', exact: true })
 const bigOpenButton = (l: LaunchedApp) =>
-  l.window.getByRole('button', { name: 'Open a book', exact: true })
+  l.window.getByRole('button', { name: 'Open a file', exact: true })
 const toasts = (l: LaunchedApp) => l.window.getByTestId('toast')
 const errorMessages = (l: LaunchedApp) => l.messages.filter((m) => m.type === 'error')
 
@@ -54,8 +55,9 @@ test.describe('open a book', () => {
 
   test('F001_AC1_emptyStateAndTitle', async () => {
     const { app, window } = launched
+    await expect(bigOpenButton(launched)).toHaveCount(1)
     await expect(bigOpenButton(launched)).toBeVisible()
-    await expect(openButton(launched)).toBeVisible()
+    await expect(openButton(launched)).toHaveCount(0)
     await expect(window.getByText('or drop a PDF here')).toBeVisible()
     expect(await nativeTitle(app)).toBe('Book Reader')
     expect(await window.title()).toBe('Book Reader')
@@ -75,9 +77,6 @@ test.describe('open a book', () => {
     await window.keyboard.press('Control+o')
     await expect.poll(async () => (await dialogCalls(app)).length).toBe(2)
 
-    await openButton(launched).click()
-    await expect.poll(async () => (await dialogCalls(app)).length).toBe(3)
-
     for (const call of await dialogCalls(app)) expect(call.filters).toEqual(PDF_FILTER)
 
     // Cancelling changes nothing and shows no message.
@@ -92,14 +91,19 @@ test.describe('open a book', () => {
     const path = book(BUDDHA)
     await stubOpenDialog(app, path)
 
-    await expect(bigOpenButton(launched)).toBeVisible()
-    await bigOpenButton(launched).click()
+    const openAFile = window.getByRole('button', { name: 'Open a file', exact: true })
+    await expect(openAFile).toBeVisible()
+    await openAFile.click()
 
     await expectOpenBook(window, { path, fileName: BUDDHA, pageCount: 65, currentPage: 1 })
     await expectNativeTitle(app, await expectedWindowTitle(book(BUDDHA)))
     expect(await window.title()).toBe(await expectedWindowTitle(book(BUDDHA)))
-    await expect(openButton(launched)).toBeVisible()
-    await expect(bigOpenButton(launched)).toHaveCount(0)
+    await expect(openAFile).toHaveCount(0)
+    // Open is on the Library and on Ctrl+O (F-061): with the page focused, one more call to the dialog.
+    const calls = (await dialogCalls(app)).length
+    await window.evaluate(`document.activeElement && document.activeElement.blur()`)
+    await window.keyboard.press('Control+o')
+    await expect.poll(async () => (await dialogCalls(app)).length).toBe(calls + 1)
     expect((await requests(app)).blocked).toEqual([])
     await expect(toasts(launched)).toHaveCount(0)
     expect(errorMessages(launched)).toEqual([])
@@ -180,8 +184,13 @@ test.describe('open a book', () => {
 
     const next = book(SPRING)
     await stubOpenDialog(app, next)
-    await expect(openButton(launched)).toBeVisible()
-    await openButton(launched).click()
+    // with a book open, "Open a file" is in the Library's header
+    await window.keyboard.press('Control+l')
+    await expect.poll(async () => (await libraryState(window)).shown).toBe(true)
+    await expect(bigOpenButton(launched)).toHaveCount(1)
+    await bigOpenButton(launched).click()
+    await expect.poll(async () => (await dialogCalls(app)).length).toBe(1)
+    expect((await dialogCalls(app))[0]?.filters).toEqual(PDF_FILTER)
 
     await expectOpenBook(window, { path: next, fileName: SPRING, pageCount: 106, currentPage: 1 })
     await expectNativeTitle(app, await expectedWindowTitle(book(SPRING)))
@@ -213,8 +222,10 @@ test.describe('open a book', () => {
 
     // The same file chosen in the dialog, in capitals.
     await stubOpenDialog(app, java.toUpperCase())
-    await expect(openButton(launched)).toBeVisible()
-    await openButton(launched).click()
+    await window.keyboard.press('Control+l')
+    await expect.poll(async () => (await libraryState(window)).shown).toBe(true)
+    await expect(bigOpenButton(launched)).toHaveCount(1)
+    await bigOpenButton(launched).click()
     await expect.poll(async () => (await dialogCalls(app)).length).toBe(1)
     await window.waitForTimeout(1000) // a re-open would have finished by now
     expect((await getOpenBook(window))?.currentPage).toBe(7)

@@ -38,11 +38,16 @@ Out (goes to docs/backlog.md):
   and default reading direction, with focus on its first control; `Escape` or its "Close" button
   closes it and focus returns to the "Settings" button; while it is open, `→`, `PageDown` and the
   wheel don't change the page.
+  (Changed by F-067, 2026-12-26: Settings is a screen (F-064 AC-3), not a dialog: the rail's
+  `Settings` or `Ctrl+,` opens it; `Escape`, `Ctrl+,` or the rail leaves it. There is no Close
+  button and no backdrop. Keys and the wheel still do nothing to the book behind it.)
 - AC-2: Given the panel is open, when I choose "Dark", then the theme changes at once, the
   toolbar's theme control shows Dark, and after a restart Dark is still used; when I change the
   theme with the toolbar control while the panel is closed and reopen it, then it shows the new
   theme. This holds with the evening theme Off or outside its hours; the panel also has F-043's
   evening theme row (changed by F-043).
+  (Changed by F-067, 2026-12-26: the control that shows the theme in the reader is the View menu's
+  Theme group, which needs an open book.)
 - AC-3: Given `defaultDirection` is "Left to right" and `DeepWork.pdf` is open, when I choose
   "Right to left" as the default, then the open book's direction doesn't change; when I then open
   `java precisely.pdf` (no direction hint), then it opens right to left; after a restart the
@@ -58,6 +63,8 @@ Out (goes to docs/backlog.md):
   then it shows the note "settings.json was made by a newer version of Book Reader. Changes here
   apply until you close the app and won't be saved."; a change still applies at once, and
   `settings.json` is unchanged on disk afterwards.
+  (Changed by F-067, 2026-12-26: the same holds for a newer file that holds an old look: Margin is
+  shown and the file is never written (F-067 AC-3).)
 
 ## Data and interfaces
 - `settings.json` → `defaultDirection: 'ltr' | 'rtl'`, default `'ltr'`; validator: one of the two
@@ -128,3 +135,6 @@ Out (goes to docs/backlog.md):
 
 ## Open questions
 (none)
+
+## Changed by F-064 (2026-12-26)
+In the Margin look Settings is a screen in the main area, not a dialog: the rail's `Settings` or `Ctrl+,` shows it and, like `Escape`, leaves it again, back to the book, the Library or the Notebook, with the focus on the rail's `Settings`; there is no `Close` button. It is one 760 px column of blocks in this order: the read-only note, `Reading` (Theme, Look, Evening theme, Default zoom, Default reading direction), `Scanned pages`, `Look up` (the row `Search site`), `Your data`, `Windows`, the version line. The controls, their words and what they save are unchanged; page keys, the wheel and `Ctrl+F` are blocked as with the dialog. Classic and Japanese keep the dialog.

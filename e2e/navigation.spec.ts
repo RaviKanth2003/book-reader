@@ -91,6 +91,17 @@ async function arrowBox(window: Page, name: ArrowName): Promise<Box> {
   return box
 }
 
+/** The bottom bar's box and its side padding. */
+async function marginBar(window: Page) {
+  const bar = window.locator('[data-margin-bar]')
+  const padding = await window.evaluate(`(() => {
+    const s = getComputedStyle(document.querySelector('[data-margin-bar]'))
+    return [parseFloat(s.paddingLeft), parseFloat(s.paddingRight)]
+  })()`)
+  const [paddingLeft, paddingRight] = padding as [number, number]
+  return { box: (await bar.boundingBox())!, paddingLeft, paddingRight }
+}
+
 test.describe('navigation', () => {
   let launched: LaunchedApp
 
@@ -124,16 +135,26 @@ test.describe('navigation', () => {
       expect(await currentPageOf(window), backward).toBe(2)
     }
 
-    // The arrows sit in the strips beside the reading area, 56 px round, over no page.
+    // The arrows stand at the two ends of the bar (F-059 AC-1), 44 px, over no page.
     await waitRendered(window, 2)
-    const area = await readingArea(window)
+    const bar = await marginBar(window)
     const next = await arrowBox(window, 'Next spread')
     const previous = await arrowBox(window, 'Previous spread')
-    expect(next.x, 'Next spread is in the right strip').toBeGreaterThanOrEqual(right(area) - 1)
-    expect(right(previous), 'Previous spread is in the left strip').toBeLessThanOrEqual(area.x + 1)
-    for (const box of [next, previous]) {
-      expect(Math.abs(box.width - 56)).toBeLessThanOrEqual(1)
-      expect(Math.abs(box.height - 56)).toBeLessThanOrEqual(1)
+    for (const [name, box] of [['Next spread', next], ['Previous spread', previous]] as const) {
+      expect(box.x, `${name} is inside the bar`).toBeGreaterThanOrEqual(bar.box.x - 1)
+      expect(right(box), `${name} is inside the bar`).toBeLessThanOrEqual(right(bar.box) + 1)
+      expect(box.y, `${name} is inside the bar`).toBeGreaterThanOrEqual(bar.box.y - 1)
+      expect(box.y + box.height, `${name} is inside the bar`).toBeLessThanOrEqual(bar.box.y + bar.box.height + 1)
+      expect(Math.abs(box.width - 44)).toBeLessThanOrEqual(1)
+      expect(Math.abs(box.height - 44)).toBeLessThanOrEqual(1)
+    }
+    expect(Math.abs(previous.x - bar.box.x - bar.paddingLeft), 'Previous spread is at the left end').toBeLessThanOrEqual(1)
+    expect(Math.abs(right(bar.box) - bar.paddingRight - right(next)), 'Next spread is at the right end').toBeLessThanOrEqual(1)
+    expect(right(previous)).toBeLessThanOrEqual(next.x)
+    for (const control of await window.locator('[data-margin-bar] :is(button, [role="slider"], h1)').all()) {
+      const box = (await control.boundingBox())!
+      expect(box.x, 'nothing of the bar is left of Previous spread').toBeGreaterThanOrEqual(previous.x - 1)
+      expect(right(box), 'nothing of the bar is right of Next spread').toBeLessThanOrEqual(right(next) + 1)
     }
     for (const page of await shownPages(window)) {
       if (!page.canvas) continue
@@ -162,13 +183,12 @@ test.describe('navigation', () => {
     await expectShown(window, [6, 7])
 
     await waitRendered(window, 2)
-    const area = await readingArea(window)
+    const bar = await marginBar(window)
     const next = await arrowBox(window, 'Next spread')
     const previous = await arrowBox(window, 'Previous spread')
-    expect(right(next), 'Next spread is in the left strip').toBeLessThanOrEqual(area.x + 1)
-    expect(previous.x, 'Previous spread is in the right strip').toBeGreaterThanOrEqual(
-      right(area) - 1
-    )
+    expect(Math.abs(next.x - bar.box.x - bar.paddingLeft), "Next spread is at the bar's left end").toBeLessThanOrEqual(1)
+    expect(Math.abs(right(bar.box) - bar.paddingRight - right(previous)), "Previous spread is at the bar's right end").toBeLessThanOrEqual(1)
+    expect(right(next)).toBeLessThanOrEqual(previous.x)
 
     await arrow(window, 'Next spread').click()
     await expectShown(window, [8, 9])
@@ -246,7 +266,7 @@ test.describe('navigation', () => {
     await expect(window.getByRole('button', { name: 'Next spread', exact: true })).toHaveCount(0)
     await expect(indicator(window)).toHaveCount(0)
     await expect(goToInput(window)).toHaveCount(0)
-    await expect(window.getByRole('button', { name: 'Open a book', exact: true })).toBeVisible()
+    await expect(window.getByRole('button', { name: 'Open a file', exact: true })).toBeVisible()
     expect(launched.messages.filter((m) => m.type === 'error')).toEqual([])
 
     // While another book is loading.
@@ -500,8 +520,8 @@ test.describe('navigation', () => {
       await expectIndicator(window, '168 of 239')
 
       // Resize into single-page mode and back.
-      await setContentSize(app, 1000, 800)
-      await expectInnerSize(window, 1000, 800)
+      await setContentSize(app, 896, 800)
+      await expectInnerSize(window, 896, 800)
       await setCurrentPage(window, 5)
       await expect.poll(async () => (await shownPages(window)).length).toBe(1)
       await expectIndicatorMatchesShown(window, 239)
@@ -544,7 +564,7 @@ test.describe('navigation', () => {
           const outline = (await window.evaluate(
             `(() => { const s = getComputedStyle(document.activeElement); return s.outlineStyle + ' ' + s.outlineWidth })()`
           )) as string
-          expect(outline, `${direction}: focus outline on "${label}"`).toMatch(/^(solid|auto) [1-9]/)
+          expect(outline, `${direction}: focus outline on "${label}"`).toEqual('dashed 2px')
         }
       }
       expect([...reached].sort(), direction).toEqual(['Next spread', 'Previous spread'])

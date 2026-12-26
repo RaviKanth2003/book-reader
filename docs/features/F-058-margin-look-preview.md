@@ -64,6 +64,9 @@ Out (comes in the named feature; not backlog):
   close and start the app, then it starts in Margin and the window's colour before the first paint
   equals Margin's background for the saved theme. A new install, and a `settings.json` whose `look`
   is not one of the three values, show Classic.
+  (Changed by F-067, 2026-12-26: there is no look to choose. Margin is the only look and what
+  every start shows; a saved `classic` or `japanese` reads as Margin and nothing else is lost
+  (F-067 AC-1, AC-2). The Look group, its three radios and the 200 ms are gone.)
 - AC-2 (colours): Given Margin in Light, Sepia and Dark, then the look's tokens equal the colour table
   below; text on its background is at least 4.5:1 and a control's border at least 3:1 in all three;
   in Dark the window, the area around the pages, the toolbar and the panels are `#000000`. The
@@ -72,6 +75,8 @@ Out (comes in the named feature; not backlog):
   15 px, and the page indicator's numbers in Atkinson Hyperlegible Mono; both fonts load from the
   app's own files (no request leaves the app); buttons, fields, panels and cards have 4 px corners and
   no shadow. Given Classic, then the font is Nunito as before.
+  (Changed by F-067, 2026-12-26: nothing is compared with Nunito or Classic any more; the Margin
+  rules stand.)
 - AC-4 (filled means do it, framed means chosen): Given Margin and the Settings dialog, then the
   chosen value of each group (Theme, Evening theme, Look, Default zoom, Default reading direction,
   Read text on scanned pages) has a 2 px ink
@@ -79,6 +84,8 @@ Out (comes in the named feature; not backlog):
   ink text, and only a disabled control is grey on grey; every control in the dialog is 36 px high.
   Search site and the two time fields are 36 px fields, not choice groups. The groups keep their
   native radio inputs, so the arrow keys work as today.
+  (Changed by F-067, 2026-12-26: the Look row is gone; the rule is shown on the other rows of the
+  Settings screen.)
 - AC-5 (focus): Given Margin, when I move with `Tab` through the toolbar and the Settings dialog,
   then the focused control shows a dashed 2 px ring, ink in Light and Sepia and `#FFFFFF` in Dark,
   2 px outside the control, and a chosen control that has focus shows both its frame and the ring.
@@ -97,6 +104,8 @@ Out (comes in the named feature; not backlog):
   take the full width, so "as in Classic" holds for the toolbar and the panels only; the page
   arrows are 44 px on the bar. `F058_AC7_nothingMoves` was narrowed by the tester to match, for
   Margin only.)
+  (Changed by F-067, 2026-12-26: the switch to Classic and back is gone. What stands: no toolbar,
+  the panel 56 px from the left, every rail button inside the window at 1280, 900 and 640 px.)
 
 ## Data and interfaces
 - `settings.json`: `look` accepts `'classic' | 'japanese' | 'margin'`. A new allowed value of an
@@ -175,3 +184,6 @@ again on the merged branch. No full e2e during the migration (plan rule 3).
 ## Open questions
 None. Closed on 2026-12-25 (`docs/reviews/po-decisions-margin.md`, R1 to R7): the font packages are
 named above; Sepia's control border is `#7D7052`; Margin adds its own tokens in its own blocks.
+
+## Changed by F-064 (2026-12-26)
+AC-4 and AC-5: in Margin, Settings is a screen, so "the Settings dialog" there means the Settings screen; a choice group is one row of equal parts and the chosen part has the 2 px ink frame, never a fill. AC-1 is unchanged, with its 200 ms: the Settings dialog reads the Margin fonts while it is open so that the choice is drawn in time, and after the choice the focus is on the screen's first control.

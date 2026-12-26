@@ -34,6 +34,7 @@ import {
 } from './helpers/links'
 import { arrow, blur, dispatchWheel, indicator, setDirection } from './helpers/navigation'
 import { getOpenBook, openPath, setCurrentPage } from './helpers/open-book'
+import { doubleClickAt } from './helpers/record'
 import { openSearch, typeQuery, waitSearchDone } from './helpers/search'
 import {
   chooseSetting,
@@ -420,7 +421,7 @@ test.describe('Back after a jump', () => {
     await window.keyboard.press('Control+l')
     await expect.poll(async () => (await libraryState(window)).shown).toBe(true)
     await expectNoBackButton(window)
-    await recentCard(window, 'outline').click()
+    await doubleClickAt(window, recentCard(window, 'outline'))
     await expect.poll(async () => (await libraryState(window)).shown).toBe(false)
     expect((await getOpenBook(window))?.currentPage).toBe(6)
     await expectHistory(window, [2])
@@ -496,7 +497,7 @@ test.describe('Back after a jump', () => {
         const s = getComputedStyle(document.activeElement)
         return [s.outlineStyle, s.outlineWidth, s.outlineColor]
       })()`)) as string[]
-      expect(ring[0]).toBe('solid')
+      expect(ring[0]).toBe('dashed')
       expect(ring[1]).toBe('2px')
       expect(ring[2], 'focus ring colour').toBe(await tokenValue(window, 'color', '--focus-ring'))
 

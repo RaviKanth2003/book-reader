@@ -56,6 +56,9 @@ Out (comes in the named feature; not backlog):
   `Preface · ends here`), the track, the bookmark ribbon, the page numbers, the next-page arrow. No
   arrow is drawn beside the pages, the reading area is as wide as the window, and the spread has
   F-006's fit size for the area above the bar.
+  (Changed by F-067, 2026-12-26: in a window under 900 px the bar's gaps are 8 px, 12 px from 900
+  px on; with `Back to page N` shown the track gives way down to 64 px. Every control stays inside
+  a 640 px window.)
 - AC-2 (reading direction): Given `rtl.pdf` open in Margin, then the arrow at the left end of the bar
   goes to the next page and the one at the right end to the previous page, `Back to page N` sits at
   the right end, and the track counts from the right. `ArrowLeft`, `ArrowRight`, `PageDown`, `Space`
@@ -172,3 +175,6 @@ again on the branch with F-060 merged in. No full e2e during the migration (plan
 None. Closed on 2026-12-25 (`docs/reviews/po-decisions-margin.md`, R8 to R15): one mark a page, in
 the first highlight's colour; F-041's rule is used as it is; the title stays in the toolbar until
 F-061.
+
+## Changed by F-063 (2026-12-26)
+With a Margin panel open the bar starts right of the panel; under 900 px the panel covers the bar's left end while open.

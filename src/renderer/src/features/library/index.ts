@@ -11,18 +11,28 @@ import { createStore } from 'zustand/vanilla'
 import type { LibraryCoverState } from '../../../../shared/e2e'
 import type { LibraryScan } from '../../../../shared/ipc'
 import { warn } from '../../app-log'
-import { isSameBookPath } from '../../lib/book-file'
+import { isSameBookPath, isSharePath } from '../../lib/book-file'
 import { cardTitle } from '../../lib/book-title'
+import { openPages, openPartner, type OpenPages } from '../../lib/open-pages'
+import { chapterAt, chapterList } from '../../lib/scrubber'
 import { missingOpenBookMessage, removedFolderMessage } from '../../lib/folder-messages'
-import { readCoverTitle, renderCover } from '../../pdf'
+import { readCoverTitle, renderBookPages, renderCover } from '../../pdf'
 import { createLibraryStore, type CoverState, type LibraryState, type LibraryStore } from '../../stores/library-store'
 import { openBookStore } from '../../stores/open-book-store'
 import { noticesStore } from '../../stores/notices-store'
-import { settingsStore } from '../themes'
 import { modalStore } from '../zoom'
 import { bookOpener } from '../open-book'
 import { createCoverQueue, type CoverQueue } from './cover-queue'
 import { addMadeCover } from './made-covers'
+import {
+  failOpenPages,
+  releaseOpenPages,
+  openPagesKey,
+  setOpenChapter,
+  setOpenPictures,
+  takeOpenPages,
+  waitWhileHeld
+} from './open-pages-store'
 
 export const libraryStore: LibraryStore = createLibraryStore()
 
@@ -38,7 +48,7 @@ const MODAL_OWNER = 'library'
 /** A card's `data-cover` value. */
 export function coverAttribute(state: CoverState | undefined): LibraryCoverState {
   if (state === undefined || state === 'loading') return 'loading'
-  if (state === 'shown') return 'shown'
+  if (state === 'shown' || state === 'plain') return state
   return state.error
 }
 
@@ -82,20 +92,16 @@ let previousQueue: CoverQueue | null = null
 
 function currentQueue(): CoverQueue {
   if (queue !== null) return queue
-  // The new queue's first read waits until the cancelled one has settled, so its document is
-  // destroyed before the next one loads (one cover document at a time, AC-2).
-  const before = previousQueue
+  // The new queue starts nothing until the cancelled one has settled, so its document is destroyed
+  // before the next one loads (one cover document at a time, AC-2).
   queue = createCoverQueue({
-    read: async (path) => {
-      if (before !== null) await before.idle()
-      return window.bookReader.libraryRead(path)
-    },
+    read: (path) => window.bookReader.libraryRead(path),
     render: (bytes, signal) => renderCover(bytes, { ...COVER_BOX, signal }),
     readTitle: (bytes, signal) => readCoverTitle(bytes, signal),
     saveTitle: (path, title) => window.bookReader.saveBookTitle(path, title),
     setTitle: (path, title) => libraryStore.getState().setTitle(path, title),
     needs: (path) => (titleOnly.has(path) ? 'title' : 'cover'),
-    titleFailureShows: () => settingsStore.getState().settings.look === 'margin',
+    titleFailureShows: () => true,
     save: async (path, bytes) => {
       await window.bookReader.librarySaveCover(path, bytes)
       // F-027: the card gets the fresh cover only when the item is done (after its title is set), so a
@@ -111,7 +117,7 @@ function currentQueue(): CoverQueue {
       } else libraryStore.getState().setCover(path, state)
     },
     warn
-  })
+  }, previousQueue?.idle())
   return queue
 }
 
@@ -149,6 +155,65 @@ export function requestCover(path: string): void {
   titleOnly.delete(path)
   wanted.add(path)
   currentQueue().request(path)
+}
+
+// ---- the open book's pages (F-070) ---------------------------------------------------------
+
+/** The box each page is fitted into: twice the drawn sheet; a wide page lies across both. */
+const PAGE_BOX = { maxWidth: 352, maxHeight: 496 }
+const WIDE_BOX = { maxWidth: 706, maxHeight: 496 }
+
+/**
+ * The open book asks for the pictures of its two pages and its chapter. Kept in memory for one
+ * book and page; a key that failed stays on F-069's sheets for the session.
+ */
+export function showOpenPages(path: string, page: number, direction: 'ltr' | 'rtl'): void {
+  if (!libraryStore.getState().shown) return
+  const key = openPagesKey(path, page)
+  if (!takeOpenPages(key, direction)) return
+  const q = currentQueue()
+  // The file name and the error's name only: never the title, the chapter or page text (D10).
+  const fail = (reason: string): void => {
+    warn(`[library] the open pages of ${path.split(/[\\/]/).pop() ?? ''} couldn't be made: ${reason}`)
+    failOpenPages(key)
+  }
+  q.setOpenJob({
+    key,
+    run: async (signal) => {
+      await waitWhileHeld(signal)
+      if (signal.aborted) return
+      const result = await window.bookReader.libraryRead(path)
+      if (signal.aborted) return
+      // Nobody looked at the file: no failure, so the pictures are asked for again after it was opened.
+      if (!result.ok && result.notOpened) return releaseOpenPages(key)
+      if (!result.ok) return fail(result.reason)
+      let layout: OpenPages = { kind: 'sides', first: null, second: null }
+      const pictures = await renderBookPages(result.bytes, {
+        signal,
+        onOutline: (entries, pageCount) => {
+          if (signal.aborted) return
+          setOpenChapter(key, chapterAt(chapterList(entries, pageCount), page)?.title ?? null)
+        },
+        choose: async (pageCount, sizeOf) => {
+          const sizes = new Map([[page, await sizeOf(page)]])
+          const partner = openPartner(page, pageCount, false)
+          if (partner !== null) sizes.set(partner, await sizeOf(partner))
+          layout = openPages(page, pageCount, sizes, false)
+          if (layout.kind === 'wide') return [{ page, ...WIDE_BOX }]
+          return [layout.first, layout.second].flatMap((n) => (n === null ? [] : [{ page: n, ...PAGE_BOX }]))
+        }
+      })
+      if (signal.aborted) return
+      setOpenPictures(key, layout, pictures)
+    },
+    timedOut: () => fail('timed out'),
+    failed: (error) => fail(error instanceof Error ? error.name : 'unknown')
+  })
+}
+
+/** The open book is gone: its job is cancelled; finished pictures stay. */
+export function closeOpenPages(): void {
+  queue?.setOpenJob(null)
 }
 
 // ---- scans and folders --------------------------------------------------------------------
@@ -233,6 +298,8 @@ export async function openFromLibrary(path: string): Promise<void> {
   // A newly opened book has hidden the library already (startLibrary). Hiding again here would close one
   // the reader has since reopened: 'opened' comes only after the previous document is destroyed.
   if (outcome === 'unchanged') libraryStore.getState().hide()
+  // A share book is first looked at when it is opened: draw again, so a gone one shows Missing.
+  if (outcome === 'failed' && isSharePath(path) && libraryStore.getState().shown) void refreshLibrary()
 }
 
 /** F-012: "Remove from recent": main drops the entry (files untouched), the list is replaced at once. */

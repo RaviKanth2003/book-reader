@@ -56,7 +56,10 @@ browser.
 - **Five colours** and a **note** on any highlight.
 - A **highlights panel**, grouped by chapter and filtered by colour, to jump to a highlight or
   delete it (with Undo). `J` and `K` walk through them one by one.
-- A **Notebook** in the Library with the highlights and notes of all your books in one place.
+- A **Notebook** with the highlights and notes of all your books in one place. Type a few words to
+  filter it, and click a highlight to open its book there.
+- **Margin notes:** your highlights and notes stand in the margin beside the lines they belong to. Click
+  one and write right there.
 - **Export highlights to Markdown**, ready for Obsidian, Notion or any notes app.
 
 ### Look up
@@ -66,7 +69,10 @@ browser.
   selected words (English, from WordNet 3.1).
 
 ### Library and your data
-- A **Library** with folders, cover thumbnails, recently opened books and reading progress.
+- A **Library** where your books lie in piles on shelves. The book you are reading lies open on top
+  at its two real pages, with **Continue reading**. One click on a book opens its record: cover,
+  page and latest highlights.
+- **Your own shelves:** make a shelf, name it and drag books onto it.
 - **Readable book titles**, taken from the PDF's title or a tidied file name.
 - **Relocate a book** you moved or renamed without losing its highlights and progress.
 - **Backup and restore** of all your app data in one file.
@@ -78,17 +84,12 @@ browser.
 ### Looks
 - **Light, Sepia and Dark** reading themes. Dark is completely black, scanned pages included.
 - An **evening theme** that switches to Sepia or Dark between two times you choose.
-- **Margin (preview)**, the new look: ink on paper. A narrow rail on the left holds every tool, one
-  **View** menu holds zoom, fit, theme, reading direction and fullscreen, and one bar under the pages
-  has the arrows, title, chapter, marks and page number. In its Library your books lie in piles on
-  shelves, the book you are reading lies open on top with **Continue reading**, and one click on a
-  book opens its record: cover, page and latest highlights. Choose it in Settings.
-- The older **Classic** and **Japanese** looks, which Margin will replace when it is finished.
+- One look, **Margin**: ink on paper, like a book on a desk. A narrow rail on the left holds every
+  tool, and its panels open beside it. One **View** menu holds zoom, fit, theme, reading direction and
+  fullscreen, and one bar under the pages has the arrows, title, chapter, marks and page number.
+- The **Notebook** and **Settings** are calm screens of their own, so nothing pops up over your book.
 
-### Coming next
-Still being built for Margin: the open book showing its two real pages, your own named shelves that
-you drag books onto, the panels moved beside the rail, the Notebook and Settings as full screens, and
-notes shown in the margin beside their lines. [`ROADMAP.md`](ROADMAP.md) has the full plan.
+[`ROADMAP.md`](ROADMAP.md) has every decision and what is still planned.
 
 ---
 
@@ -125,7 +126,7 @@ This puts a **Book Reader** shortcut on your desktop. After you pull new changes
 
 ## Using the app
 
-1. **Open a book:** press `Ctrl+O` (or the open button) and choose a PDF. It is added to your
+1. **Open a book:** press `Ctrl+O` (or **Open a file** in the Library) and choose a PDF. It is added to your
    Library.
 2. **Turn pages** with the arrow keys, `Space`/`PageDown`, the mouse wheel or the arrow buttons.
 3. **Zoom** with `Ctrl` + mouse wheel, `Ctrl+=` and `Ctrl+-`. `Ctrl+0` goes back to fit spread.
@@ -140,9 +141,9 @@ This puts a **Book Reader** shortcut on your desktop. After you pull new changes
 7. **Find text:** `Ctrl+F` searches the whole book. `Ctrl+Shift+C` opens the table of contents. After
    a jump, `Alt+Left` takes you back.
 8. **Library:** `Ctrl+L` switches between your book and the Library. Add the folders where you keep
-   your PDFs, and see your progress in each book. In the Margin look, click a book once for its
-   record and double-click to open it. **Notebook** shows the highlights of all your books.
-9. **Settings:** `Ctrl+,` opens them. You can change the theme and the evening theme, the look, the
+   your PDFs, and see your progress in each book. Click a book once for its
+   record and double-click to open it. **New shelf** makes a shelf of your own. **Notebook** shows the highlights of all your books.
+9. **Settings:** `Ctrl+,` opens them. You can change the theme and the evening theme, the
    default zoom and reading direction, OCR for scanned pages, the web search site, and backup or
    restore.
 
@@ -167,6 +168,7 @@ This puts a **Book Reader** shortcut on your desktop. After you pull new changes
 | `Ctrl+Shift+H` | Highlights panel |
 | `B` | Bookmark this page, or remove the bookmark |
 | `Ctrl+Shift+B` | Bookmarks panel |
+| `M` | Margin notes on / off |
 | `J` / `K` | Next / previous highlight |
 | `Ctrl+L` | Library |
 | `Ctrl+,` | Settings |
@@ -267,7 +269,7 @@ page can never become a URL.
 | `npm install` fails | Check `node -v` is 24 or newer, then delete `node_modules` and run `npm install` again |
 | The shortcut opens an old version | Run `npm run build` after pulling changes |
 | A book shows a message instead of pages | The file is damaged, password-protected or not a PDF; the app keeps your current book open |
-| A moved book is marked **Missing** | In the Library, choose **Relocate book…** and pick the file. In the Margin look, click the book first: the button is in its record |
+| A moved book is marked **Missing** | Click the book in the Library and choose **Relocate book…** in its record, then pick the file |
 | Scanned pages can't be selected | Check that the OCR setting is *Automatically* and give the page a moment |
 | Something else went wrong | Logs are in `%APPDATA%\BookReader\logs\` |
 

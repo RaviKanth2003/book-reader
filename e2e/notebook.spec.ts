@@ -21,7 +21,7 @@ import { generated } from './helpers/fixtures'
 import { addViaStore, removeViaPreload, settledHighlights, textInput } from './helpers/highlights'
 import { highlightsFolder, highlightsListing, keyOf, sampleHighlight, writeHighlightsFile } from './helpers/highlights-file'
 import { logLines, makeUserDataDir, storageFolder, type LaunchedApp } from './helpers/launch'
-import { addFolderButton, bookCards, libraryButton, libraryHeading, libraryScope, rescanButton } from './helpers/library'
+import { bookCards, libraryButton, libraryHeading, libraryScope, rescanButton } from './helpers/library'
 import { setWindowContentSize } from './helpers/look'
 import {
   areaHl,
@@ -46,13 +46,12 @@ import {
   setNotebookDelay,
   shimmers,
   showNotebook,
-  tablist,
   textHl,
   tryAgain,
   writeSyntheticHighlights
 } from './helpers/notebook'
 import { openPath, toastTexts } from './helpers/open-book'
-import { makeMovedBook, NEW_NAME, oldWrapper, relocateButton, SUCCESS_TOAST } from './helpers/relocate'
+import { makeMovedBook, NEW_NAME, selectMissing, SUCCESS_TOAST } from './helpers/relocate'
 import { openSettingsWithButton, settingsClose, writeSettingsFile } from './helpers/settings'
 import { firstAppearance, recordFirstAppearance } from './helpers/shimmer'
 import { readTitlesFile } from './helpers/titles'
@@ -112,8 +111,9 @@ test.describe('notebook', () => {
     const { window } = await launchOn(w.userDataDir)
     await settleTitles(w.userDataDir, 3)
 
-    // after an app start the Library shows Books, and no Notebook is shown or loaded
-    await expect(booksTab(window)).toHaveAttribute('aria-selected', 'true')
+    // after an app start the rail's Library is pressed, and no Notebook is shown or loaded
+    await expect(booksTab(window)).toHaveAttribute('aria-pressed', 'true')
+    await expect(notebookTab(window)).toHaveAttribute('aria-pressed', 'false')
     await expect(notebookBody(window)).toHaveCount(0)
     expect((await notebookState(window)).status).toBe('idle')
 
@@ -148,7 +148,8 @@ test.describe('notebook', () => {
     expect(await openPath(window, text)).toMatch(/opened|unchanged/)
     await window.keyboard.press('Control+L')
     await expect(libraryHeading(window)).toBeVisible()
-    await expect(tablist(window)).toBeVisible()
+    await expect(booksTab(window)).toBeVisible()
+    await expect(notebookTab(window)).toBeVisible()
     await showNotebook(window)
     expect(await groupTitles(window)).toEqual(['Outline', 'Highlight text'])
   })
@@ -202,12 +203,13 @@ test.describe('notebook', () => {
       textHl(5, 3, 'no offset here', { createdAt: '2026-11-19T00:00:00.000Z' })
     ])
     const { window } = await launchOn(w.userDataDir)
+    await settleTitles(w.userDataDir, 2)
     await showNotebook(window)
     const pages = (await notebookRows(window)).map((r) => [r.bookTitle, r.pageText])
     expect(pages).toEqual([
-      ['highlight-text', 'ii–1 · pages 2–3'],
-      ['highlight-text', '1 · page 3'],
-      ['outline', 'Page 3']
+      ['Highlight text', 'ii–1 · pages 2–3'],
+      ['Highlight text', '1 · page 3'],
+      ['Outline', 'Page 3']
     ])
   })
 
@@ -239,9 +241,10 @@ test.describe('notebook', () => {
     await writeFile(join(dir, `${key}.json.tmp`), ghostText)
     await writeFile(join(dir, `${key}.bak`), ghostText)
     const { window } = await launchOn(w.userDataDir)
+    await settleTitles(w.userDataDir, 1)
     await showNotebook(window)
 
-    expect(await groupTitles(window)).toEqual(['far', 'old-book', 'highlight-text'])
+    expect(await groupTitles(window)).toEqual(['far', 'old-book', 'Highlight text'])
     const badge = (i: number) => groups(window).nth(i).locator('[data-testid="notebook-badge"]')
     await expect(badge(0)).toHaveText('Network drive')
     await expect(badge(1)).toHaveText('Missing')
@@ -259,9 +262,10 @@ test.describe('notebook', () => {
     const book = await makeMovedBook()
     const launched = await scope.launch({ userDataDir: book.userDataDir })
     const { app, window } = launched
-    await expect(relocateButton(oldWrapper(window))).toBeVisible({ timeout: 20_000 })
+    const relocate = await selectMissing(window)
+    await expect(relocate).toBeVisible({ timeout: 20_000 })
     await stubOpenDialog(app, book.newPath)
-    await relocateButton(oldWrapper(window)).click()
+    await relocate.click()
     await expect.poll(() => toastTexts(window), { timeout: 20_000 }).toEqual([SUCCESS_TOAST(NEW_NAME)])
     await expect
       .poll(async () => Object.values((await readTitlesFile(book.userDataDir))?.titles ?? {}).map((t) => t.title), { timeout: 20_000 })
@@ -403,33 +407,18 @@ test.describe('notebook', () => {
     await expect(countLine(again.window)).toHaveText('5 highlights in 2 books')
   })
 
-  // catches: no empty text, a Notebook tab that starts selected, a tablist without two tabs, arrows that do
-  // nothing, a Rescan button left on the Notebook tab
+  // catches: no empty text, a Notebook button that starts pressed, a Rescan button left on the Notebook
   test('F050_AC6_emptyStateTabsAndRescan', async () => {
     const w = await world({ 'two-pages.pdf': TWO })
     const { window } = await launchOn(w.userDataDir)
-    await expect(tablist(window)).toHaveCount(1)
-    await expect(window.getByRole('tab')).toHaveCount(2)
-    await expect(booksTab(window)).toHaveAttribute('aria-selected', 'true')
+    await expect(booksTab(window)).toHaveAttribute('aria-pressed', 'true')
     await expect(rescanButton(window)).toBeVisible()
 
     await showNotebook(window)
     await expect(emptyState(window)).toHaveText(NOTEBOOK_EMPTY)
     await expect(countLine(window)).toHaveCount(0)
-    await expect(notebookTab(window)).toHaveAttribute('aria-selected', 'true')
+    await expect(notebookTab(window)).toHaveAttribute('aria-pressed', 'true')
     await expect(rescanButton(window)).toHaveCount(0)
-    await expect(addFolderButton(window)).toBeVisible()
-
-    // arrow keys move between the two tabs; the focus ring is drawn
-    await booksTab(window).focus()
-    await window.keyboard.press('ArrowRight')
-    await expect(notebookTab(window)).toBeFocused()
-    const ring = (await notebookTab(window).evaluate(
-      `(() => { const el = document.activeElement; const style = getComputedStyle(el); return style.outlineStyle + '|' + style.boxShadow })()`
-    )) as string
-    expect(ring).not.toBe('none|none')
-    await window.keyboard.press('ArrowLeft')
-    await expect(booksTab(window)).toBeFocused()
   })
 
   // catches: a shimmer shown at once (flicker), none at all, other than three groups, a shimmer on a quick load
@@ -501,55 +490,54 @@ test.describe('notebook', () => {
     }
     const { window } = await launchOn(w.userDataDir)
     await showNotebook(window)
-    const top = (await boxOf(tablist(window))).y
+    const top = (await boxOf(notebookTab(window))).y
     expect(await scrollNotebook(window, 3000)).toBeGreaterThan(1000)
-    await expect(tablist(window)).toBeInViewport()
-    expect(Math.abs((await boxOf(tablist(window))).y - top)).toBeLessThan(2)
+    await expect(booksTab(window)).toBeInViewport()
+    await expect(notebookTab(window)).toBeInViewport()
+    expect(Math.abs((await boxOf(notebookTab(window))).y - top)).toBeLessThan(2)
   })
 
-  // catches: a header whose title, count and badge wrap or overlap in 640 x 480, in any theme or in the Japanese look
-  for (const look of ['classic', 'japanese'] as const) {
-    for (const theme of ['light', 'sepia', 'dark'] as const) {
-      test(`F050_AC6_groupHeaderOnOneLine_${look}_${theme}`, async () => {
-        test.setTimeout(120_000)
-        const w = await world({ 'two-pages.pdf': TWO }, { theme, look })
-        const long = 'A Very Long Book Title That Keeps Going And Going '.repeat(4).trim()
-        await writeSyntheticHighlights(
-          w.userDataDir,
-          `D:\\gone\\${long}.pdf`,
-          Array.from({ length: 12 }, (_, i) => textHl(i + 1, 1 + i, `row ${i}`))
-        )
-        await writeSyntheticHighlights(w.userDataDir, `\\\\nas\\books\\${long} two.pdf`, [textHl(30, 1, 'far')])
-        const { app, window } = await launchOn(w.userDataDir)
-        await setWindowContentSize(app, 640, 480)
-        await showNotebook(window)
-        await expect(groups(window)).toHaveCount(2)
-        for (let i = 0; i < 2; i += 1) {
-          const header = groups(window).nth(i)
-          const parts = [
-            header.locator('[data-testid="notebook-group-title"]'),
-            header.locator('[data-testid="notebook-group-count"]'),
-            header.locator('[data-testid="notebook-badge"]')
-          ]
-          const h = await boxOf(header)
-          const boxes = await Promise.all(parts.map((part) => boxOf(part)))
-          const middle = h.y + h.height / 2
-          for (const b of boxes) {
-            expect(Math.abs(b.y + b.height / 2 - middle), 'one line').toBeLessThan(h.height / 2)
-            expect(b.x).toBeGreaterThanOrEqual(h.x - 1)
-            expect(b.x + b.width).toBeLessThanOrEqual(h.x + h.width + 1)
-          }
-          const byX = [...boxes].sort((a, b) => a.x - b.x)
-          for (let k = 1; k < byX.length; k += 1) {
-            const prev = byX[k - 1]
-            expect((prev?.x ?? 0) + (prev?.width ?? 0), 'no overlap').toBeLessThanOrEqual((byX[k]?.x ?? 0) + 1)
-          }
+  // catches: a header whose title, count and badge wrap or overlap in 640 x 480, in any theme
+  for (const theme of ['light', 'sepia', 'dark'] as const) {
+    test(`F050_AC6_groupHeaderOnOneLine_${theme}`, async () => {
+      test.setTimeout(120_000)
+      const w = await world({ 'two-pages.pdf': TWO }, { theme })
+      const long = 'A Very Long Book Title That Keeps Going And Going '.repeat(4).trim()
+      await writeSyntheticHighlights(
+        w.userDataDir,
+        `D:\\gone\\${long}.pdf`,
+        Array.from({ length: 12 }, (_, i) => textHl(i + 1, 1 + i, `row ${i}`))
+      )
+      await writeSyntheticHighlights(w.userDataDir, `\\\\nas\\books\\${long} two.pdf`, [textHl(30, 1, 'far')])
+      const { app, window } = await launchOn(w.userDataDir)
+      await setWindowContentSize(app, 640, 480)
+      await showNotebook(window)
+      await expect(groups(window)).toHaveCount(2)
+      for (let i = 0; i < 2; i += 1) {
+        const header = groups(window).nth(i)
+        const parts = [
+          header.locator('[data-testid="notebook-group-title"]'),
+          header.locator('[data-testid="notebook-group-count"]'),
+          header.locator('[data-testid="notebook-badge"]')
+        ]
+        const h = await boxOf(header)
+        const boxes = await Promise.all(parts.map((part) => boxOf(part)))
+        const middle = h.y + h.height / 2
+        for (const b of boxes) {
+          expect(Math.abs(b.y + b.height / 2 - middle), 'one line').toBeLessThan(h.height / 2)
+          expect(b.x).toBeGreaterThanOrEqual(h.x - 1)
+          expect(b.x + b.width).toBeLessThanOrEqual(h.x + h.width + 1)
         }
-        // the long title is cut with an ellipsis, not wrapped: it keeps one line's height
-        const title = groups(window).first().locator('[data-testid="notebook-group-title"]')
-        expect((await boxOf(title)).height).toBeLessThan(40)
-      })
-    }
+        const byX = [...boxes].sort((a, b) => a.x - b.x)
+        for (let k = 1; k < byX.length; k += 1) {
+          const prev = byX[k - 1]
+          expect((prev?.x ?? 0) + (prev?.width ?? 0), 'no overlap').toBeLessThanOrEqual((byX[k]?.x ?? 0) + 1)
+        }
+      }
+      // the long title is cut with an ellipsis, not wrapped: it keeps one line's height
+      const title = groups(window).first().locator('[data-testid="notebook-group-title"]')
+      expect((await boxOf(title)).height).toBeLessThan(40)
+    })
   }
 
   // catches: a highlight's text, a note, a book title or a path in a log; a load that logs nothing

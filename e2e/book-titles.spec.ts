@@ -3,7 +3,7 @@
 // password.pdf; PDFs whose Info Title is set in the test (`makeTitledPdf`): "bad-title" (a producer
 // string), a 120-character title, and one titled literally "unread".
 // e2e code has no DOM types: page-side code is a string.
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Locator, type Page } from '@playwright/test'
 import { copyFile, mkdtemp, rm, stat } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -13,16 +13,20 @@ import {
   addFolderFromEmpty,
   bookCard,
   bookKey,
+  cardFileName,
   cardText,
   cardTexts,
   libraryScope,
   libraryReads,
   libraryState,
+  openBookFromLibrary,
   recentCard,
   rescanButton,
+  selectBook,
   waitForAllCovers
 } from './helpers/library'
 import { watchLoadingIndicator, loadingSeen, nativeTitle, openPath, setReadDelay, toastTexts } from './helpers/open-book'
+import { closeRecord, record, recordTitle } from './helpers/record'
 import { copyToTemp } from './helpers/reopen'
 import { expectBlocked } from './helpers/saved'
 import { makeTitledPdf, readTitlesFile } from './helpers/titles'
@@ -72,56 +76,48 @@ async function savedEntry(userDataDir: string, path: string, timeout = 10_000) {
   return (await readTitlesFile(userDataDir))?.titles[key]
 }
 
-interface CardMeasure {
+interface TitleMeasure {
   text: string
-  tooltip: string | null
   dir: string | null
-  cardWidth: number
-  cardHeight: number
-  titleHeight: number
-  titleScrollHeight: number
+  height: number
+  scrollHeight: number
+  width: number
+  scrollWidth: number
   lineHeight: number
   lineClamp: string
-  /** Every element inside the card (and the card) whose content is wider than its box. */
-  overflowing: string[]
+  whiteSpace: string
+  textOverflow: string
 }
 
-/** Measures the card of file `<stem>.pdf` in "All books": its title element is the one holding the title text. */
-async function measureCard(window: Page, stem: string): Promise<CardMeasure> {
-  return (await window.evaluate(`(() => {
-    const card = document.querySelector('[data-book-card][data-file-stem=${JSON.stringify(stem)}]:not([data-recent-books] [data-book-card])')
-    if (!card) throw new Error('no card for ' + ${JSON.stringify(stem)})
-    const label = (card.getAttribute('aria-label') || card.textContent || '').trim()
-      .replace(/\\s*(Damaged|Password-protected|Not a PDF|Can't be read)\\s*$/, '')
-    const all = [card, ...card.querySelectorAll('*')]
-    const titleEl = all.find((el) => el.children.length === 0 && (el.textContent || '').trim() === label)
-    if (!titleEl) throw new Error('no element holds the title text: ' + label)
-    const style = getComputedStyle(titleEl)
-    const lineHeight = parseFloat(style.lineHeight) || parseFloat(style.fontSize) * 1.2
-    return {
-      text: label,
-      tooltip: card.getAttribute('title') || (card.querySelector('[title]') || {getAttribute(){return null}}).getAttribute('title'),
-      dir: titleEl.getAttribute('dir'),
-      cardWidth: card.getBoundingClientRect().width,
-      cardHeight: card.getBoundingClientRect().height,
-      titleHeight: titleEl.getBoundingClientRect().height,
-      titleScrollHeight: titleEl.scrollHeight,
-      lineHeight,
-      lineClamp: style.webkitLineClamp || style.getPropertyValue('-webkit-line-clamp'),
-      overflowing: all.filter((el) => el.scrollWidth > el.clientWidth + 1 && el.clientWidth > 0)
-        .map((el) => el.tagName + ':' + (el.textContent || '').slice(0, 20))
+/** Measures one title element: the one on a lying book, or the one in the book record. */
+function measureTitle(title: Locator): Promise<TitleMeasure> {
+  return title.evaluate((el) => {
+    const host = globalThis as unknown as { getComputedStyle(element: unknown): Record<string, string> }
+    const element = el as unknown as {
+      textContent: string | null
+      getAttribute(name: string): string | null
+      getBoundingClientRect(): { width: number; height: number }
+      scrollHeight: number
+      scrollWidth: number
+      clientWidth: number
     }
-  })()`)) as CardMeasure
+    const style = host.getComputedStyle(element)
+    return {
+      text: (element.textContent ?? '').trim(),
+      dir: element.getAttribute('dir'),
+      height: element.getBoundingClientRect().height,
+      scrollHeight: element.scrollHeight,
+      width: element.clientWidth,
+      scrollWidth: element.scrollWidth,
+      lineHeight: parseFloat(style['lineHeight'] ?? '') || parseFloat(style['fontSize'] ?? '') * 1.2,
+      lineClamp: style['webkitLineClamp'] ?? '',
+      whiteSpace: style['whiteSpace'] ?? '',
+      textOverflow: style['textOverflow'] ?? ''
+    }
+  })
 }
 
-/** Forces the library grids to 140 px columns (the spec's column), whatever the window width. */
-async function useNarrowColumns(window: Page): Promise<void> {
-  await window.evaluate(`(() => {
-    const style = document.createElement('style')
-    style.textContent = '[class*="grid-cols"] { grid-template-columns: repeat(auto-fill, 140px) !important; }'
-    document.head.appendChild(style)
-  })()`)
-}
+const spineTitle = (window: Page, stem: string): Locator => bookCard(window, stem).locator('[data-spine-title]')
 
 test.describe('book titles', () => {
   test('F027_AC1_cardsShowTitlesAndTooltips', async () => {
@@ -145,7 +141,7 @@ test.describe('book titles', () => {
     await addFolderFromEmpty(app, window, folder.dir)
     await waitForAllCovers(window)
 
-    // one table row per card: the hook's title, the card's text and its tooltip
+    // one table row per spine: the hook's title, the spine's text and its label
     const books = (await libraryState(window)).books
     expect(books).toHaveLength(rows.length)
     for (const row of rows) {
@@ -154,13 +150,13 @@ test.describe('book titles', () => {
       const card = bookCard(window, stem)
       await expect(card, row.file).toHaveCount(1)
       expect(await cardText(card), `${row.file}: card text`).toBe(row.title)
-      // the tooltip is the full file name with .pdf
-      expect((await measureCard(window, stem)).tooltip, `${row.file}: tooltip`).toBe(row.file)
+      // the label's second line is the full file name with .pdf
+      expect(await cardFileName(card), `${row.file}: the label's file name`).toBe(row.file)
     }
     expect([...(await cardTexts(window))].sort()).toEqual(rows.map((r) => r.title).sort())
 
-    // the Recent card of an opened book shows the same title
-    await bookCard(window, 'rtl').click()
+    // the Recent spine of an opened book shows the same title
+    await openBookFromLibrary(window, 'rtl')
     await expect.poll(async () => (await libraryState(window)).shown).toBe(false)
     await window.keyboard.press('Control+l')
     await expect.poll(async () => (await libraryState(window)).shown).toBe(true)
@@ -189,33 +185,44 @@ test.describe('book titles', () => {
     const { app, window } = await scope.launch()
     await addFolderFromEmpty(app, window, folder.dir)
     await waitForAllCovers(window)
-    await useNarrowColumns(window)
-    await expect.poll(async () => Math.round((await measureCard(window, 'short')).cardWidth)).toBe(140)
 
-    const short = await measureCard(window, 'short')
-    expect(short.text).toBe('short')
-    for (const stem of ['long-title', longStem]) {
-      const m = await measureCard(window, stem)
+    const long = [
+      { stem: 'long-title', title: LONG_TITLE, fileName: 'long-title.pdf' },
+      { stem: longStem, title: longStem.replaceAll('_', ' '), fileName: `${longStem}.pdf` }
+    ]
+    for (const { stem, title, fileName } of long) {
       const label = `${stem.slice(0, 20)}…`
-      // at most two lines, clamped (the browser draws the "…" of -webkit-line-clamp)
-      expect(m.titleHeight, `${label}: at most two lines`).toBeLessThanOrEqual(m.lineHeight * 2 + 1)
-      expect(m.lineClamp, `${label}: two-line clamp`).toBe('2')
-      expect(m.titleScrollHeight, `${label}: the text is longer than the box (clamped)`).toBeGreaterThan(m.titleHeight + 1)
-      // the card keeps its height, and no card text overflows its box
-      expect(m.cardHeight, `${label}: card height as a one-line card`).toBeCloseTo(short.cardHeight, 0)
-      expect(m.overflowing, `${label}: nothing overflows`).toEqual([])
-      // the tooltip holds the full file name
-      expect(m.tooltip, `${label}: tooltip`).toBe(stem === 'long-title' ? 'long-title.pdf' : `${longStem}.pdf`)
+      // a lying book shows one line, cut off with an ellipsis
+      const lying = await measureTitle(spineTitle(window, stem))
+      expect(lying.text, `${label}: the lying book's title`).toBe(title)
+      expect(lying.dir, `${label}: direction from its letters`).toBe('auto')
+      expect(lying.height, `${label}: one line`).toBeLessThanOrEqual(lying.lineHeight + 1)
+      expect(lying.whiteSpace, `${label}: one line`).toBe('nowrap')
+      expect(lying.textOverflow, `${label}: ellipsis`).toBe('ellipsis')
+      expect(lying.scrollWidth, `${label}: the text is longer than the line`).toBeGreaterThan(lying.width + 1)
+      // the tip holds the full file name
+      expect(await cardFileName(bookCard(window, stem)), `${label}: the file name in the tip`).toBe(fileName)
+
+      // the book record clamps at three lines
+      await selectBook(window, bookCard(window, stem))
+      const inRecord = await measureTitle(recordTitle(window))
+      expect(inRecord.text, `${label}: the record's title`).toBe(title)
+      expect(inRecord.dir).toBe('auto')
+      expect(inRecord.lineClamp, `${label}: three-line clamp`).toBe('3')
+      expect(inRecord.height, `${label}: at most three lines`).toBeLessThanOrEqual(inRecord.lineHeight * 3 + 1)
+      await closeRecord(window).click()
+      await expect(record(window)).toHaveCount(0)
     }
-    expect((await measureCard(window, 'long-title')).text).toBe(LONG_TITLE)
-    expect((await measureCard(window, longStem)).text).toBe(longStem.replaceAll('_', ' '))
-    expect((await measureCard(window, 'short')).overflowing).toEqual([])
 
     // right-to-left text takes its direction from its letters
-    const rtl = await measureCard(window, 'rtl')
+    const rtl = await measureTitle(spineTitle(window, 'rtl'))
     expect(rtl.text).toBe(RTL_TITLE)
     expect(rtl.dir).toBe('auto')
-    expect(rtl.overflowing).toEqual([])
+    for (const stem of ['short', 'rtl']) {
+      const m = await measureTitle(spineTitle(window, stem))
+      expect(m.scrollWidth, `${stem}: nothing overflows`).toBeLessThanOrEqual(m.width + 1)
+    }
+    expect((await measureTitle(spineTitle(window, 'short'))).text).toBe('short')
     await expectBlocked(app, 0)
   })
 
@@ -242,10 +249,8 @@ test.describe('book titles', () => {
           const label = (card.getAttribute('aria-label') || card.textContent || '').trim()
           const all = [card, ...card.querySelectorAll('*')]
           const titleEl = all.find((el) => el.children.length === 0 && (el.textContent || '').trim() === label)
-          const box = (titleEl || card).getBoundingClientRect()
-          const outer = card.getBoundingClientRect()
           const overflow = all.some((el) => el.scrollWidth > el.clientWidth + 1 && el.clientWidth > 0)
-          const entry = { text: label, titleW: box.width, titleH: box.height, cardW: outer.width, cardH: outer.height, overflow }
+          const entry = { text: (titleEl || card).textContent.trim(), overflow }
           const list = (window.__titleLog[stem] = window.__titleLog[stem] || [])
           const last = list[list.length - 1]
           if (!last || JSON.stringify(last) !== JSON.stringify(entry)) list.push(entry)
@@ -260,19 +265,15 @@ test.describe('book titles', () => {
 
     const log = (await window.evaluate(`window.__titleLog`)) as Record<
       string,
-      Array<{ text: string; titleW: number; titleH: number; cardW: number; cardH: number; overflow: boolean }>
+      Array<{ text: string; overflow: boolean }>
     >
     const plain = log['plain_name_book'] ?? []
     expect(plain.length, 'the card showed two states').toBeGreaterThanOrEqual(2)
     // first the cleaned file name, then the title
     expect(plain[0]?.text).toBe('plain name book')
     expect(plain[plain.length - 1]?.text).toBe('The Real Title')
-    // the text changed inside the same box: the sizes never changed and nothing overflowed
+    // nothing overflowed while the text changed (a spine's size comes from its title)
     for (const entry of plain) {
-      expect(entry.titleW).toBeCloseTo(plain[0]?.titleW ?? 0, 0)
-      expect(entry.titleH).toBeCloseTo(plain[0]?.titleH ?? 0, 0)
-      expect(entry.cardW).toBeCloseTo(plain[0]?.cardW ?? 0, 0)
-      expect(entry.cardH).toBeCloseTo(plain[0]?.cardH ?? 0, 0)
       expect(entry.overflow).toBe(false)
     }
 
@@ -303,12 +304,12 @@ test.describe('book titles', () => {
     // error cards: the cleaned file name with F-011's error cover
     expect(await cardText(bookCard(window, 'corrupt'))).toBe('corrupt')
     expect(await cardText(bookCard(window, 'password'))).toBe('password')
-    await expect(bookCard(window, 'corrupt')).toHaveAttribute('data-cover', 'damaged')
-    await expect(bookCard(window, 'password')).toHaveAttribute('data-cover', 'password')
+    await expect(bookCard(window, 'corrupt').locator('[data-spine-reason]')).toHaveText('Damaged')
+    await expect(bookCard(window, 'password').locator('[data-spine-reason]')).toHaveText('Password-protected')
 
     // open the titled books too, so the titles pass through every code path
     for (const stem of ['rtl', 'bad-title', 'long-title']) {
-      await bookCard(window, stem).click()
+      await openBookFromLibrary(window, stem)
       await expect.poll(async () => (await libraryState(window)).shown).toBe(false)
       await window.keyboard.press('Control+l')
       await expect.poll(async () => (await libraryState(window)).shown).toBe(true)

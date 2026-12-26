@@ -48,6 +48,9 @@ function setup(
     networkKey?: (path: string) => string
     scanKeyOf?: (path: string) => string
     bookKey?: (path: string) => string
+    /** Whether the reader opened this path in this session. */
+    openedThisSession?: (path: string) => boolean
+    onOpen?: (path: string) => void
   } = {}
 ) {
   const tree: Record<string, FakeKind> = options.tree ?? { [A]: 'file', [B]: 'file', [C]: 'file' }
@@ -91,6 +94,7 @@ function setup(
   const covers = {
     cached: vi.fn(() => Promise.resolve(new Set(coverFiles.keys()))),
     read: vi.fn((key: string, stamp: string) => Promise.resolve(coverFiles.get(coverFileName(key, stamp)) ?? null)),
+    readLatest: vi.fn<(key: string) => Promise<Uint8Array | null>>(() => Promise.resolve(null)),
     save: vi.fn(() => Promise.resolve())
   }
 
@@ -124,6 +128,8 @@ function setup(
     bookKey: options.bookKey ?? keyOf,
     ...(options.networkKey === undefined ? {} : { networkKey: options.networkKey }),
     ...(options.scanKeyOf === undefined ? {} : { scanKeyOf: options.scanKeyOf }),
+    ...(options.openedThisSession === undefined ? {} : { openedThisSession: options.openedThisSession }),
+    ...(options.onOpen === undefined ? {} : { onOpen: options.onOpen }),
     extraPaths: options.extra ?? (() => []),
     recent: () => Promise.resolve(options.recent ?? []),
     chooseFolder,
@@ -629,6 +635,75 @@ describe('library:scan', () => {
     expect(w.access.allow).toHaveBeenCalledTimes(1)
   })
 
+  // Catches: any library call that touches a Recent share path the reader did not open in this
+  // session (a planted session.json would make the app contact a network host), and a share book
+  // that stays unchecked after it was opened or that is in a library folder.
+  it('F012_backlog_recentShareNotOpenedThisSessionIsNeverTouched', async () => {
+    const share = '\\\\nas\\books\\far.pdf'
+    const bare = '//nas2/books/bare.pdf'
+    const cover = webp()
+    const opened = new Set<string>()
+    const bookKey = vi.fn(keyOf)
+    const recent = [share, bare].map((path) => ({ path, fileName: win32.basename(path), page: 1, pageCount: 0, exists: true }))
+    w = setup({
+      recent,
+      extra: () => [share, bare],
+      files: { [share]: { bytes: PDF, mtimeMs: 5000 } },
+      titles: { [`net_${share}`]: { stamp: '1-1', title: 'Far title' } },
+      bookKey,
+      networkKey: (path) => `net_${path}`,
+      openedThisSession: (path) => opened.has(path),
+      onOpen: (path) => opened.add(path)
+    })
+    w.covers.readLatest.mockImplementation((key) => Promise.resolve(key === `net_${share}` ? cover : null))
+    const touched = (): string[] =>
+      [...w.bookFs.stat.mock.calls, ...w.bookFs.readFile.mock.calls, ...bookKey.mock.calls]
+        .map(([path]) => path)
+        .filter((path) => /^[\\/]{2}/.test(path))
+
+    const scan = await w.library.scan()
+    expect(touched()).toEqual([])
+    // the saved title is shown whatever its stamp; with none, the page has nothing to read
+    expect(scan.recent?.map((book) => book.title)).toEqual([
+      { state: 'read', title: 'Far title' },
+      { state: 'read', title: null }
+    ])
+    // the page's own calls while the Library draws
+    expect(await w.library.getCover(share)).toBe(cover)
+    expect(await w.library.getCover(bare)).toBeNull()
+    expect(await w.library.read(share)).toEqual({ ok: false, path: share, fileName: 'far.pdf', reason: 'unreadable', notOpened: true })
+    await w.library.saveCover(share, webp())
+    await w.library.saveTitle(share, 'Planted')
+    expect(w.covers.save).not.toHaveBeenCalled()
+    expect(w.titles.patch).not.toHaveBeenCalled()
+    expect(touched()).toEqual([])
+
+    // the reader can still open it, and then it is read like any other book
+    await expect(attempt(() => w.library.open('\\\\evil\\x\\y.pdf'))).rejects.toBeInstanceOf(LibraryRefusal)
+    expect([...opened]).toEqual([])
+    expect(w.library.open(share)).toBe(true)
+    expect([...opened]).toEqual([share])
+    expect(await w.library.read(share)).toMatchObject({ ok: true })
+    expect((await w.library.scan()).recent?.[0]?.title).toEqual({ state: 'unread' })
+    expect(touched()).toContain(share)
+    expect(touched()).not.toContain(bare)
+  })
+
+  it('F012_backlog_aShareBookInALibraryFolderIsStillRead', async () => {
+    const share = '\\\\nas\\books\\far.pdf'
+    w = setup({
+      folders: ['\\\\nas\\books'],
+      tree: { [share]: 'file' },
+      extra: () => [share],
+      files: { [share]: { bytes: PDF, mtimeMs: 5000 } },
+      titles: { [keyOf(share)]: { stamp: `${PDF.length}-5000`, title: 'Far title' } },
+      openedThisSession: () => false
+    })
+    // also in the first scan, before the allow-list holds it
+    expect((await w.library.scan()).books[0]?.title).toEqual({ state: 'read', title: 'Far title' })
+    expect(await w.library.read(share)).toMatchObject({ ok: true })
+  })
+
   it('F011_AC5_scanLogLineHasCountsNeverPaths', async () => {
     w = setup({
       folders: ['D:\\Books', 'X:\\Gone'],
@@ -817,5 +892,36 @@ describe('the key of a known book (F-062)', () => {
 
     // a local book outside the folders keeps its usual key
     expect(library.bookKeyOfKnown('E:\\Other\\x.pdf')).toBe(keyOf('E:\\Other\\x.pdf'))
+  })
+})
+
+describe('shelfBook (F-057)', () => {
+  interface Shelving {
+    shelfBook(path: unknown): Promise<unknown>
+  }
+  const shelving = (w: Setup): Shelving => w.library as unknown as Shelving
+
+  // Catches: any path accepted (the page could make book files for files it names), a `..` spelling,
+  // a file that is gone, Recent-only books refused, another key than the scan's.
+  it('F057_AC9_shelfBookRefusals', async () => {
+    const recentOnly = 'E:\\Loose\\r.pdf'
+    const s = setup({ extra: () => [recentOnly], files: { [recentOnly]: { bytes: PDF } } })
+    await s.library.scan()
+    const refused = async (input: unknown, reason: string): Promise<void> => {
+      await expect(shelving(s).shelfBook(input), String(input)).resolves.toEqual({ ok: false, reason })
+    }
+    await refused(42, 'invalid')
+    await refused(null, 'invalid')
+    await refused('D:\\Other\\x.pdf', 'not-listed')
+    await refused('D:\\Books\\sub\\..\\a.pdf', 'not-listed')
+    await expect(shelving(s).shelfBook(A)).resolves.toEqual({ ok: true, path: A, key: keyOf(A) })
+    await expect(shelving(s).shelfBook(recentOnly)).resolves.toEqual({ ok: true, path: recentOnly, key: keyOf(recentOnly) })
+    s.bookFs.stat.mockImplementation(() => Promise.reject(Object.assign(new Error('ENOENT'), { code: 'ENOENT' })))
+    await refused(A, 'missing')
+
+    // the scan's own key, where it differs from the path key
+    const scanned = setup({ scanKeyOf: (path) => `scan_${path.toLowerCase()}` })
+    await scanned.library.scan()
+    await expect(shelving(scanned).shelfBook(A)).resolves.toMatchObject({ ok: true, key: `scan_${A.toLowerCase()}` })
   })
 })

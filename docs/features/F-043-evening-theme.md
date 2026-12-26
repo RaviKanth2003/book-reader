@@ -230,3 +230,6 @@ Gate 2 (2026-12-20, product-owner agent; the builder's two readings, both kept):
    The override surviving a sleep of a day or more (code-review-F-043.md finding 3) was not a
    rule but a backlog fix; it is fixed in backlog batch-19 (2026-12-25, see Override above): a
    pick ends with its evening, also when that end was slept through.
+
+## Changed by F-064 (2026-12-26)
+In the Margin look the Evening theme group and its `From` and `To` fields (Mono 13 px) stand in the `Reading` block of the Settings screen; `Theme (daytime)` and its line show there while the evening theme is in force. Words and rules are unchanged.

@@ -1,15 +1,31 @@
 ---
 id: F-046
 title: Turn a page by hand, step 2: the button and reading scans again
-release: v0.13
-status: ready
+release: none
+status: dropped
 depends_on: [F-009, F-019, F-020, F-025, F-040, F-041, F-044, F-045]
 ---
+
+> **Dropped (learner, 2026-12-26).** "Okay after this version 12. whatever features you have I think you
+> can remove I don't require. Rather than adding new ideas or feature." Not built and no longer planned.
+> The file is kept as history; nothing below is a plan. What follows v0.12 is the closing version,
+> `docs/releases/v1.0-closing.md`.
 
 Gate 1: decided by Fable (product-owner agent) in the learner's place on 2026-12-20
 (`docs/reviews/po-decisions-v0.10.md`). Split from F-044 on the planner's advice; the button
 follows the advisor's advice. Spec review round 1: its blocker and findings are decided and
 applied.
+
+**Revised for Margin on 2026-12-26** (product-owner agent; learner the same day: "Also for the
+already existing features in the v13 you can do margin revision"). Margin is the
+only look (F-067): there is no toolbar; the rail stands at the left (F-061) and the bar at the
+bottom (F-059). What the button does and everything about reading a turned scan again are
+unchanged. Changed: the button is drawn in the ink style (AC-2, UI); the `Tab` order starts from
+the rail and ends at the bar (AC-3); the fullscreen rule about the toolbar's height falls away,
+because nothing lies over the top of the pages any more (AC-4, UI, Decisions 1 and 5); margin
+slips are named in AC-4. AC-1 and AC-5 to AC-7 are unchanged. `status` is back to `draft`:
+**Gate 1 again before the build**, which comes after F-044 and after F-066 (the `Tab` order
+across pages and margins is F-066's).
 
 ## User story
 As a reader of scanned books, I want a button on the page that turns it upright, and I want the
@@ -33,8 +49,9 @@ the list). F-044 made the app able to hold and draw a turn; F-046 puts it in the
   `OcrSaveInput`), `src/main/ocr/ocr-rules.ts` (the input check) and `src/main/ocr/index.ts`
   (`save` writes the field). `save` (lines 79-93) already writes `page-<n>.json` by page and
   replaces an existing file in one atomic write (planner, 2026-12-20), so no new route is needed.
-- **With F-041:** in fullscreen the toolbar is laid over the top of the pages; the button must
-  stay clear of it (UI). **With F-045:** no peek opens while the pointer is on the button.
+- **With F-041 (as converted by F-059 and F-061):** in fullscreen the rail and the bar step back;
+  neither lies over a page's top corner in a normal window, so the button needs no rule of its
+  own (UI). **With F-045:** no peek opens while the pointer is on the button.
 - No new dependency, no new CSS token, no key.
 
 ## Scope
@@ -49,7 +66,7 @@ In:
 Out (goes to `docs/backlog.md`):
 - A shortcut key (with two pages shown a key cannot say which page; Decisions 2)
 - Counter-clockwise as its own control (three presses do it)
-- A toolbar button, a menu, or "turn all pages"
+- A rail button, a View menu item, or "turn all pages"
 - Reading a **text** page again, or correcting OCR text by hand
 - The Library cover of a turned first page
 
@@ -93,28 +110,31 @@ Out (goes to `docs/backlog.md`):
   button is 8 px inside the page box in the page's **top outer corner**: in `outline.pdf` [2, 3]
   page 2 (left) top left and page 3 (right) top right; in `rtl.pdf` [2, 3] page 2 (right) top
   right and page 3 (left) top left; a single or centered page top right. In Light, Sepia and Dark
-  its icon has a contrast of at least 3:1 on its `--surface-raised` disc at full strength.
-- AC-3 (keyboard and names): Given `outline.pdf` with [4, 5] shown, when I press `Tab` from the
-  last toolbar control, then focus goes to page 4's button (first in reading order), then page
-  5's, then the indicator row; a focused button is fully visible with the focus ring, and `Enter`
-  or `Space` turns its page. Given focus on page 5's button and `Enter` (page 5 becomes wide: [4]
-  and [5] are now alone and [5] is shown), then page 5's button still has focus and a second
-  `Enter` turns it to 180°. The `aria-label` and tooltip are `Turn this page (page <label>)` with
-  the label from F-040's `usePageLabels`: page 4 of `outline.pdf` gives `Turn this page (page 1)`;
-  in `two-pages.pdf` (no labels) page 2 gives `Turn this page (page 2)`.
+  its icon has a contrast of at least 3:1 on its paper fill at full strength (ink style, UI).
+- AC-3 (keyboard and names): Given `outline.pdf` with [4, 5] shown and `Margin notes` off, when I
+  press `Tab` from the last control of the rail, then focus goes to page 4's button (first in
+  reading order), then page 5's, then the bar's first control; a focused button is fully visible
+  with the focus ring, and `Enter` or `Space` turns its page. With `Margin notes` on, each page's
+  button comes directly before that page's place in F-066's `Tab` order across margins and pages.
+  Given focus on page 5's button and `Enter` (page 5 becomes wide: [4] and [5] are now alone and
+  [5] is shown), then page 5's button still has focus and a second `Enter` turns it to 180°. The
+  `aria-label` and tooltip are `Turn this page (page <label>)` with the label from F-040's
+  `usePageLabels`: page 4 of `outline.pdf` gives `Turn this page (page 1)`; in `two-pages.pdf`
+  (no labels) page 2 gives `Turn this page (page 2)`.
 - AC-4 (it never gets in the way): Given a page whose link layer has a link area covering the
   page's top outer corner (a unit test of the page layers with a fake link; no fixture has such a
   link), when I click the button, then the page turns, `followLink` is not called and F-045's
   preview does not open while the pointer is on the button. Given `highlight-text.pdf` with a
   text selection on page 2, a press on the button starts no new selection and the selection is
-  still there; given `scanned.pdf`, a press starts no area drag (F-009). Given F-041's fullscreen
-  with `outline.pdf`: the button's top edge is at least the toolbar's height plus 8 px below the
-  window's top edge, with the toolbar shown **and** hidden (the same place in both); with the
-  pointer resting on the button for 2 s its box does not change, the toolbar stays hidden, and a
-  click then turns the page. Given the Library over the book, or `broken-page.pdf` page 7 (it
-  cannot be drawn), then that page has no button; the other pages of `broken-page.pdf` do. Given
-  `links.pdf` with page 3 turned 90°, then F-045's preview of page 1's link to page 3 has a
-  landscape canvas.
+  still there; given `scanned.pdf`, a press starts no area drag (F-009). Given `Margin notes` on
+  at Fit spread, then no button's box overlaps a slip (the slips stand in the margins, the button
+  inside the page). Given F-041's fullscreen with `outline.pdf` at 1280 × 800: each button's box
+  is the same with the rail and the bar shown **and** hidden; with the pointer resting on a
+  button for 2 s its box does not change, the rail and the bar stay hidden (the button is more
+  than 48 px from the left edge), and a click then turns the page. Given the Library over the
+  book, or `broken-page.pdf` page 7 (it cannot be drawn), then that page has no button; the other
+  pages of `broken-page.pdf` do. Given `links.pdf` with page 3 turned 90°, then F-045's preview of
+  page 1's link to page 3 has a landscape canvas.
 - AC-5 (a turned scan is read again): Given `upside-down-scan.pdf` (new fixture) with OCR on
   Automatically and both pages read, then a search for S1's whole sentence finds nothing on page
   2. When I press page 2's button twice (180°) and the page has been read again
@@ -160,21 +180,26 @@ page 2 is `ocr-text.pdf`'s page 2 (S1 and S2) drawn turned by 180°. Added to
   button → turns that page 90° clockwise".
 
 ## UI
-- **`Turn page` button:** a 32 px IconButton (lucide `RotateCw`) on a `--surface-raised` disc with
-  the 1 px `--border`, in the top outer corner of each shown page, 8 px inside the page box.
+- **`Turn page` button:** a 36 px icon button (lucide `RotateCw`, 20 px) in the ink style
+  (`docs/design/margin/buttons.md`: paper fill, ink icon, 1 px edge, corner 4, the stitched focus
+  ring; 36 px is Margin's size for every control), in the top outer
+  corner of each shown page, 8 px inside the page box.
   **Opacity:** 0 when the pointer is not over its page; 0.4 while the pointer is over its page
-  (the page arrows' pattern: there, but quiet); 1 in the page's 72 × 72 px corner area, on hover
-  of the button and on keyboard focus. Fade 150 ms (`--duration-fast`); none with reduced motion.
-  It lies above the link layer, the text layer and the highlight layer.
-- **In F-041's fullscreen (a book shown):** the button never moves when the toolbar comes and
-  goes. Its top edge is at `max(page top + 8 px, toolbar height + 8 px)` from the window's top,
-  with the toolbar shown or hidden, so it is always clear of the toolbar. The pointer on the
-  button counts as "over the page", not as the top edge zone: it does not call the toolbar in.
+  (there, but quiet); 1 in the page's 72 × 72 px corner area, on hover of the button and on
+  keyboard focus. Fade 150 ms (`--duration-fast`); none with reduced motion.
+  It lies above the link layer, the text layer and the highlight layer, and below the rail, a
+  panel on the left and the View menu.
+- **In F-041's fullscreen (a book shown):** the button never moves when the rail and the bar come
+  and go. Nothing lies over the top of the pages in Margin, so the old "toolbar height + 8 px"
+  rule is gone. The pointer on the button counts as "over the page": it calls the rail in only
+  within the rail's own 48 px edge zone (F-061 AC-6). In a window so narrow that the rail, when
+  shown, covers a left page's corner, the rail is on top and the button is reachable again when
+  the rail steps back, and by `Tab`.
 - While the page is drawn again the previous image stays (F-044); with reduced motion there is no
   turning motion.
 - No toast. A scanned page that is being read again shows F-019's chip as for any page in the
   queue; nothing else.
-- Three themes, both looks, focus ring; follows the `ui-design` skill.
+- Light, Sepia and Dark, focus ring; follows the `ui-design` skill.
 
 ## Edge cases
 - Single-page mode: one page, one button, top right
@@ -202,7 +227,7 @@ page 2 is `ocr-text.pdf`'s page 2 (S1 and S2) drawn turned by 180°. Added to
 | AC-1 | e2e (four presses, one page of a spread, 12 fast presses) | `rotated.pdf`, `rotated-ref/page-1.png`, `outline.pdf` |
 | AC-2 | e2e (three opacities read after 300 ms, the named corners in both directions, contrast in three themes, reduced motion) | `outline.pdf`, `rtl.pdf` |
 | AC-3 | e2e (Tab order, Enter and Space, focus kept after the page becomes wide, labels with and without page labels) | `outline.pdf`, `two-pages.pdf` |
-| AC-4 | unit (page layers with a fake link under the corner: no follow, no peek) + e2e (selection kept, no area drag, fullscreen place with the toolbar shown and hidden and the pointer resting 2 s, Library, broken page, peek canvas) | `highlight-text.pdf`, `scanned.pdf`, `outline.pdf`, `broken-page.pdf`, `links.pdf` |
+| AC-4 | unit (page layers with a fake link under the corner: no follow, no peek) + e2e (selection kept, no area drag, no overlap with a margin slip, fullscreen place with the rail and the bar shown and hidden and the pointer resting 2 s, Library, broken page, peek canvas) | `highlight-text.pdf`, `scanned.pdf`, `outline.pdf`, `broken-page.pdf`, `links.pdf` |
 | AC-5 | e2e (search before and after, highlight on the re-read text, other page's file unchanged) | `upside-down-scan.pdf` (new) |
 | AC-6 | unit (queue: requeue, a result for an older turn is dropped) + e2e (`setOcrDelay`, two fast presses and `ocrSaves()`, text page) | `upside-down-scan.pdf` (new), `highlight-text.pdf` |
 | AC-7 | unit (`isStale`; file without `turn`; main's check of `turn`) + e2e (restart while waiting; Off then Automatically; old file not read again) | `upside-down-scan.pdf` (new) |
@@ -221,11 +246,13 @@ page 2 is `ocr-text.pdf`'s page 2 (S1 and S2) drawn turned by 180°. Added to
 Decided by the product-owner agent (`docs/reviews/po-decisions-v0.10.md`); advisor advice taken
 for 1, planner advice for 3.
 1. The control is a corner button on each page, shown faintly (40%) whenever the pointer is over
-   that page and fully in the corner or on focus; it stays clear of F-041's toolbar.
+   that page and fully in the corner or on focus; it stays clear of F-041's toolbar. (2026-12-26,
+   Margin revision: there is no toolbar; the button is drawn in the ink style.)
 2. No shortcut key; clockwise only.
 3. The OCR re-read is part of this feature and uses the existing `ocr:save`.
 4. Every OCR result records its turn, and a result is done only when that turn is the page's
    turn (review blocker): a turned page must never keep text that was read upside down for good.
    This costs one optional field in the OCR file and one check in main.
 5. In fullscreen the button has one fixed place below the toolbar's height, so it never moves
-   under the pointer.
+   under the pointer. (2026-12-26, Margin revision: it keeps one fixed place, the page's corner;
+   the height rule is gone with the toolbar.)

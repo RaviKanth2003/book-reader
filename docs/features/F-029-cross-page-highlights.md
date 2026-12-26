@@ -48,6 +48,9 @@ Out (goes to docs/backlog.md):
   restores both parts, and after a restart nothing is half done. If the pair's two colours
   differ (an older build changed one half), both parts are drawn in the first part's colour and
   the panel row uses it.
+  (Changed by F-067, 2026-12-26: "the controls" means the pill: the pill stands on the first
+  visible part, and its last button, Delete, stays inside the window; in a small window a button
+  may stand beside the page.)
 - AC-4 (export): Given the same book, when I export, then the file says "3 highlights", S3 is
   one quote with the whole sentence under the first page's heading, with its colour and its note
   once.
@@ -133,3 +136,9 @@ Option (b) linked pair (shared groupId, no schema bump); export under the first 
 the note is saved on both parts; pairs made before F-029 stay as two. The spec review's findings
 are applied (round 1), including the must: main's `remove` and `update` use the same pair test as
 the renderer.
+
+## Changed by F-065 (2026-12-26)
+In the Margin look while note margins show (F-065), a linked pair has one slip, in the outer margin of its first shown part's page; pointing at the slip or focusing it outlines both parts, and a click selects the pair.
+
+## Changed by F-066 (2026-12-26)
+In the Margin look while note margins show, a linked pair has one note editor, in the slip of its first shown part's page (F-066); a mouse click on the slip selects the pair and opens it.

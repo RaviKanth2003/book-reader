@@ -32,6 +32,7 @@ import {
   watchOcrChip,
   wordUnion
 } from './helpers/ocr'
+import { doubleClickAt } from './helpers/record'
 import { copyToTemp } from './helpers/reopen'
 import { recentCards } from './helpers/library'
 import { renderedPages, waitWindowIdle, watchCanvasLog, workingSetByType, writeResult, type WorkingSetByType } from './helpers/render-window'
@@ -226,7 +227,7 @@ test.describe('OCR for scanned pages', () => {
     await settingsClose(window).click()
     // D20 (batch-5): the start opens nothing; the last book is first in Recent. Open it from there.
     expect(await getOpenBook(window)).toBeNull()
-    await recentCards(window).first().click()
+    await doubleClickAt(window, recentCards(window).first())
     await expect.poll(async () => (await getOpenBook(window))?.fileName ?? null, { timeout: 30_000 }).toBe('scanned.pdf')
     await waitRendered(window, 1)
     await sleep(4000)

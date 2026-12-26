@@ -33,7 +33,6 @@ import {
   focusInfo,
   highlightsButton,
   hookRows,
-  innerWidth,
   mainBox,
   openPanel,
   pagePill,
@@ -52,7 +51,6 @@ import {
 import { makeUserDataDir, requests, type LaunchedApp } from './helpers/launch'
 import { blur, dispatchWheel, focusedLabel, goToInput } from './helpers/navigation'
 import { getOpenBook, openPath } from './helpers/open-book'
-import { toolbarLayout } from './helpers/settings'
 import { computed, tokenValue } from './helpers/themes'
 import { panelLoadFailedMessage } from '../src/renderer/src/lib/highlight-messages'
 import {
@@ -192,10 +190,10 @@ test.describe('highlights panel', () => {
     expect(Math.abs(mainBefore.width - mainAfter.width - PANEL_WIDTH), 'the reading area narrows by 320 px').toBeLessThanOrEqual(1)
     expect(Math.abs(viewBefore.width - viewAfter.width - PANEL_WIDTH), 'so does the book view').toBeLessThanOrEqual(1)
 
-    // The panel: 320 px wide, on the right edge, full height under the toolbar.
+    // The panel: 320 px wide, on the left beside the 56 px rail, full height.
     const box = await panelBox(window)
     expect(Math.abs(box.width - PANEL_WIDTH)).toBeLessThanOrEqual(1)
-    expect(Math.abs(box.x + box.width - (await innerWidth(window)))).toBeLessThanOrEqual(1)
+    expect(Math.abs(box.x - 56)).toBeLessThanOrEqual(1)
     expect(Math.abs(box.y - mainBefore.y)).toBeLessThanOrEqual(1)
     expect(Math.abs(box.height - mainBefore.height)).toBeLessThanOrEqual(1)
 
@@ -259,75 +257,6 @@ test.describe('highlights panel', () => {
     await finish(launched)
   })
 
-  test('F010_AC1_toolbarOneRowAt640x480WithPanel', async () => {
-    test.setTimeout(180_000)
-    const { launched, window } = await effectiveJava({ page: 2, width: 1280, height: 900 })
-    const { app } = launched
-    const sizeOf = (item: { left: number; right: number; top: number; bottom: number }) => ({
-      width: item.right - item.left,
-      height: item.bottom - item.top
-    })
-
-    // At 1280 px the icon buttons are 40 px wide (zoom/theme are 40x32; direction buttons show text; these are the ones that shrink below 800 px).
-    const wide = await toolbarLayout(window)
-    const icons40 = wide.items
-      .filter((item) => item.tag === 'button' && Math.abs(sizeOf(item).width - 40) < 0.5)
-      .map((item) => item.label)
-    expect(icons40, 'the Highlights button is a 40 px icon button at 1280 px').toContain(HIGHLIGHTS_BUTTON_LABEL)
-    expect(icons40).toContain('Settings (Ctrl+,)')
-    expect(icons40.length, 'zoom and theme buttons are 40 px wide too').toBeGreaterThanOrEqual(5)
-
-    await setContentSize(app, 640, 480)
-    await expectInnerSize(window, 640, 480)
-    await openPanel(window, 'button', 3)
-
-    const { header, items } = await toolbarLayout(window)
-    const labels = items.map((item) => item.label)
-    for (const wanted of [HIGHLIGHTS_BUTTON_LABEL, 'Settings (Ctrl+,)', 'Zoom', 'Reading direction']) {
-      expect(labels, `the toolbar still has "${wanted}"`).toContain(wanted)
-    }
-    // F-013 (learner decision, spike R1): below 800 px the Theme group (3 buttons) leaves the toolbar.
-    const themeLabels = ['Theme', 'Light', 'Sepia', 'Dark']
-    for (const gone of themeLabels) expect(labels, `no "${gone}" control below 800 px`).not.toContain(gone)
-    const staying = icons40.filter((label) => !themeLabels.includes(label))
-    for (const label of staying) expect(labels, `no control is hidden: "${label}"`).toContain(label)
-    expect(header.scrollWidth, 'nothing in the toolbar overflows sideways').toBeLessThanOrEqual(header.clientWidth + 1)
-    for (const item of items) {
-      const what = `${item.tag} "${item.label}"`
-      expect(item.left, `${what}: left edge inside the toolbar`).toBeGreaterThanOrEqual(header.left - 1)
-      expect(item.right, `${what}: right edge inside the toolbar`).toBeLessThanOrEqual(header.right + 1)
-      expect(item.top, `${what}: top inside the toolbar`).toBeGreaterThanOrEqual(header.top - 1)
-      expect(item.bottom, `${what}: bottom inside the toolbar`).toBeLessThanOrEqual(header.bottom + 1)
-    }
-    const centers = items.map((item) => item.centerY)
-    expect(Math.max(...centers) - Math.min(...centers), 'all controls on one row').toBeLessThanOrEqual(1)
-
-    // Learner decision (spike R1): below 800 px every 40 px icon button is 32 px.
-    for (const label of staying) {
-      const item = items.find((candidate) => candidate.tag === 'button' && candidate.label === label)
-      expect(item, `"${label}" is in the toolbar`).toBeDefined()
-      const size = sizeOf(item!)
-      expect(Math.abs(size.width - 32), `"${label}" is 32 px wide, got ${size.width}`).toBeLessThanOrEqual(0.5)
-      expect(Math.abs(size.height - 32), `"${label}" is 32 px high, got ${size.height}`).toBeLessThanOrEqual(0.5)
-    }
-
-    // ADV-07: below 900 px the panel lies over the page, so the reading area keeps the window's 640 px.
-    const main = await mainBox(window)
-    expect(Math.abs(main.width - 640), `the reading area is ${main.width} px wide`).toBeLessThanOrEqual(1)
-    expect(Math.abs((await panelBox(window)).width - PANEL_WIDTH)).toBeLessThanOrEqual(1)
-
-    // Wider windows are unchanged: back at 1280 px the buttons are 40 px again.
-    await setContentSize(app, 1280, 900)
-    await expectInnerSize(window, 1280, 900)
-    const back = await toolbarLayout(window)
-    for (const label of icons40) {
-      const item = back.items.find((candidate) => candidate.tag === 'button' && candidate.label === label)
-      expect(item, `"${label}" is back in the toolbar`).toBeDefined()
-      expect(Math.abs(sizeOf(item!).width - 40), `"${label}" is 40 px wide at 1280 px`).toBeLessThanOrEqual(0.5)
-    }
-    await finish(launched)
-  })
-
   // ---- AC-2 ------------------------------------------------------------------------------
 
   for (const direction of DIRECTIONS) {
@@ -337,9 +266,9 @@ test.describe('highlights panel', () => {
       await openPanel(window, 'button', 3)
       await expect.poll(async () => (await hookRows(window)).length).toBe(3)
 
-      // The panel stays on the right in both reading directions.
+      // The panel stays on the left, beside the rail, in both reading directions.
       const box = await panelBox(window)
-      expect(Math.abs(box.x + box.width - (await innerWidth(window)))).toBeLessThanOrEqual(1)
+      expect(Math.abs(box.x - 56)).toBeLessThanOrEqual(1)
 
       await rowButtonOf(window, h30.id).click()
       await expectShown(window, [30, 31])
@@ -665,8 +594,8 @@ test.describe('highlights panel', () => {
     const launched = await session.launch()
     const { window } = launched
     const button = highlightsButton(window)
-    await expect(window.getByText('Pick a book to start reading')).toBeVisible()
-    await expect(window.getByRole('button', { name: 'Open', exact: true })).toBeVisible()
+    await expect(window.getByText('Your shelf is empty.')).toBeVisible()
+    await expect(window.getByRole('button', { name: 'Open a file', exact: true })).toBeVisible()
     expect(await getOpenBook(window)).toBeNull()
     await expect(button).toHaveCount(0)
 

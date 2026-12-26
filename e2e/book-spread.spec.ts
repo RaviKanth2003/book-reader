@@ -4,7 +4,7 @@ import {
   bookViewMode,
   canvasOf,
   chooseRightToLeft,
-  directionButton,
+  expectDirectionPressed,
   expectHorizontallyCentered,
   expectInnerSize,
   expectInside,
@@ -19,6 +19,7 @@ import {
   waitRendered,
   withinPx
 } from './helpers/book-spread'
+import { inViewMenu } from './helpers/view-menu'
 import { ALLA_PRIMA, book, generated } from './helpers/fixtures'
 import { openHarness, launchApp, type LaunchedApp } from './helpers/launch'
 import { harness } from './helpers/harness'
@@ -65,7 +66,7 @@ test.describe('book spread', () => {
     expect(await openPath(window, book(SPRING))).toBe('opened')
 
     // Left to right is the starting direction.
-    await expect(directionButton(window, 'Left to right')).toHaveAttribute('aria-pressed', 'true')
+    await expectDirectionPressed(window, 'Left to right')
 
     // The cover is on the right half.
     await expectShown(window, [1])
@@ -117,10 +118,10 @@ test.describe('book spread', () => {
 
     await expectShown(window, [1])
     const area = await readingArea(window)
-    withinPx(area.x, 80, 1, 'reading area x')
-    withinPx(area.y, 48, 1, 'reading area y')
-    withinPx(area.width, 1440, 1, 'reading area width')
-    withinPx(area.height, 804, 1, 'reading area height')
+    withinPx(area.x, 56, 1, 'reading area x')
+    withinPx(area.y, 0, 1, 'reading area y')
+    withinPx(area.width, 1544, 1, 'reading area width')
+    withinPx(area.height, 852, 1, 'reading area height')
 
     const check = async (label: string) => {
       await setCurrentPage(window, 2)
@@ -211,9 +212,9 @@ test.describe('book spread', () => {
       await waitRendered(window, mode === 'single' ? 1 : 2)
       expect((await getOpenBook(window))?.currentPage).toBe(3)
     }
-    await step(1000, 'single') // reading area 840
+    await step(896, 'single') // reading area 840: the window less the 56 px rail
     await step(1400, 'spread')
-    await step(1000, 'single')
+    await step(896, 'single')
     await expectNoPageErrors(launched)
   }
 
@@ -239,18 +240,20 @@ test.describe('book spread', () => {
       await window.evaluate(
         `document.documentElement.setAttribute('data-theme', ${JSON.stringify(theme)})`
       )
-      const colors = (await window.evaluate(`(() => {
+      // The direction buttons are in the page only while the View menu is open.
+      const frames = (await inViewMenu(window, () => window.evaluate(`(() => {
         const probe = document.createElement('span')
-        probe.style.backgroundColor = 'var(--accent-soft)'
+        probe.style.color = 'var(--focus-ring)'
         document.body.appendChild(probe)
-        const expected = getComputedStyle(probe).backgroundColor
+        const ring = getComputedStyle(probe).color
         probe.remove()
-        const active = document.querySelector(
-          '[role="group"][aria-label="Reading direction"] button[aria-pressed="true"]'
-        )
-        return { expected, actual: active ? getComputedStyle(active).backgroundColor : 'no button' }
-      })()`)) as { expected: string; actual: string }
-      expect(colors.actual, `${theme}: active toggle background`).toBe(colors.expected)
+        const buttons = [...document.querySelectorAll('[role="group"][aria-label="Reading direction"] button')]
+        const shadows = (pressed) =>
+          buttons.filter((b) => b.getAttribute('aria-pressed') === pressed).map((b) => getComputedStyle(b).boxShadow)
+        return { ring, pressed: shadows('true'), other: shadows('false') }
+      })()`))) as { ring: string; pressed: string[]; other: string[] }
+      expect(frames.pressed, `${theme}: the frame of the choice in force`).toEqual([`${frames.ring} 0px 0px 0px 2px inset`])
+      expect(frames.other, `${theme}: no frame on the other`).toEqual(['none'])
       await screenshot(window, join(outDir, `${theme}-spread.png`))
     }
     await expectNoPageErrors(launched)

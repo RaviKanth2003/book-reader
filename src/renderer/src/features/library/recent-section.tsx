@@ -1,15 +1,10 @@
-// The Recent section of the library (F-012): the books read last, newest first, above "All books".
-// With no recent books it isn't shown.
+// ADV-12 (F-012): the Library's first focus, on the book Enter should open.
 import { useEffect } from 'react'
-import type { LibraryScan, RecentBook } from '../../../../shared/ipc'
-import type { CoverState } from '../../stores/library-store'
-import { removeFromRecent } from './index'
-import { RecentCard } from './recent-card'
 
-export const RECENT_HEADING_ID = 'library-recent'
 export const LIBRARY_HEADING_ID = 'library-heading'
 
-const GRID = 'grid grid-cols-[repeat(auto-fill,minmax(140px,1fr))] gap-6'
+/** The element the Library last focused by itself (not the reader). */
+let ownFocus: Element | null = null
 
 /** ADV-12: puts the focus on the first Recent card (so Enter opens it). False when there is none. */
 export function focusFirstRecentCard(): boolean {
@@ -19,58 +14,27 @@ export function focusFirstRecentCard(): boolean {
     document.querySelector<HTMLElement>('[data-shelf-rows] [data-book-card]') ??
     document.querySelector<HTMLElement>('[data-recent-card] [data-book-card]')
   card?.focus()
+  ownFocus = card
   return card !== null
 }
 
-/** The removed button leaves the page: focus goes to the "Recent" heading, or the "Library" one. */
-export async function removeAndRefocus(path: string): Promise<void> {
-  await removeFromRecent(path)
-  window.setTimeout(() => {
-    const target = document.getElementById(RECENT_HEADING_ID) ?? document.getElementById(LIBRARY_HEADING_ID)
-    target?.focus()
-  }, 0)
+const focusUnmoved = (): boolean => {
+  const active = document.activeElement
+  return active === null || active === document.body || active.id === LIBRARY_HEADING_ID
 }
 
-/** ADV-12: when Recent appears, its first card gets the focus (unless the reader moved it). */
-export function useFocusFirstRecent(focusOnShow: boolean, present: boolean): void {
+/**
+ * ADV-12: when Recent appears, its first card gets the focus (unless the reader moved it). F-069:
+ * Continue reading can come later than the books (the list read before a book was opened); the
+ * focus follows to it if it is still where the Library put it.
+ */
+export function useFocusFirstRecent(focusOnShow: boolean, present: boolean, hasContinue = false): void {
   useEffect(() => {
-    if (!focusOnShow || !present) return
-    const active = document.activeElement
-    if (active === null || active === document.body || active.id === LIBRARY_HEADING_ID) focusFirstRecentCard()
+    if (focusOnShow && present && focusUnmoved()) focusFirstRecentCard()
   }, [focusOnShow, present])
+  useEffect(() => {
+    if (!focusOnShow || !hasContinue) return
+    if (focusUnmoved() || document.activeElement === ownFocus) focusFirstRecentCard()
+  }, [focusOnShow, hasContinue])
 }
 
-export function RecentSection({
-  recent,
-  scan,
-  covers,
-  focusOnShow = false
-}: {
-  recent: RecentBook[]
-  scan: LibraryScan
-  covers: Record<string, CoverState>
-  /** ADV-12: when the section appears, the first card gets the focus (unless the reader moved it). */
-  focusOnShow?: boolean
-}): React.JSX.Element | null {
-  const present = recent.length > 0
-  useFocusFirstRecent(focusOnShow, present)
-  if (!present) return null
-  return (
-    <section data-recent-books="" aria-labelledby={RECENT_HEADING_ID} className="flex flex-col gap-4">
-      <h3 id={RECENT_HEADING_ID} tabIndex={-1} className="text-lg font-extrabold text-text">
-        Recent
-      </h3>
-      <div className={GRID}>
-        {recent.map((book) => (
-          <RecentCard
-            key={book.path}
-            recent={book}
-            scan={scan}
-            state={covers[book.path]}
-            onRemove={(path) => void removeAndRefocus(path)}
-          />
-        ))}
-      </div>
-    </section>
-  )
-}

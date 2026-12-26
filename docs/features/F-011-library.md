@@ -6,6 +6,11 @@ status: done
 depends_on: [F-001, F-002, F-007, F-023, F-024]
 ---
 
+(Changed by F-067, 2026-12-26: the Library is Margin's shelves, piles and book record (F-060,
+F-062, F-069, F-070); cards, folder pills and the toolbar are gone. Where this spec names a card
+or a toolbar button, read the spine, the record and the rail. A cover is made when a book's record
+opens. "Every control inside a 640 x 480 window" is F-061 AC-1 and AC-5.)
+
 ## User story
 As a reader who keeps my books as PDF files in a few folders, I want to choose those folders once
 and see every book in them as a cover, so that my books are one click away instead of a file
@@ -232,3 +237,12 @@ dialog is stubbed with `setFolderDialogResult`.
 
 ## Open questions
 (none; release doc open question 1 decides the scan rules)
+
+## Changed by F-057 (2026-12-26)
+`saved:patch` from the page refuses `shelves` as it refuses `libraryFolders` (AC-5): only main's
+`shelves:*` channels write it. The "Deleted the shelf" message stays as long as "folder removed" does
+(one shared time). The scan result also holds my shelves and each book's `shelfIds`. A path may be put
+on a shelf only if the latest scan or Recent returned it and its file exists.
+
+## Changed by F-051 (2026-12-26)
+`library:open` also accepts the exact `path` strings of the latest `notebook:load` answer (a list of its own in main, empty at start, never a network share path; F-051 "The allow rule"). That list serves opening only: `library:read`, covers, titles and shelves keep the scan and Recent. AC-3's "`Ctrl+F` opens nothing" on the Library holds on the books; on the Margin Notebook `Ctrl+F` puts the focus in the filter box, and `Escape` in that box with text in it clears the box before it returns to the book. The tab is not remembered: `show()` and `hide()` still start on the books.

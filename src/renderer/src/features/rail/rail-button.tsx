@@ -4,18 +4,20 @@ import type { LucideIcon } from 'lucide-react'
 export interface RailButtonProps extends Omit<React.ButtonHTMLAttributes<HTMLButtonElement>, 'aria-label'> {
   name: string
   shortcut?: string
+  /** F-065: words for the label in place of the name (why the button shows nothing now). */
+  hint?: string
   Icon: LucideIcon
   ref?: React.Ref<HTMLButtonElement>
 }
 
-export function RailButton({ name, shortcut, Icon, ...props }: RailButtonProps): React.JSX.Element {
+export function RailButton({ name, shortcut, hint, Icon, ...props }: RailButtonProps): React.JSX.Element {
   return (
     <div data-rail-item="">
-      <button type="button" aria-label={name} {...props}>
+      <button type="button" aria-label={name} aria-description={hint} {...props}>
         <Icon aria-hidden="true" className="size-6" />
       </button>
       <span data-rail-label="" aria-hidden="true">
-        {shortcut === undefined ? name : `${name} (${shortcut})`}
+        {hint ?? (shortcut === undefined ? name : `${name} (${shortcut})`)}
       </span>
     </div>
   )

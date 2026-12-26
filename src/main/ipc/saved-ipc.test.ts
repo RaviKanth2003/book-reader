@@ -104,12 +104,12 @@ describe('the renderer views', () => {
     // fields never show.
     expect(savedGet(deps, 'session')).toEqual({ data: { lastBook: null }, readOnly: false })
     const settings = savedGet(deps, 'settings')
-    expect(settings).toEqual({ data: { testA: 'a-stored', testB: '', theme: 'light', defaultZoom: 'fit-spread', defaultDirection: 'ltr', highlightColor: 'sunny', ocr: 'auto', look: 'classic', searchSite: 'google', eveningTheme: 'off', eveningFrom: '20:00', eveningTo: '07:00' }, readOnly: false })
+    expect(settings).toEqual({ data: { testA: 'a-stored', testB: '', theme: 'light', defaultZoom: 'fit-spread', defaultDirection: 'ltr', highlightColor: 'sunny', ocr: 'auto', look: 'margin', searchSite: 'google', eveningTheme: 'off', eveningFrom: '20:00', eveningTo: '07:00', marginNotes: false }, readOnly: false })
     expect(JSON.stringify(settings)).not.toContain('mystery')
 
     // A valid patch returns only the renderer fields.
     const patched = await savedPatch(deps, 'settings', { testB: 'b' })
-    expect(patched).toEqual({ data: { testA: 'a-stored', testB: 'b', theme: 'light', defaultZoom: 'fit-spread', defaultDirection: 'ltr', highlightColor: 'sunny', ocr: 'auto', look: 'classic', searchSite: 'google', eveningTheme: 'off', eveningFrom: '20:00', eveningTo: '07:00' }, readOnly: false })
+    expect(patched).toEqual({ data: { testA: 'a-stored', testB: 'b', theme: 'light', defaultZoom: 'fit-spread', defaultDirection: 'ltr', highlightColor: 'sunny', ocr: 'auto', look: 'margin', searchSite: 'google', eveningTheme: 'off', eveningFrom: '20:00', eveningTo: '07:00', marginNotes: false }, readOnly: false })
     expect(save).toHaveBeenCalledTimes(1)
     // The unknown field is still written back, though the page never sees it.
     expect(save.mock.calls[0]?.[1]).toMatchObject({ mystery: 7, testB: 'b' })
@@ -121,16 +121,33 @@ describe('the renderer views', () => {
 
   it('F023_AC3_ipcEmptyPatchReturnsViewWithoutSaving', async () => {
     const result = await savedPatch(deps, 'settings', {})
-    expect(result).toEqual({ data: { testA: 'a-stored', testB: '', theme: 'light', defaultZoom: 'fit-spread', defaultDirection: 'ltr', highlightColor: 'sunny', ocr: 'auto', look: 'classic', searchSite: 'google', eveningTheme: 'off', eveningFrom: '20:00', eveningTo: '07:00' }, readOnly: false })
+    expect(result).toEqual({ data: { testA: 'a-stored', testB: '', theme: 'light', defaultZoom: 'fit-spread', defaultDirection: 'ltr', highlightColor: 'sunny', ocr: 'auto', look: 'margin', searchSite: 'google', eveningTheme: 'off', eveningFrom: '20:00', eveningTo: '07:00', marginNotes: false }, readOnly: false })
     expect(save).not.toHaveBeenCalled()
     expect(warn).not.toHaveBeenCalled()
+  })
+})
+
+describe('look through saved:patch (F-067)', () => {
+  // Catches: a patch that still accepts an old look (in memory or on disk), one that applies the
+  // valid half of a mixed patch, and a log line that holds the value.
+  it('F067_AC4_oldLookPatchRefused', async () => {
+    const before = savedGet(deps, 'settings')
+    for (const changes of [{ look: 'classic' }, { look: 'japanese' }, { look: 'classic', theme: 'dark' }]) {
+      warn.mockClear()
+      await expect(savedPatch(deps, 'settings', changes), changes.look).rejects.toBeInstanceOf(Error)
+      expect(savedGet(deps, 'settings'), changes.look).toEqual(before)
+      expect(save, changes.look).not.toHaveBeenCalled()
+      expect(warn, changes.look).toHaveBeenCalledTimes(1)
+      expect(String(warn.mock.calls[0]?.[0])).not.toContain(changes.look)
+    }
+    expect(before.data).toMatchObject({ look: 'margin' })
   })
 })
 
 describe('theme through saved:patch (F-005)', () => {
   it('F005_AC2_ipcPatchesThemeAndRejectsInvalid', async () => {
     const patched = await savedPatch(deps, 'settings', { theme: 'sepia' })
-    expect(patched).toEqual({ data: { testA: 'a-stored', testB: '', theme: 'sepia', defaultZoom: 'fit-spread', defaultDirection: 'ltr', highlightColor: 'sunny', ocr: 'auto', look: 'classic', searchSite: 'google', eveningTheme: 'off', eveningFrom: '20:00', eveningTo: '07:00' }, readOnly: false })
+    expect(patched).toEqual({ data: { testA: 'a-stored', testB: '', theme: 'sepia', defaultZoom: 'fit-spread', defaultDirection: 'ltr', highlightColor: 'sunny', ocr: 'auto', look: 'margin', searchSite: 'google', eveningTheme: 'off', eveningFrom: '20:00', eveningTo: '07:00', marginNotes: false }, readOnly: false })
     expect(save).toHaveBeenCalledTimes(1)
     expect(save.mock.calls[0]?.[1]).toMatchObject({ theme: 'sepia', mystery: 7 })
 
@@ -392,5 +409,30 @@ describe('F-012: afterPatch and the main-only recentBooks', () => {
       expect(String(line)).toContain('not-writable')
       expect(String(line)).not.toContain('x.pdf')
     }
+  })
+})
+
+describe('F-057 shelves in settings.json', () => {
+  // Catches: `shelves` as a renderer field (the page could write any list), or not a saved field at all.
+  it('F057_AC9_savedPatchRefusesShelves', async () => {
+    const shelf = { id: '00000000-0000-4000-8000-000000000001', name: 'Java' }
+    stored['settings'] = { shelves: [shelf] }
+    const fresh = createAppSavedFiles({
+      storage: { load: (name: string) => Promise.resolve({ data: structuredClone(stored[name] ?? {}), readOnly: false }), save } as never,
+      log: { info: vi.fn(), warn, error: vi.fn() },
+      testMode: false
+    })
+    await Promise.all([fresh.settings.load(), fresh.session.load()])
+    const own: SavedIpcDeps = { files: fresh, log: { warn } }
+    const shelves = (): unknown => (fresh.settings.get().data as unknown as { shelves?: unknown }).shelves
+    expect(shelves()).toEqual([shelf])
+    expect(savedGet(own, 'settings').data).not.toHaveProperty('shelves')
+
+    await expect(savedPatch(own, 'settings', { shelves: [] })).rejects.toBeInstanceOf(Error)
+    await expect(Promise.resolve().then(() => savedPatchSync(own, 'settings', { shelves: [] }))).resolves.toMatchObject({
+      ok: false
+    })
+    expect(shelves()).toEqual([shelf])
+    expect(save).not.toHaveBeenCalled()
   })
 })

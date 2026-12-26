@@ -1,12 +1,22 @@
 ---
 id: F-053
 title: OCR language per book
-release: v0.13
-status: draft
+release: none
+status: dropped
 depends_on: [F-019, F-020, F-022, F-012, F-018, F-046]
 ---
 
+> **Dropped (learner, 2026-12-26).** "Okay after this version 12. whatever features you have I think you
+> can remove I don't require. Rather than adding new ideas or feature." Not built and no longer planned.
+> The file is kept as history; nothing below is a plan. What follows v0.12 is the closing version,
+> `docs/releases/v1.0-closing.md`.
+
 **Parked by the learner's v0.12 choice, 2026-12-25.**
+
+**Margin note, 2026-12-26** (product-owner agent): Margin is the only look (F-067). The choice
+lives on the Settings **screen** of F-064, not in the old dialog (`settings-dialog.tsx` in the
+file list below is that screen's file now), and "both looks" under UI means Light, Sepia and
+Dark in Margin. Nothing else changes; the ACs are not rewritten while the spec is parked.
 
 ## User story
 As a reader of scanned books that aren't in English, I want to tell Book Reader which language a

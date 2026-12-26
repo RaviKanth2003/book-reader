@@ -17,10 +17,11 @@ import { directionButton } from './helpers/book-spread'
 import { stubOpenDialog } from './helpers/dialog'
 import { book, generated } from './helpers/fixtures'
 import { logLines, logText, makeUserDataDir } from './helpers/launch'
-import { addFolderFromEmpty, bookCard, bookKey, callBridge, libraryButton, libraryScope, snapshotTree } from './helpers/library'
+import { addFolderFromEmpty, bookKey, callBridge, libraryButton, libraryScope, openBookFromLibrary, snapshotTree } from './helpers/library'
 import { blur, setDirection } from './helpers/navigation'
 import { getOpenBook, openPath, setCurrentPage, toastTexts } from './helpers/open-book'
 import { copyToTemp, readLastBook } from './helpers/reopen'
+import { inViewMenu } from './helpers/view-menu'
 import { expectBlocked } from './helpers/saved'
 import { toolbarDirectionPressed, writeSettingsFile } from './helpers/settings'
 
@@ -108,17 +109,19 @@ test.describe('direction per book', () => {
     await expectDirection(window, 'rtl')
     await expectLeftArrowGoesForward(window)
 
-    // and by its library card
+    // and from the library
     expect(await openPath(window, java)).toBe('opened')
     await expectDirection(window, 'ltr')
     await libraryButton(window).click()
-    await bookCard(window, 'DeepWork').click()
+    await openBookFromLibrary(window, 'DeepWork')
     await expectOpen(window, DEEPWORK)
     await expectDirection(window, 'rtl')
     await expectLeftArrowGoesForward(window)
     // both buttons carry the new tooltip
-    await expect(directionButton(window, 'Left to right')).toHaveAttribute('title', TOOLTIP)
-    await expect(directionButton(window, 'Right to left')).toHaveAttribute('title', TOOLTIP)
+    await inViewMenu(window, async () => {
+      await expect(directionButton(window, 'Left to right')).toHaveAttribute('title', TOOLTIP)
+      await expect(directionButton(window, 'Right to left')).toHaveAttribute('title', TOOLTIP)
+    })
     await expectBlocked(app, 0)
   })
 

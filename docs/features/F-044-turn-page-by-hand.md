@@ -1,16 +1,28 @@
 ---
 id: F-044
 title: Turn a page by hand, step 1: the turn in the page pipeline
-release: v0.13
-status: ready
+release: none
+status: dropped
 depends_on: [F-002, F-003, F-008, F-009, F-012, F-019, F-020, F-025, F-030, F-031, F-032]
 ---
+
+> **Dropped (learner, 2026-12-26).** "Okay after this version 12. whatever features you have I think you
+> can remove I don't require. Rather than adding new ideas or feature." Not built and no longer planned.
+> The file is kept as history; nothing below is a plan. What follows v0.12 is the closing version,
+> `docs/releases/v1.0-closing.md`.
 
 Gate 1: decided by Fable (product-owner agent) in the learner's place on 2026-12-20
 (`docs/reviews/po-decisions-v0.10.md`). The first draft was too large for one pipeline run
 (planner: about 14 files, every drawing path), so it was **split**: F-044 is the turn itself
 (saved, drawn, followed by everything on the page); **F-046** is the reader's button and the OCR
 re-read. Spec review round 2: ready for approval; its findings are applied.
+
+**Revised for Margin on 2026-12-26** (product-owner agent; learner the same day: "Also for the
+already existing features in the v13 you can do margin revision"). Margin is the
+only look (F-067). The turn itself has no control and no look of its own, so one thing changes:
+**margin slips (F-065, F-066) follow a turned page** (new AC-8, one Edge case, one test row).
+AC-1 to AC-7 are unchanged. `status` is back to `draft`: **Gate 1 again before the build**; the
+build comes after F-066 has merged (shared `lib/margin-slips.ts`), never beside it.
 
 ## User story
 As a reader of scanned books, I want a page that was scanned sideways or upside down to be shown
@@ -141,6 +153,17 @@ Out (goes to `docs/backlog.md`):
   the session, nothing is written and the file is byte-identical. Given `broken-page.pdf`, when
   `setPageTurn(7, 90)` runs (page 7 cannot be drawn), then the turn is saved and page 7's error
   placeholder box is landscape.
+- AC-8 (margin slips follow, Margin revision): Given `highlight-text.pdf` at 1600 × 900, Fit
+  spread, `Margin notes` on (F-065), with a text highlight on S1 with a note and one on S2 without
+  (both page 2), then each slip is level with its highlight's first line as F-065 AC says. When
+  page 2 is turned by 180°, then each slip is level with the first drawn line of its highlight on
+  the turned page (F-065's own tolerance), stands in the margin on that page's side, and the two
+  slips have changed their order from top to bottom; hovering a slip still outlines its own
+  highlight. When page 2 is turned by 90° (it becomes wide and is shown alone, AC-3), then its
+  slips are placed by F-065's rule for the spread now shown, none overlaps the page or another
+  slip, and no slip of page 3 is shown. Turned back to 0°, the slips are where they were at the
+  start (within 1 px). With `Margin notes` off, the note badge (F-065) sits on the turned
+  highlight's box. (Unit: `lib/margin-slips.ts` gets the turned boxes; e2e for the three turns.)
 
 ## Data and interfaces
 - `books\<key>.json`: new field `pageTurns: Array<{ page: number; turn: 90 | 180 | 270 }>`,
@@ -179,6 +202,8 @@ Out (goes to `docs/backlog.md`):
 - OCR running or queued when a turn changes: F-044 changes nothing in the queue (F-046 does)
 - Very large books: one page is drawn again; the sizes of the other pages are not read again
 - Both reading directions: AC-3; nothing else differs
+- Margin notes on and a page turned: the slips use the page's drawn boxes after the turn (AC-8);
+  a turn never changes a note or its saved place.
 
 ## Test plan
 | AC | Test type | Fixture |
@@ -190,6 +215,7 @@ Out (goes to `docs/backlog.md`):
 | AC-5 | e2e (200% detail canvas, Dark filter, 12 fast changes and `renders()`) | `highlight-text.pdf` |
 | AC-6 | e2e (area highlight turned and turned back; OCR words on a turned page, cache file unchanged) | `scanned.pdf`, `ocr-text.pdf` |
 | AC-7 | unit (main validation, stored-value rules, sender) + e2e (`changed`, read-only, broken page) | `two-pages.pdf`, `broken-page.pdf` |
+| AC-8 | unit (`lib/margin-slips.ts` with turned boxes) + e2e (slips at 180°, at 90° alone, back at 0°; badge with margins off) | `highlight-text.pdf` |
 
 **Tier guess:** hard (every drawing path; `src/main` and IPC). Full-tier review.
 

@@ -130,6 +130,10 @@ Out (goes to `docs/backlog.md`):
   button or the box's list button and open the box again, the panel stays closed. When another book opens, then the box and
   the panel are closed and no row of the old book is left; `Ctrl+F` in the new book follows the
   same memory. After an app restart the list is closed.
+  (Changed by F-067, 2026-12-26: the list is part of the one Search panel (F-063 AC-3); the count
+  stands in the panel's count line. Closing the panel ends the search, and the field is empty when
+  it opens again, as closing the box always did (F-063 decision 3): "the list was open" is no
+  longer kept apart.)
 - AC-4 (scanned and failed pages): Given `mixed-scanned.pdf` with OCR set to `off` and the query
   `Page`, then the rows are those of the text pages only (pages 1, 2, 5) and the panel repeats the
   box's note about skipped pages (the same sentence as F-014/F-020 show in the box). Given
@@ -161,6 +165,8 @@ Out (goes to `docs/backlog.md`):
   closes the box, F-014). `Escape` is a step back, not a choice: the list is still remembered and
   comes back the next time the box opens (only the two buttons change the memory). The panel is not modal: page keys, the wheel, `Ctrl+G`, `F3`, `J`/`K`
   and `Alt+Left` keep working beside it. With no book open there is no list button.
+  (Changed by F-067, 2026-12-26: one panel at a time on the left, at every width (F-063 AC-1,
+  AC-4); there is no separate box that stays open beside another panel.)
 - AC-7 (size, look, logs): Given AC-3's 1,000 rows, then at most 40 row elements are mounted
   with the list scrolled to the top, the middle and the end (F-010 AC-6's bound). No memory
   comparison (changed 2026-12-25): what the list keeps is bounded by rule, at most 1,000 snippets
@@ -171,6 +177,7 @@ Out (goes to `docs/backlog.md`):
   box, which also sits at the top right, is not covered by it and does not cover the panel's
   header (their boxes don't overlap). After a search for `zebra-quartz-7` and for `Page`, no log
   file holds the query or any snippet text (D10).
+  (Changed by F-067, 2026-12-26: matches on the page are ink outlines (F-063 AC-5).)
 
 ## Data and interfaces
 - **No IPC, no preload, no saved data.**
@@ -278,3 +285,6 @@ Decided by the product-owner agent (`docs/reviews/po-decisions-v0.11.md`, "F-049
 
 ## Open questions
 None.
+
+## Changed by F-063 (2026-12-26)
+In the Margin look the results are the lower part of the one Search panel: a row shows the page's label alone at the left and the snippet with the match underlined. `listOpen` is used in Classic and Japanese only.

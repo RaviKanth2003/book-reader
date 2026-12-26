@@ -48,7 +48,7 @@ export async function copyToTemp(
 
 /**
  * From the next page load on (it runs before the app's scripts), records whether the empty
- * state's heading ("Pick a book to start reading") was ever in the page, and every loading
+ * state's heading ("Your shelf is empty.") was ever in the page, and every loading
  * indicator text. Install it, then `window.reload()`.
  */
 export async function watchEmptyStateFromStart(window: Page): Promise<void> {
@@ -57,7 +57,7 @@ export async function watchEmptyStateFromStart(window: Page): Promise<void> {
     window.__startWatch = state
     const record = () => {
       const text = document.body ? document.body.textContent || '' : ''
-      if (text.includes('Pick a book to start reading')) state.emptySeen = true
+      if (text.includes('Your shelf is empty.')) state.emptySeen = true
       const el = document.querySelector('[data-testid="loading-indicator"]')
       if (el) state.loadingSeen.push(el.textContent || '')
     }

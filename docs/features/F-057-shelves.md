@@ -2,7 +2,7 @@
 id: F-057
 title: Shelves of my own
 release: v0.12
-status: ready
+status: done (review)
 depends_on: [F-011, F-030, F-031, F-060, F-061, F-062, F-069, F-070]
 ---
 
@@ -11,8 +11,9 @@ menu after F-056). Gate 1: `ready` the same day, without a spec-review round (le
 version as quickly as possible"). Revised again the same day for the **Piles** look (`docs/design/margin/library-piles.md`, part 7,
 and the drawing `PilesDrag`): books lie in piles, the drop shows a gap where the book will lie, and
 `Drop here for a new shelf` is in the header. Where this text says "spine" or "row", read "lying
-book" and "shelf" as F-069 builds them. **F-062, F-069 and F-070 have not merged yet: "Check again before the
-build" lists what must be looked at first.** The data part (names, limits, files, IPC rules) is the
+book" and "shelf" as F-069 builds them. **Checked against the merged code on 2026-12-26** (`main` at
+`f6fcfca`: F-060, F-061, F-062, F-069 and F-070 as built); the result is under "Checked against the
+merged code" and the spec is corrected where it differed. The data part (names, limits, files, IPC rules) is the
 one Gate 1 passed on 2026-12-25 (`docs/reviews/po-decisions-v0.12.md`); only what the reader sees
 is new.
 
@@ -27,10 +28,24 @@ my own shelves with dragging to this version". In the Margin look only; Classic 
 no shelves (they leave with F-067 and F-068).
 
 ## Build order and shared files
-- **Team C, last of four** (F-062 → F-069 → F-070 → F-057): all change the Library's shelves and
-  books. It also needs F-061 merged (the Library header is F-061's; this adds one button to it).
+- **Team C, now** (F-062, F-069, F-070 and F-061 are merged). It runs beside Team B's F-063
+  (accepted, merging), F-064 and F-065. **F-051 follows it in Team C** (learner, 2026-12-26;
+  both change `src/main/library/` and `stores/library-store.ts`).
   Never beside another feature that changes `features/library/`, `src/main/library/` or
   `src/main/book-state/`.
+  - Shared with F-063: `styles.css` only (a block of its own at the end).
+  - Shared with F-064: `styles.css`. F-064 reads `spineColour` in `lib/spine.ts`: this feature
+    does not change that function (its rules go into the new `lib/shelf-rows.ts`).
+  - Shared with F-065: `src/shared/ipc.ts` (its one `Settings` field; this one's own block),
+    `src/main/saved/app-files.ts` and `saved-fields.ts` (one settings field each), `styles.css`.
+    The second to merge takes `main` first.
+- **Kept whole** (`docs/orchestration.md`, the split rule; product owner, 2026-12-26): "shelves
+  from the record" would be useful alone, but dragging is not, both parts change the same
+  Library files, no second team is free, and a second run would push F-051 past its condition.
+  The risk is handled inside the one run: **the planner puts the data part first** (rules, main,
+  IPC, the scan, with their unit tests), then the record, then the drag.
+- **Tier: hard** (it writes saved data and changes `src/main`, IPC, the preload, and what backup,
+  restore and relocate carry). The broken-code check covers the data rules only (AC-8, AC-9).
 - **No longer after F-056.** Reading status stays in v0.13 and fits itself to this feature: no
   status tabs, no status filter and no card "More" menu here.
 - Files (the planner confirms): new `src/main/shelves/` (rules pure), `src/main/saved/app-files.ts`
@@ -38,7 +53,10 @@ no shelves (they leave with F-067 and F-068).
   field in `FIELDS`, one setter, `shelfIds` in F-060's position read), `src/main/library/` (scan
   result), `src/shared/ipc.ts` and the preload (own block), `features/library/shelves.tsx`,
   `spine.tsx`, the record (F-062), a new `shelf-name-dialog.tsx` and drag code,
-  `stores/library-store.ts`, `lib/spine.ts` or a new pure `lib/shelf-rows.ts`, `styles.css`.
+  `stores/library-store.ts`, a new pure `lib/shelf-rows.ts`, `styles.css`. As merged, the
+  Library's files are `features/library/shelves.tsx`, `shelf.tsx`, `spine.tsx`,
+  `reading-now.tsx`, `book-record.tsx`, `library-view.tsx` (the header), `shelf-keys.ts`,
+  `shelf-hook.ts`, `shelf-empty.tsx`.
 - Design sources, they win over older text: `docs/design/margin/library-piles.md` (part 7 the
   drag, part 4 the shelf name, part 6 the empty shelf) and the drawing and picture `PilesDrag` in
   `docs/design/pitches/2026-12-25-library-looks/piles-final/`; `screens.md` part 3 (the record's
@@ -142,8 +160,8 @@ Out (goes to docs/backlog.md):
   calls sent together give two shelves with different ids. What a drag carries is never trusted:
   main gets a path and ids and checks them as above. `main.log` holds no shelf name, book path or
   title.
-- AC-10 (it looks like the design; measured at 1280 x 800, Light, two shelves of mine and one
-  folder): each shelf of mine passes F-069's AC-1 and AC-3 measurements (boards of a row at one
+- AC-10 (it looks like the design): measured at 1280 x 800, Light, with two shelves of mine and
+  one folder, each shelf of mine passes F-069's AC-1 and AC-3 measurements (boards of a row at one
   height, the lowest book's foot on the shelf line, books touching, the name under the board).
   `New shelf` is the first button of the header's group, 36 px. No pile has a hole after a book
   left it. During a drag only books of the target pile move, by 34 px; the source book keeps its
@@ -170,7 +188,10 @@ Out (goes to docs/backlog.md):
   (the key is the scan's own). Every reader of the file accepts that (code-reviewer, 2026-12-25,
   for F-056: load, `recent()`, backup, restore, the Notebook); the identity is added by the first
   saved page and the field is kept. Such a file has no page, so its spine stays "never opened"
-  (F-060) and the book is not in Reading now (F-069). To be read again on the code as merged.
+  (F-060) and the book is not in Reading now (F-069). **Read again on the merged code,
+  2026-12-26: it holds, with one change to make** ("Checked against the merged code", point 4):
+  `positions` leaves out every file without a page count, so it must still hand on `shelfIds`
+  for such a file, without a `page` or `pageCount`.
 - **Every write is a `patch`** with `rejectOnSaveFailure: true`, in the file's queue; no file is
   rewritten whole, and a damaged or read-only file is refused, never replaced.
 - **Stale ids:** an id in `shelfIds` with no shelf of that id is not shown and not counted; it
@@ -180,8 +201,9 @@ Out (goes to docs/backlog.md):
 - **Rules** (pure, `src/main/shelves/shelf-rules.ts`, unit-tested): `cleanShelfName(name)`,
   `checkShelfName(name, existing)`, `isShelf`, limits, `shelvesOf(bookFile, shelves)`.
 - **Scan:** `LibraryBook` and `RecentBook` gain `shelfIds` (already filtered to live shelves),
-  read in the same pass as F-060's `page` and `pageCount` (one read of a book file, not two);
-  `LibraryScan` gains `shelves`.
+  read in the same pass as F-060's `page` and `pageCount` and F-070's `direction` (one read of a
+  book file, not two); `LibraryScan` gains `shelves`. "`page` and `pageCount`: both set, or both
+  absent" stays true; `shelfIds` may be there without them.
 - **IPC** (each: sender check, argument rules, read-only check, then one `patch`;
   `shelves:create` with a path checks that both files can be written before it writes either,
   settings first; replies carry a `reason` on refusal: `'not-listed' | 'missing' | 'read-only' |
@@ -194,7 +216,8 @@ Out (goes to docs/backlog.md):
   latest scan plus Recent) and its file must exist.
 - **Renderer, pure** (`lib/shelf-rows.ts`, unit-tested): `shelfRows(scan, shelves)` → my shelves
   A to Z with their books, and each folder's books that are on no live shelf; a shelf's books in
-  the order a folder's shelf uses (F-060), books of several folders merged by that order;
+  the order of `scan.books` (one list for all folders, so no merging rule is needed), then
+  the books that are only in Recent, in Recent's order;
   `dropResult(from, to, ctrl)` → `{ on?, off? }` (AC-3's table).
 - **Dragging:** the planner picks pointer events or HTML drag and drop. Either way: it starts
   only after 6 px with the primary button; the window's file drop (`use-file-drop.ts`, which
@@ -254,6 +277,10 @@ Follows `docs/design/margin/` and the `ui-design` skill's Margin part.
 - A drag that leaves the window, or the window losing focus during a drag: the drag ends, nothing
   changes.
 - The selected book (record open) is dragged: the record stays open and its chips follow.
+- A book that stands in several places (Recent, two of my shelves): the ring is on the copy I
+  clicked; if that copy goes, on the first place the book still stands.
+- A book open in this session whose file was replaced (`changed`): its first shelf change keeps
+  the old book file aside first, as a saved page does (F-012).
 - Dropping a book on a shelf it is already on: nothing changes, no message.
 
 ## Test plan
@@ -282,9 +309,46 @@ Click-through lines (added at Gate 2): "Make a shelf, drag three books onto it, 
 another shelf, take one off in its record; restart: everything is where you put it" and "hold a
 picture of your shelves beside `piles-final/Piles.png`, and one taken while dragging beside `PilesDrag.png`".
 
-## Check again before the build (F-062, F-069, F-070 and F-061 must be merged first)
-The product owner reads the merged code and corrects this spec where it differs, before the
-planner starts:
+## Checked against the merged code (product owner, 2026-12-26, `main` at `f6fcfca`)
+The five points below were read on the merged code; this is what was found. The planner starts
+from here.
+
+1. **The record (F-062, laid out anew in F-070):** `book-record.tsx` has, top to bottom: cover
+   with title, file name and page line beside it; the full-width main button; `Latest
+   highlights`; `All <n> highlights in the Notebook`; `File` with the path; `Remove from recent`
+   at the foot. **`Shelves` goes between the main button and `Latest highlights`**, as the UI
+   part says. A missing book's record has `Relocate book…` as its main button and gets no
+   `Shelves` block. The selection is `{ path, fromRecent }` in `stores/library-store.ts`, and a
+   book's key is `recent|<path>` or `folder|<path>` (`bookKey` in `spine.tsx`): **both must
+   learn a third place, "on shelf <id>"**, because one book can now stand in several places.
+   A book selects in its `onClick` (`useShelfBook`, which also arms the double-click with
+   `setPendingOpen`): **a press that became a drag must swallow that click and arm nothing.**
+2. **Shelves and piles (F-069, F-070):** `shelves.tsx` builds the list (Reading now, `Recent`,
+   then one shelf a folder); my shelves go between `Recent` and the folders. `shelf.tsx` draws
+   one shelf for both kinds (a `folder` prop marks a folder's shelf; `shelfCount` in
+   `lib/spine.ts` writes `3 books`; `Show all <n>` and the one `Tab` stop are there). `piles`
+   cuts a list into piles of 5 to 8 by file name, so a drop runs it again for the target shelf
+   and only piles near the new book change. Drag sources: a lying book (`spine.tsx`), the open
+   book's button and the pile beside it (`reading-now.tsx`); `Continue reading` is not one.
+   The page pictures (F-070) are not touched. AC-10 reuses F-069's AC-1 and AC-3 measurements.
+3. **The header (F-061):** `library-view.tsx`, already sticky, wraps on a narrow window; its
+   group is `Add folder`, `Rescan`, `Open a file`. With `New shelf` first they are the "four
+   buttons" of AC-5.
+4. **Saved data (decided on this code):** a book file without an identity is safe. Its readers:
+   `load` (a null stored `book` counts as the same book; the page is 1), `recent()` (only for
+   paths in Recent, which have an identity), `keepLastBookPage` (adds the identity and page: as
+   wanted), relocate (`{ ...old, book }`: every declared field is copied, so `shelfIds` follows;
+   a file without an identity is treated as "no file", which is the edge case above), backup and
+   restore (whole files, version from `BOOK_STATE_FILE`), the Notebook (reads `pageOffset`
+   only), F-062's highlights read (highlights files only). **One thing differs:** `positions`
+   in `book-state.ts` drops a file whose page count is 0, so a never-opened shelved book would
+   lose its `shelfIds` in the scan. The pass must return them for such a file, without `page`
+   or `pageCount`; a file with neither is still left out. `positions` reads only keys that have
+   a file or a loaded entry (`storedKeys`), 32 at a time: unchanged. A shelf change goes through
+   the book's own queue and entry (`entryOf`), so a book open in this session sees it.
+5. **`use-file-drop.ts`** still reacts to `Files` only.
+
+The list that was checked:
 1. F-062: the record's order of blocks and where `Shelves` goes; the selection in the store; that
    a press that becomes a drag does not also select.
 2. F-069 and F-070: the shelf and pile components and the name line; `piles` and `flowShelves`
@@ -314,6 +378,37 @@ boards and name line), `shelves.tsx`, `spine.tsx` (the lying book), `reading-now
 `gridColumns`, `piles`, `flowShelves`, `readingNow`, `moveInShelf`. A drop must run `piles` again
 for the target shelf and keep the roving `Tab` stop on the dropped book.
 
+## As built (Gate 2, product owner, 2026-12-26)
+Accepted: `docs/reviews/po-decisions-margin.md`, "F-057 Gate 2". Where the text above differs, this
+part is the rule.
+- **Refusals (AC-9):** a refused call answers `{ ok: false, reason }`; only a wrong sender rejects
+  (Electron drops an error's extra fields on the way to the page).
+- **`shelfIds` is read leniently**, like `shelves`: any array is valid, each item is checked when
+  read, and a bad item stays in the file.
+- **A book dropped on `Drop here for a new shelf` is added** to the new shelf, also when it was
+  dragged from one of my shelves (it stays on the old one). A drag with `Ctrl` onto a folder's
+  shelf, and a drag from `Java` to `Reference` when the book is on both, change nothing.
+- **`n books not on a shelf`** stands on a folder's label only once I have a shelf of mine; before
+  that the label is F-069's.
+- **No folder and no Recent book:** the Library is F-069's empty screen, without a header, and my
+  shelves are not shown; they are back with the first folder or book.
+- **Relocate onto a file that already stands on a shelf at its new place:** F-030's rule holds.
+  The old book's data (with its shelves) is written and the file that was there is kept on disk
+  as `.replaced-…`; a shelf mark made at the new place before the relocate is not carried over.
+- **A damaged book file** is checked before it is loaded and refused as read-only: nothing is
+  renamed. Opening the book recovers it (F-012); then it can be put on a shelf.
+- **`Tab` with the record open:** from the last control of the shelves it goes on to the rail and
+  the header (before, it went round between the record and the shelves). `Shift+Tab` back from the
+  header goes into the record and skips the controls after the chosen book; forwards reaches them.
+- **A refused `New shelf` with a book** (dropped, or `New shelf…` in the record) says `Couldn't put
+  this book on the shelf. Rescan the library and try again.` also when the reason is a file that
+  can't be written; with 30 shelves it says the limit hint. Without a book it names the shelf
+  (`Couldn't change the shelf "<name>". …`). When the shelf was made but the book's file couldn't
+  be saved, the shelf stays and the same book message shows.
+- **A long shelf name** is cut with an ellipsis before its count; the count is always whole.
+- **Not as drawn, fast lane:** during a drag onto the tallest pile of a row the lifted books and
+  the dashed frame reach the name line of the shelf above (`docs/backlog.md`).
+
 ## Decisions
 Learner, 2026-12-25: at most 30 shelves; a name has at most 40 characters; deleting a shelf shows
 Undo instead of "Are you sure?" ("yes to all"). The same day: shelves with dragging, in this
@@ -340,6 +435,13 @@ reader's everyday use first):
 7. Rename and Delete are two icon buttons beside the shelf's label, and the tick list opens in
    place: no menu component is needed, so nothing waits for another feature's menu.
 8. Reading status (F-056) fits itself to this later; this spec no longer mentions it.
+
+Product owner, 2026-12-26 (after the check against the merged code):
+10. Kept whole, hard tier, the data part first in the plan (Build order).
+11. A never-opened book may get a book file without an identity; `positions` hands on its
+    `shelfIds` (point 4).
+12. The selection and a book's key learn "on shelf <id>"; the ring is on the copy that was
+    clicked.
 
 ## Open questions
 None.

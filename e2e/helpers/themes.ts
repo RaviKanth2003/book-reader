@@ -1,27 +1,63 @@
-// Helpers for F-005's e2e: the theme control, token probes, and pixel luminance.
+// Helpers for F-005's e2e: the theme control, token probes, and pixel luminance. The control is the
+// View menu's Theme group while a book is shown, and Settings' Theme radios anywhere else (F-067).
 // e2e code has no DOM types: page-side code is a string.
 import { createCanvas, loadImage } from '@napi-rs/canvas'
 import { expect, type Locator, type Page } from '@playwright/test'
+import { settingsScreen, settingsRadio } from './settings'
+import { inViewMenu, openViewMenu, rail, RAIL, railButton, viewGroup, viewMenu } from './view-menu'
 
 export type ThemeName = 'Light' | 'Sepia' | 'Dark'
 export const THEME_NAMES: readonly ThemeName[] = ['Light', 'Sepia', 'Dark']
 export const themeValue = (name: ThemeName): string => name.toLowerCase()
 
-/** The theme control's button (`group "Theme"` → button `name`). */
+/** The View menu's theme button. It is only in the page while the menu is open: see `inViewMenu`. */
 export const themeButton = (window: Page, name: ThemeName): Locator =>
-  window.getByRole('group', { name: 'Theme' }).getByRole('button', { name, exact: true })
+  viewGroup(window, 'Theme').getByRole('button', { name, exact: true })
 
-/** The toolbar (`<header>`). */
-export const toolbar = (window: Page): Locator => window.locator('header').first()
+/** The rail, where the toolbar's controls are now. */
+export const toolbar = rail
+
+/**
+ * Runs `act` with the theme choices on screen: `choice` gives the View menu's button or, with
+ * Settings open or no page shown, the radio of the Settings screen, which is then closed again.
+ */
+async function withThemes(
+  window: Page,
+  act: (choice: (name: ThemeName) => Locator, checked: 'aria-pressed' | 'radio') => Promise<void>
+): Promise<void> {
+  const radios = (): Promise<void> => act((name) => settingsRadio(window, 'Theme', name), 'radio')
+  if ((await settingsScreen(window).count()) > 0) return radios()
+  if ((await railButton(window, 'View').count()) > 0) {
+    return inViewMenu(window, () => act((name) => themeButton(window, name), 'aria-pressed'))
+  }
+  await window.keyboard.press('Control+,')
+  await expect(settingsScreen(window)).toBeVisible()
+  await radios()
+  await window.keyboard.press('Escape')
+  await expect(settingsScreen(window)).toHaveCount(0)
+}
 
 /** The reading area (`<main aria-label="Reading area">`). */
 export const readingArea = (window: Page): Locator => window.getByRole('main', { name: 'Reading area' })
 
-/** Clicks the theme button. Checks first that the control exists (a feature assertion, not a timeout). */
-export async function chooseTheme(window: Page, name: ThemeName): Promise<void> {
-  const button = themeButton(window, name)
-  await expect(button, `the "${name}" button of the Theme group`).toHaveCount(1)
-  await button.click()
+/** Clicks the theme's button or radio. Checks first that it exists (a feature assertion, not a timeout). */
+export function chooseTheme(window: Page, name: ThemeName): Promise<void> {
+  return withThemes(window, async (choice) => {
+    await expect(choice(name), `the "${name}" choice of the Theme group`).toHaveCount(1)
+    await choice(name).click()
+  })
+}
+
+/** Checks that `name` is the one chosen theme of the control. */
+export function expectThemeChosen(window: Page, name: ThemeName): Promise<void> {
+  return withThemes(window, async (choice, checked) => {
+    for (const other of THEME_NAMES) {
+      const on = other === name
+      const what = `${other} is ${on ? '' : 'not '}chosen after ${name}`
+      if (checked === 'radio') await expect(choice(other), what).toBeChecked({ checked: on })
+      else await expect(choice(other), what).toHaveAttribute('aria-pressed', String(on))
+    }
+  })
 }
 
 /** `<html data-theme>`. */
@@ -62,38 +98,39 @@ export function computed(
 }
 
 /**
- * Asserts the theme is applied: `<html data-theme>`, the toolbar's background (the `--surface`
- * probe), and `aria-pressed` on the three buttons. Retries, because colors fade over 150 ms.
+ * Asserts the theme is applied: `<html data-theme>`, the rail's background (the `--surface`
+ * probe), and which of the three choices is on. Retries, because colors fade over 150 ms.
  */
 export async function expectThemeApplied(window: Page, name: ThemeName): Promise<void> {
   await expect.poll(() => htmlTheme(window), { message: `data-theme after "${name}"` }).toBe(themeValue(name))
   const surface = await tokenValue(window, 'backgroundColor', '--surface')
   expect(surface, '--surface is defined').not.toBe('rgba(0, 0, 0, 0)')
   await expect
-    .poll(() => computed(window, 'header', 'backgroundColor'), {
-      message: `toolbar background in ${name}`
+    .poll(() => computed(window, RAIL, 'backgroundColor'), {
+      message: `rail background in ${name}`
     })
     .toBe(surface)
-  for (const other of THEME_NAMES) {
-    await expect(themeButton(window, other), `aria-pressed of ${other} after ${name}`).toHaveAttribute(
-      'aria-pressed',
-      other === name ? 'true' : 'false'
-    )
-  }
+  await expectThemeChosen(window, name)
 }
 
-/** The aria-label of the focused element (null when none). */
+/** The aria-label of the focused element, or a button's text without one (null when none). */
 export function focusedName(window: Page): Promise<string | null> {
   return window.evaluate(
-    `(() => { const el = document.activeElement; return el ? el.getAttribute('aria-label') : null })()`
+    `(() => {
+      const el = document.activeElement
+      if (!el) return null
+      return el.getAttribute('aria-label') ?? (el.tagName === 'BUTTON' ? el.textContent.trim() : null)
+    })()`
   ) as Promise<string | null>
 }
 
 /**
- * Moves the focus with `Tab` until a theme button has it (the control must be reachable), then
- * with `Tab` / `Shift+Tab` until `target` has it. Gives up after 15 presses each.
+ * Opens the View menu when it is closed, moves the focus with `Tab` until a theme button has it (the
+ * control must be reachable), then with `Tab` / `Shift+Tab` until `target` has it. Gives up after 15
+ * presses each. The menu stays open.
  */
 export async function tabToTheme(window: Page, target: ThemeName): Promise<void> {
+  if ((await viewMenu(window).count()) === 0) await openViewMenu(window)
   const current = async (): Promise<ThemeName | null> => {
     const label = await focusedName(window)
     return THEME_NAMES.find((n) => n === label) ?? null

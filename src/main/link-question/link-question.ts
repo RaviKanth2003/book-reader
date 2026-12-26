@@ -14,7 +14,7 @@
 import type { WebContents } from 'electron'
 import { checkExternalUrl } from '../../shared/external-url'
 import type { LinkQuestionData, OpenExternalResult } from '../../shared/ipc'
-import { isLook, isTheme, type Look, type Theme } from '../../shared/themes'
+import { DEFAULT_LOOK, isLook, isTheme, type Look, type Theme } from '../../shared/themes'
 import type { Log } from '../log'
 
 /** "Open" is ignored this long after the view's page has loaded: a key held down can't land on it. */
@@ -54,7 +54,7 @@ export interface LinkQuestionDeps {
   pageUrl: string
   /** The saved theme, for a request without a shown theme; read then. Throws or invalid → 'light'. */
   theme(): Theme
-  /** F-033's look; read once per question. Throws or invalid → 'classic'. */
+  /** F-033's look; read once per question. Throws or invalid → 'margin' (F-067). */
   look(): Look
   /** Looked up on `shell` at call time (e2e stub). */
   openExternal(url: string): Promise<void>
@@ -155,9 +155,9 @@ export function createLinkQuestion(deps: LinkQuestionDeps): LinkQuestion {
   const readLook = (): Look => {
     try {
       const look = deps.look()
-      return isLook(look) ? look : 'classic'
+      return isLook(look) ? look : DEFAULT_LOOK
     } catch {
-      return 'classic'
+      return DEFAULT_LOOK
     }
   }
 

@@ -1,14 +1,27 @@
 ---
 id: F-042
 title: Facing-pages shift
-release: v0.13
-status: ready
+release: none
+status: dropped
 depends_on: [F-003, F-012, F-021, F-030, F-031, F-037, F-038, F-039, F-040]
 ---
+
+> **Dropped (learner, 2026-12-26).** "Okay after this version 12. whatever features you have I think you
+> can remove I don't require. Rather than adding new ideas or feature." Not built and no longer planned.
+> The file is kept as history; nothing below is a plan. What follows v0.12 is the closing version,
+> `docs/releases/v1.0-closing.md`.
 
 Gate 1: decided by Fable (product-owner agent) in the learner's place on 2026-12-20
 (`docs/reviews/po-decisions-v0.10.md`). The one question that was the learner's, the new line in
 D17, was answered "okay" on 2026-12-20; D17 in `ROADMAP.md` now holds it.
+
+**Revised for Margin on 2026-12-26** (product-owner agent; learner the same day: "Also for the
+already existing features in the v13 you can do margin revision"). Margin is the only look
+(F-067). What the feature does is unchanged; **the switch is the View menu item `Shift pages by
+one`** (F-061), no longer a toolbar toggle, and the indicator's words are read from the bottom bar
+(F-059). Changed: Build order "Control", Scope, AC-2, AC-5, AC-6, UI, the test plan's AC-2 row and
+Decision 6. `status` is back to `draft`: **Gate 1 again before the build**
+(`docs/design/margin/plan.md`, "After the migration").
 
 ## User story
 As a reader of a PDF that has no cover page or an extra blank page, I want to shift the pairing by
@@ -33,8 +46,9 @@ Principle 1 "Feels like a book"; idea 2 in `docs/reviews/feature-ideas-2026-11-2
   unchanged. Everything that reads spreads (F-004 navigation, F-024 prefetch, F-037
   `isSamePlace`, F-038 pages left, F-039 "first page of the shown spread", F-040 "lower page of the
   spread") reads the result and needs no change of its own.
-- **Control:** `features/open-book/toolbar.tsx`, next to `features/book-spread/direction-toggle.tsx`
-  (F-041 edits the toolbar before: one after the other).
+- **Control:** one item in F-061's View menu (`features/rail/`, built from the shared menu
+  component), under the reading-direction group. Never beside a feature that changes the View
+  menu.
 - No new dependency, no new CSS token, no new key.
 
 ## Scope
@@ -42,7 +56,7 @@ In:
 - One saved switch per book, `facingShift` (default off)
 - With the switch on, pairing starts at page 1: pages 1-2, 3-4, ... instead of the cover alone and
   then 2-3, 4-5
-- A toolbar toggle beside the reading direction, with a state the reader can see
+- The View menu item `Shift pages by one`, with a state the reader can see
 - The reading position stays the same page when the switch changes (D16)
 - Both reading directions; the saved switch is carried by relocate (F-030) and backup/restore
   (F-031), because both copy the whole `books\<key>.json`
@@ -90,14 +104,17 @@ outline. Added to `scripts/generate-fixtures.mjs`, `FIXTURES.md` and `verify-fix
   equal to today's for every fixture in the table (unit test; today's F-003 unit tests pass
   unchanged).
 - AC-2 (the switch in the app): Given `outline.pdf` open at page 4 in a 1600 × 900 window (spread
-  [4, 5] shown), when I click the toolbar toggle `Shift pages by one`, then the spread [3, 4] is
-  shown, the toggle has `aria-pressed="true"`, `openBookStore`'s current page is still 4 and the
-  indicator names pages 3 and 4. When I click it again, then [4, 5] is shown and the current page
-  is still 4. Given `rtl.pdf` at page 1 with the switch on, then [1, 2] is shown with page 1 on the
-  right. Given an 800 × 900 window (single pages, F-003 AC-7) with the switch on, then one page
-  per spread is shown as today and the toggle is still usable and pressed; widened to 1600 × 900,
-  the shifted pairs appear. Given a 640 × 480 window with a book open, then the boxes of the
-  toolbar's buttons (with F-039's and F-041's) do not overlap and are on one line.
+  [4, 5] shown), when I open `View` on the rail and choose `Shift pages by one`, then the spread
+  [3, 4] is shown, the item shows it is on (the ink frame of F-061 AC-3 and
+  `aria-checked="true"`), the menu stays open, `openBookStore`'s current page is still 4 and the
+  bar's page numbers name pages 3 and 4. When I choose it again, then [4, 5] is shown and the
+  current page is still 4. Given `rtl.pdf` at page 1 with the switch on, then [1, 2] is shown with
+  page 1 on the right. Given an 800 × 900 window (single pages, F-003 AC-7) with the switch on,
+  then one page per spread is shown as today and the item is still usable and on; widened to
+  1600 × 900, the shifted pairs appear. Given a 640 × 480 window with a book open, then the View
+  menu with the new item is fully inside the window (F-061 AC-3's rule). With the keyboard: the
+  arrow keys reach the item, `Enter` or `Space` switches it, and no page turns while the menu is
+  open.
 - AC-3 (saved with the book): Given `outline.pdf` with the switch on, when I close the app and
   start it again and open the book, then `books\<key>.json` holds `facingShift: true`, the spread
   with the saved page is paired with the shift, and the toggle is pressed. Given `two-pages.pdf`
@@ -117,15 +134,17 @@ outline. Added to `scripts/generate-fixtures.mjs`, `FIXTURES.md` and `verify-fix
 - AC-5 (bookmarks follow the new spreads): Given `outline.pdf` with the switch on and [5, 6]
   shown, when I press `B` (F-039), then the bookmark is on page 5 (the first page of the shown
   spread). Given a bookmark made on page 2 with the switch off (spread [2, 3]), when I turn the
-  switch on, then the ribbon is on while [1, 2] is shown (any shown page counts).
-- AC-6 (indicator, page-number control and Back follow the new spreads): Given `outline.pdf` with
-  the switch on and [5, 6] shown, then F-038's indicator reads
-  `Part One · 1 page left · 2–3 (5–6 of 8)` (Part One ends at page 7; pages left are counted from
-  the shown spread's last page, 6). Given `highlight-text.pdf` (no labels) with the switch on and
-  [1, 2] shown, then go-to-page's control (F-040) reads `PDF page 1 is printed page` (the lower
-  page of the shown spread). Given `outline.pdf` with the jump history `[2]` (F-037) and the
-  switch turned on while [1, 2] is shown, then no Back button shows (the entry is on screen) and
-  the history is still `[2]`: turning the switch is not a jump.
+  switch on, then the bar's bookmark ribbon (F-059) is on while [1, 2] is shown (any shown page
+  counts).
+- AC-6 (the bar, the page-number control and Back follow the new spreads): Given `outline.pdf` with
+  the switch on and [5, 6] shown, then the bar's chapter line (F-059) reads
+  `Part One · 1 page left` (Part One ends at page 7; pages left are counted from the shown
+  spread's last page, 6) and its page numbers name pages 5 and 6 by their labels, 2 and 3. Given
+  `highlight-text.pdf` (no labels) with the switch on and [1, 2] shown, then
+  `Set printed page number…` in go-to-page (F-040, F-059) reads `PDF page 1 is printed page` (the
+  lower page of the shown spread). Given `outline.pdf` with the jump history `[2]` (F-037) and the
+  switch turned on while [1, 2] is shown, then no `Back to page` button is on the bar (the entry
+  is on screen) and the history is still `[2]`: turning the switch is not a jump.
 - AC-7 (cross-page highlights and links land right): Given `highlight-text.pdf` with a cross-page
   highlight on S3 (pages 2 and 3; F-029 pair, added through the test hook) and the switch on
   ([1, 2] then [3]), then each half is drawn on its own page in its own spread (one test). Given
@@ -144,14 +163,12 @@ outline. Added to `scripts/generate-fixtures.mjs`, `FIXTURES.md` and `verify-fix
 - **Test hook:** the existing shown-pages reading the e2e suite uses for F-003; nothing new.
 
 ## UI
-- A toolbar IconButton directly after the reading-direction toggle: lucide `BookOpen` with a small
-  offset mark (planner picks the icon from lucide; no custom art), `aria-pressed`,
-  `aria-label` and tooltip `Shift pages by one` (off) / `Pages shifted by one` (on); the pressed
-  look is the toolbar's existing pressed style. Hidden with the other reading controls while the
-  Library covers the book (D20) and with no book open. 32 px below 800 px window width (F-010's
-  rule); in a 640 × 480 window the toolbar's buttons stay on one line without overlap (the check
-  F-039 AC-2 uses).
-- The change is instant; no toast, no animation. Three themes, both looks, focus ring.
+- One item in the View menu (F-061), directly under `Left to right | Right to left`: the words
+  `Shift pages by one`, shown as on with the menu's ink frame and `aria-checked` (a checkbox item
+  of the shared menu component; no icon of its own, no custom art). The menu stays open after the
+  choice, as for zoom, theme and direction. `View` shows only with a book (F-061), so with the
+  Library over the book or with no book there is no item.
+- The change is instant; no toast, no animation. Light, Sepia and Dark; focus ring.
 
 ## Edge cases
 - Odd and even page counts: the table (the last page is alone only when it has no partner)
@@ -173,7 +190,7 @@ outline. Added to `scripts/generate-fixtures.mjs`, `FIXTURES.md` and `verify-fix
 | AC | Test type | Fixture |
 |---|---|---|
 | AC-1 | unit (`computeSpreads` table, both directions, off equals today) | sizes of `one-page.pdf`, `two-pages.pdf`, `outline.pdf`, `highlight-text.pdf`, `wide-middle.pdf` (new) |
-| AC-2 | e2e (toggle on and off, current page kept, RTL side; 800 × 900 then 1600 × 900; 640 × 480 toolbar boxes) | `outline.pdf`, `rtl.pdf` |
+| AC-2 | e2e (menu item on and off, current page kept, RTL side; 800 × 900 then 1600 × 900; the menu inside a 640 × 480 window; keyboard) | `outline.pdf`, `rtl.pdf` |
 | AC-3 | e2e (restart, per book, bad stored value, backup/restore, relocate) | `outline.pdf`, `two-pages.pdf` |
 | AC-4 | unit (main validation, sender, `changed`, read-only) + e2e (read-only file byte-identical) | `two-pages.pdf` |
 | AC-5 | e2e (bookmark page; ribbon after the switch) | `outline.pdf` |
@@ -196,6 +213,9 @@ Decided by the product-owner agent (`docs/reviews/po-decisions-v0.10.md`), excep
    page is not shown alone as a cover" (learner, 2026-12-20: "okay").
 2. After a wide page, pairing starts again the same way in both settings (D17 unchanged). Tracking
    left and right pages through the whole book is a backlog line.
-3. The switch is a toolbar toggle beside the reading direction.
+3. The switch is a toolbar toggle beside the reading direction. (Replaced by 6.)
 4. No shortcut key.
 5. The toggle stays usable in single-page mode.
+6. (Product owner, 2026-12-26, Margin revision) The switch is the View menu item
+   `Shift pages by one` under the direction group: Margin has no toolbar, and the Margin plan
+   places it there. It is set once per book, so one more menu line costs the reader nothing.

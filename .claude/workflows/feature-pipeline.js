@@ -1,7 +1,7 @@
 export const meta = {
   name: 'feature-pipeline',
   description: 'Book Reader team pipeline: planner, tester, builder and code-reviewer for one ready feature in a team worktree; stops before Gate 2',
-  whenToUse: 'A spec is `ready` and a team worktree exists. args: { feature: "F-005", worktree: "<absolute path>", team: "A", tier?: "hard"|"ordinary"|"simple", planOnly?: true, skipPlan?: true, runSpikes?: true, builtAlready?: "results of the checks after the build", brokenCodeCheck?: true (off by default since 2026-12-25), sweepDone?: "result of a broken-code check done outside this run", fullE2E?: true, decisions?: "text", notes?: "text" }',
+  whenToUse: 'A spec is `ready` and a team worktree exists. args: { feature: "F-005", worktree: "<absolute path>", team: "A", tier?: "hard"|"ordinary"|"simple", planOnly?: true, skipPlan?: true, runSpikes?: true, builtAlready?: "results of the checks after the build", brokenCodeCheck?: true (off by default since 2026-12-25), sweepDone?: "result of a broken-code check done outside this run", fullE2E?: true, decisions?: "text", notes?: "text" (builder and planner), testerNotes?: "text", skipTests?: true, sweepScope?: "what the broken-code check covers" }',
   phases: [
     { title: 'Plan', detail: 'planner writes docs/plans/F-XXX-plan.md' },
     { title: 'Spike', detail: 'builder measures risky numbers before tests (only when the plan lists spike checks)' },
@@ -139,7 +139,7 @@ const BUILD = {
     testProblems: { type: 'array', items: { type: 'string' }, description: 'tests the builder believes are wrong, with the reason and a suggested fix' },
     stopReason: { type: 'string' },
     deviations: { type: 'array', items: { type: 'string' } },
-    ranAllChecks: { type: 'boolean', description: 'true only if every check, every listed e2e spec and the regression suite ran to the end after your last code change (failing tests are fine, unrun ones are not)' },
+    ranAllChecks: { type: 'boolean', description: 'true only if every check and every listed e2e spec ran to the end once, and after a fix the tests it touches ran again (failing tests are fine, unrun ones are not)' },
     checks: { type: 'string', description: 'results of build, typecheck, lint, unit, e2e, check-ac, check-pins' },
     summary: { type: 'string', description: 'plain words, at most 150 words; details belong in the files you wrote' },
   },
@@ -251,7 +251,7 @@ const verify = (label, phaseName, specs = E2E, full = false) =>
     `${WHERE}\nRun these checks in the worktree and report the results; change no file and don't commit: npm run build, ` +
       `npm run typecheck, npm run lint, \`npm test -- --reporter=dot\`, ` +
       `${full ? '`npm run test:full -- --reporter=dot` (the WHOLE e2e suite: no spec list, and don\'t set BOOK_READER_FULL)' : `\`npm run test:e2e -- ${specs} --reporter=dot\``}, ` +
-      `${full ? '' : '`npm run test:regression`, '}\`npm run check-ac -- ${F}\`, npm run check-pins. allPass only if every one passes. For a failure give its file path ` +
+      `\`npm run check-ac -- ${F}\`, npm run check-pins. allPass only if every one passes. For a failure give its file path ` +
       `(e.g. e2e/<name>.spec.ts or src/.../<name>.test.ts), the test name and its first assertion line; for a lint or ` +
       `typecheck error, the file path; read full output only for failing tests.`,
     { label, phase: phaseName, schema: VERIFY, model: 'sonnet', effort: 'low' },
@@ -264,7 +264,7 @@ const verifyTestEdit = (label, phaseName, since) =>
   agent(
     `${WHERE}\nOnly tests should have changed since the newest commit whose subject starts with "${since}". Check it: ` +
       `\`git diff --name-only <that commit>..HEAD\`. If anything outside tests (*.test.ts, *.test.mjs, e2e/**, test-utils/**, ` +
-      `**/test-support/**), docs/** and .claude/** changed, or you can't find that commit, the e2e list is: ${E2E}, and \`npm run test:regression\` runs too. Otherwise it is every ` +
+      `**/test-support/**), docs/** and .claude/** changed, or you can't find that commit, the e2e list is: ${E2E}. Otherwise it is every ` +
       `changed e2e/*.spec.ts plus every e2e/*.spec.ts that imports a changed helper, directly or through another helper (none ` +
       `changed: skip e2e). Run and report; change no file and don't commit: npm run build, npm run typecheck, npm run lint, ` +
       `\`npm test -- --reporter=dot\`, \`npm run test:e2e -- <list> --reporter=dot\`, \`npm run check-ac -- ${F}\`. Say in checks ` +
@@ -391,12 +391,12 @@ Report each number against its limit. For a ` +
 // Process review R2: when the builder ran everything, the tester and the verifier run only what the test fix can affect.
 const affectedSpecs = 'every spec you changed and every spec that imports a helper you changed (`npm run test:e2e -- <those specs> --reporter=dot`)'
 // Workflow review 2026-12-25, B (learner): before the build only new and changed specs run; the builder runs all related
-// specs and the regression suite afterwards.
+// specs afterwards; the regression suite runs once, at the merge (learner, 2026-12-26).
 phase('Test')
 const tests = A.skipTests || A.builtAlready ? { summary: 'tests already written and committed', problems: [], failingForRightReason: true } : await agent(
   `${WHERE}\nYou are the \`tester\`. ${agentFile('tester')}\nTask: write the failing tests for ${F}. Spec ` +
     `\`docs/features/${F}-*.md\`, plan \`${plan.planPath}\` (section 5 is your work list; write only those tests, no extras).${TESTING}` +
-    `${A.decisions ? `Learner decisions already recorded: ${A.decisions}. ` : ''}Show each new test fails for the right reason ` +
+    `${A.decisions ? `Learner decisions already recorded: ${A.decisions}. ` : ''}${A.testerNotes ? `Notes from the main session: ${A.testerNotes} ` : ''}Show each new test fails for the right reason ` +
     `(a feature assertion; for a unit test of a module the plan creates, "Cannot find module" is the right reason too: ` +
     `say so in summary, not in problems — F-031 stopped on this, 2026-11-28). In your summary, next to each AC test, name the one wrong implementation it catches (a few ` +
     `words each; this list may take the summary past 150 words). Change only tests, test helpers and shared test-contract types the plan assigns to you. ` +
@@ -412,12 +412,15 @@ if (tests.problems.length) {
 
 // ---- Build --------------------------------------------------------------------------------------
 phase('Build')
-const buildPrompt = (task) =>
+// again: a fix round. Learner, 2026-12-26: fix everything first, then run only the tests the fixes touch.
+const buildPrompt = (task, again = false) =>
   `${WHERE}\nYou are the \`builder\`. ${agentFile('builder')}\n${task}\n${A.notes ? 'Notes from the tester and main session: ' + A.notes + '\n' : ''}Never change test files (*.test.ts, *.test.mjs, e2e/**, ` +
   `test-utils/**, **/test-support/**); if a test looks wrong, set status "stopped" and list it in testProblems. If you hit a ` +
   `plan risk or a limit you can't meet, stop and report with numbers (never raise a limit, add retries or waits). Run the ` +
-  `feature's new timing-sensitive e2e tests with --repeat-each=3; one that fails only sometimes goes in testProblems as flaky. Run build, ` +
-  `typecheck, lint, npm test, \`npm run test:e2e -- ${E2E}\`, then \`npm run test:regression\` (the regression suite, about 4 minutes), ` +
+  `feature's new timing-sensitive e2e tests with --repeat-each=3; one that fails only sometimes goes in testProblems as flaky. ${again
+    ? 'Make all the fixes first, then run only the e2e tests they touch, by name with -g: the failing ones and those that check the code you changed. If one fails, fix it and run only that one again.'
+    : `Run \`npm run test:e2e -- ${E2E}\` once; if some fail, fix them all, then run only those and the tests your fix touches, by name with -g.`} ` +
+  `Don't run the regression suite: it runs once, at the merge. Never repeat a test that passed since your last change. Also run build, typecheck, lint, npm test, ` +
   `\`npm run check-ac -- ${F}\`, check-pins. Don't commit.`
 
 // Learner, 2026-12-25: several failures with separate causes are diagnosed side by side, one agent per cause. They only
@@ -500,7 +503,7 @@ for (let fixRound = 1; fixRound <= 2 && build && build.status === 'stopped' && b
     break
   }
   build = await agent(buildPrompt(`Task: finish ${F}; the tester fixed the tests you reported. Still failing: ` +
-    `${v ? v.failures.join('; ') : 'unknown (verifier failed)'}.${await diagnose(v, `${F} verify ${fixRound}b`)} Make all tests pass.`),
+    `${v ? v.failures.join('; ') : 'unknown (verifier failed)'}.${await diagnose(v, `${F} verify ${fixRound}b`)} Make all tests pass.`, true),
     { label: `${F} builder (${fixRound + 1})`, phase: 'Build', schema: BUILD, model: M.builder })
 }
 if (!build || build.status === 'stopped') {
@@ -540,7 +543,7 @@ if (A.fullE2E) {
 phase('Full e2e')
 let lastChecks = build.checks || 'not reported'
 // Learner 2026-12-25: the full suite runs only when the learner says so. Pipelines run the plan's e2eSpecs (own + specs
-// covering changed code) and the regression suite. args.fullE2E: true only on the learner's word, for one feature.
+// covering changed code); the regression suite runs once, at the merge. args.fullE2E: true only on the learner's word, for one feature.
 const full = !A.fullE2E ? null : await verify(`${F} full e2e`, 'Full e2e', '', true)
 if (!A.fullE2E) {
   results.fullE2E = 'not run (only when the learner says so, 2026-12-25)'
@@ -598,7 +601,7 @@ if (M.mutationCheck && (A.brokenCodeCheck || A.sweepDone)) {
       `one build, so that one to three builds are enough, and run only the named tests. A break counts as caught only when its own test ` +
       `fails with the message about its own rule; one that isn't caught is tried once more alone. Breaks only unit tests notice need no ` +
       `build. ${BROKEN_COPY}` +
-      `Where a test still passes, strengthen it in the worktree until the broken version fails and the real code passes. Aim for 15 ` +
+      `Where a test still passes, strengthen it in the worktree until the broken version fails and the real code passes. ${A.sweepScope ? `Scope of this check, set by the product-owner: ${A.sweepScope} ` : ''}Aim for 15 ` +
       `minutes in all: don't look for more breaks when these are done. A test that measures time gets the SERIAL tag. Change only tests. If ` +
       `the real code breaks a rule, leave the code, list it in appFaults. Write the table (rule, broken version, test, result) to ` +
       `${sweepFile}.` + TESTER_CHECKS + selfCommit(`${F}: broken-code check (Team ${TEAM} tester)`),
@@ -690,7 +693,7 @@ for (let round = 1; round <= MAX_FIX_ROUNDS + 1; round++) {
     continue
   }
   const fix = await agent(
-    buildPrompt(`Task: fix the blockers from code review round ${round} of ${F} (see the review file):\n${list(builderItems)}`),
+    buildPrompt(`Task: fix the blockers from code review round ${round} of ${F} (see the review file):\n${list(builderItems)}`, true),
     { label: `${F} builder fix ${round}`, phase: 'Review', schema: BUILD, model: M.builder },
   )
   if (!fix || fix.status === 'stopped') {

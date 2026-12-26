@@ -62,6 +62,8 @@ Out (goes to docs/backlog.md):
 - AC-5: Given a 1600 × 900 window and a spread of two pages with different heights, when it is
   shown, then the two displayed heights differ by at most 1 px, the spread lies inside the
   reading area, and its left and right margins differ by at most 1 px.
+  (Changed by F-067, 2026-12-26: the reading area is the window less the rail (56 px at the left)
+  and the bar (48 px at the foot): 1544 x 852 in a 1600 x 900 window.)
 - AC-6: Given `buffalo-nationalism-1.pdf` in a 1600 × 900 window, when page 168 is shown, then it
   is alone, centered, fully inside the reading area, and its displayed width / height equals the
   page's width / height within 1% (product spec criterion 4).
@@ -69,6 +71,7 @@ Out (goes to docs/backlog.md):
   page is shown at a time in reading order; when it is widened again, the spread containing the
   current page is shown; narrowing, widening and narrowing again keeps the same current page; in
   both directions.
+  (Changed by F-067, 2026-12-26: that is a window under 956 px wide.)
 
 ## Data and interfaces
 - Pure functions (unit-tested, no DOM):
@@ -128,3 +131,6 @@ e2e tests open books with F-001's test hook (`openPath`) and show a given page w
 
 ## Open questions
 (none)
+
+## Changed by F-065 (2026-12-26)
+In the Margin look with Margin notes on, at Fit spread, in two-page mode and a reading area of at least 1,220 px, the spread is laid out in the area less 180 px at each side (the note margins), centred as before; every page of the render window gets the same area, with or without highlights. Whether one page or two are shown is still decided by the area's full width (the 900 px rule), before the margins are taken off. A lone page keeps both margins. In every other case, and in Classic and Japanese, the layout is unchanged.

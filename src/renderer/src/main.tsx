@@ -1,6 +1,5 @@
 import '@fontsource-variable/atkinson-hyperlegible-mono'
 import '@fontsource-variable/atkinson-hyperlegible-next'
-import '@fontsource-variable/nunito'
 import './styles.css'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
@@ -24,15 +23,16 @@ import { controlsStore } from './stores/fullscreen-store'
 import { pageDrawingIn } from './features/book-spread/page-drawing'
 import { renderedPagesIn } from './features/book-spread/rendered-pages'
 import { peekTestState, setPeekDelay } from './features/link-peek'
-import { notebookHook } from './features/notebook'
+import { focusNotebookFilter, notebookHook } from './features/notebook'
 import { installTestHook } from './features/open-book/test-hook'
 import { toggleContents } from './features/contents-panel/contents-button'
 import { contentsStore, failNextOutline, publishedContentsRows, setOutlineDelay, startContentsPanel } from './features/contents-panel'
+import { toggleMarginNotes } from './features/rail/margin-notes-button'
 import { startLinkQuestionState } from './features/links/link-question-state'
 import { highlightsLoadingSince, publishedHeaders, publishedRows, panelStore, startHighlightsPanel, toggleHighlights } from './features/highlights-panel'
-import { openSearch, pageTextRequests, searchRowsSnapshot, searchSnapshot, searchStore, startSearch, stepSearch } from './features/search'
+import { openSearch, pageTextRequests, searchPanelShown, searchRowsSnapshot, searchSnapshot, searchStore, startSearch, stepSearch } from './features/search'
 import { searchMarkBoxes } from './features/search/search-marks'
-import { settingsPanelStore } from './features/settings'
+import { leaveSettingsScreen, pressSettings, settingsQuestionOpen, settingsScreenShown } from './features/settings/screen'
 import { forceOcr, getOcrPage, holdOcr, ocrTestState, setOcrFailure, startOcr } from './features/ocr'
 import { coverAttribute, libraryStore, startLibrary } from './features/library'
 import { coverStats } from './pdf'
@@ -44,6 +44,7 @@ import { meaningStore, meaningTestState } from './features/meaning'
 import { startZoomReset } from './features/zoom/reset-on-open'
 import { jumpHistory, startJump, startJumpKeys } from './features/navigation/jump-app'
 import { librarySnapshot } from './features/library/shelf-hook'
+import { holdOpenPages, openBookPagesSnapshot } from './features/library/open-pages-store'
 import { scrubberSnapshot } from './features/navigation/scrubber-hook'
 import { Root } from './root'
 import { noticesStore } from './stores/notices-store'
@@ -67,14 +68,22 @@ async function start(): Promise<void> {
     notices: noticesStore,
     target: window,
     doc: document,
-    openSettings: () => settingsPanelStore.getState().openPanel(),
+    openSettings: pressSettings,
+    // F-064: the link question drops its own keys; the restore question is a dialog on the screen.
+    settingsScreen: {
+      shown: settingsScreenShown,
+      questionOpen: () => settingsQuestionOpen() || modalStore.getState().isHeldBy('link-question'),
+      leave: leaveSettingsScreen
+    },
     modal: modalStore,
     library: libraryStore,
     togglePanel: toggleHighlights,
     toggleContents,
     bookmarks: bookmarkActions,
-    search: { open: openSearch, isOpen: () => searchStore.getState().open, step: stepSearch },
-    fullscreen: fullscreenActions
+    marginNotes: { available: () => true, toggle: toggleMarginNotes },
+    search: { open: openSearch, isOpen: () => searchStore.getState().open, step: stepSearch, panelShown: searchPanelShown },
+    fullscreen: fullscreenActions,
+    notebookFilter: { focus: focusNotebookFilter }
   })
   // F-041: the window's state now (a reloaded page may already be fullscreen) and every change.
   startFullscreen()
@@ -128,6 +137,8 @@ async function start(): Promise<void> {
       setPeekDelay,
       scrubber: scrubberSnapshot,
       libraryShelves: librarySnapshot,
+      openBookPages: openBookPagesSnapshot,
+      holdOpenPages,
       bookmarks: { getBookmarks: bookmarksSnapshot, setBookStateLoadDelay, bookmarksRows: publishedBookmarkRows },
       meaning: { state: () => meaningTestState(meaningStore) },
       notebook: notebookHook,

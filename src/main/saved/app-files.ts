@@ -41,9 +41,10 @@ export interface Session {
 
 /**
  * `settings.json` as main sees it: the renderer's `Settings` plus the main-only `libraryFolders`
- * (F-011), which the page can neither see nor write (it isn't a renderer field).
+ * (F-011) and `shelves` (F-057: kept as stored; shelf-rules picks the items that count), which the
+ * page can neither see nor write (they aren't renderer fields).
  */
-export type SettingsFile = Settings & { ocr: OcrSetting; searchSite: SearchSite; libraryFolders: string[] }
+export type SettingsFile = Settings & { ocr: OcrSetting; searchSite: SearchSite; libraryFolders: string[]; shelves: unknown[] }
 
 export interface AppSavedFiles {
   settings: SavedFile<SettingsFile>
@@ -53,7 +54,7 @@ export interface AppSavedFiles {
 /** F-005: one of the three themes; anything else falls back to Light. */
 const themeField: FieldSpec<Theme> = { default: DEFAULT_THEME, isValid: isTheme }
 
-/** F-033: 'classic' or 'japanese'; anything else falls back to Classic. */
+/** F-033, F-067: 'margin' only; anything else (a saved 'classic' or 'japanese' too) reads as Margin. */
 const lookField: FieldSpec<Look> = { default: DEFAULT_LOOK, isValid: isLook }
 
 /** F-006: 'fit-spread' or 'fit-width'; anything else falls back to fit spread. */
@@ -88,6 +89,18 @@ const eveningThemeField: FieldSpec<EveningTheme> = { default: DEFAULT_EVENING_TH
 const eveningFromField: FieldSpec<string> = { default: DEFAULT_EVENING_FROM, isValid: isClockTime }
 const eveningToField: FieldSpec<string> = { default: DEFAULT_EVENING_TO, isValid: isClockTime }
 
+/** F-065: the notes beside the pages (Margin look); anything but a boolean counts as off. */
+const marginNotesField: FieldSpec<boolean> = {
+  default: false,
+  isValid: (value: unknown): value is boolean => typeof value === 'boolean'
+}
+
+/** F-057: any list is valid, so one bad item never empties it; its items are checked when read. */
+const shelvesField: FieldSpec<unknown[]> = {
+  default: [],
+  isValid: (value: unknown): value is unknown[] => Array.isArray(value)
+}
+
 const testText: FieldSpec<string> = {
   default: '',
   isValid: (value: unknown): value is string => typeof value === 'string'
@@ -98,8 +111,8 @@ const testText: FieldSpec<string> = {
  * see its fields, and it must read `defaultZoom`; F-022's screen writes it); under BOOK_READER_E2E
  * only, also the test fields `testA` and `testB` (strings, default '', renderer-writable) for AC-3's e2e.
  * session: `window` (default null, main only) and `lastBook` (default null, renderer-writable,
- * F-026). settings also has `libraryFolders` (F-011, default [], main only, never a renderer
- * field). Both at schemaVersion 1, no migrations yet (a field with a default needs no bump).
+ * F-026). settings also has `libraryFolders` (F-011) and `shelves` (F-057), both default [], main
+ * only, never a renderer field. Both at schemaVersion 1, no migrations yet (a field with a default needs no bump).
  */
 export function createAppSavedFiles(deps: { storage: Storage; log: Log; testMode: boolean }): AppSavedFiles {
   const { storage, log } = deps
@@ -120,11 +133,13 @@ export function createAppSavedFiles(deps: { storage: Storage; log: Log; testMode
           eveningTheme: eveningThemeField,
           eveningFrom: eveningFromField,
           eveningTo: eveningToField,
+          marginNotes: marginNotesField,
           libraryFolders: libraryFoldersField,
+          shelves: shelvesField,
           testA: testText,
           testB: testText
         },
-        rendererFields: ['theme', 'look', 'defaultZoom', 'defaultDirection', 'highlightColor', 'ocr', 'searchSite', 'eveningTheme', 'eveningFrom', 'eveningTo', 'testA', 'testB'],
+        rendererFields: ['theme', 'look', 'defaultZoom', 'defaultDirection', 'highlightColor', 'ocr', 'searchSite', 'eveningTheme', 'eveningFrom', 'eveningTo', 'marginNotes', 'testA', 'testB'],
         log
       })
     : createSavedFile<SettingsFile>({
@@ -143,9 +158,11 @@ export function createAppSavedFiles(deps: { storage: Storage; log: Log; testMode
           eveningTheme: eveningThemeField,
           eveningFrom: eveningFromField,
           eveningTo: eveningToField,
-          libraryFolders: libraryFoldersField
+          marginNotes: marginNotesField,
+          libraryFolders: libraryFoldersField,
+          shelves: shelvesField
         },
-        rendererFields: ['theme', 'look', 'defaultZoom', 'defaultDirection', 'highlightColor', 'ocr', 'searchSite', 'eveningTheme', 'eveningFrom', 'eveningTo'],
+        rendererFields: ['theme', 'look', 'defaultZoom', 'defaultDirection', 'highlightColor', 'ocr', 'searchSite', 'eveningTheme', 'eveningFrom', 'eveningTo', 'marginNotes'],
         log
       })
 

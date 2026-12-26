@@ -186,3 +186,11 @@ Highlights files needed before launch are written with F-007's `writeHighlightsF
 ## Open questions
 (Decided at Gate 1, 2026-11-21: see `docs/releases/v0.4.md` open questions 1 and 2. Must be empty before
 `ready`.)
+
+## Changed by F-065 (2026-12-26)
+In the Margin look while note margins show (F-065), no note badge is drawn on the pages: each highlight has a slip in the margin with a square in its mark colour and its note (or one line of its text), and a changed note or colour shows in the slip at once. The note is still written in this feature's editor (`N`, `Add note` / `Edit note`), which stays between the pages' outer edges; a press on a slip saves and closes an open editor as any press outside it. Where the margins cannot show (another zoom, a narrow window, one page, Classic and Japanese) the badge and the editor are as above.
+
+## Changed by F-066 (2026-12-26)
+In the Margin look while note margins show, the note editor is the highlight's slip itself (F-066): a click on a slip, `N` and `Add note` / `Edit note` turn the slip into the editor, in the margin, with the mark and one line of the highlight, the label `Note`, a box of two lines that grows to ten, and `Done`; it has no `Close note` button, and the count or `Not saved yet` stands on a line of its own above `Done`. No popover is drawn then (this replaces the F-065 note above: "which stays between the pages' outer edges"). Saving is this feature's rule, unchanged. A click on another slip opens that slip's editor only once this one's text is saved. When the margins start or stop showing while an editor is open, in either form, it closes and saves; the other form does not open by itself. Where the margins cannot show, and in Classic and Japanese, the popover is as above.
+
+Known limit (found at F-066's Gate 2; fix ordered in the backlog, batch-22): "a save that rejects keeps the draft" holds while the editor is open. When saving is already failing and the editor is closed by a page change, a book change or the margins changing, the closing tries once more and, if that fails too, the text not yet saved is lost.

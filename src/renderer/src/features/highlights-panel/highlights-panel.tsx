@@ -18,7 +18,9 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { useStore } from 'zustand'
 import { HIGHLIGHT_COLORS } from '../../../../shared/ipc'
 import { Button } from '../../components/ui/button'
+import { DOCK_CLASSES } from '../../components/ui/dock'
 import { IconButton } from '../../components/ui/icon-button'
+import { PanelCount } from '../../components/ui/panel-count'
 import { EXPORT_DISABLED_TOOLTIP, EXPORT_LABEL } from '../../lib/export-messages'
 import { COLOR_LABELS } from '../../lib/highlight-color'
 import { filterRows, focusAfterDelete, groupRows } from '../../lib/highlight-order'
@@ -48,9 +50,6 @@ export const EMPTY_SENTENCE = 'No highlights yet. Select text or drag a box on a
 /** AC-4: the shimmer shows only once the highlights have been loading this long. */
 const SHIMMER_AFTER_MS = 300
 const SLIDE_MS = 200
-/** Docked beside the page; below 900 px it lies over the page's right edge (ADV-07). */
-const ASIDE_CLASSES =
-  'relative w-80 shrink-0 overflow-hidden border-l border-border bg-surface max-[899px]:absolute max-[899px]:inset-y-0 max-[899px]:right-0 max-[899px]:z-20 max-[899px]:max-w-full max-[899px]:shadow-page'
 const NO_HIGHLIGHTS: never[] = []
 
 const reducedMotion = (): boolean => window.matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -223,7 +222,6 @@ function PanelContent({ closing }: { closing: boolean }): React.JSX.Element {
   // The export always holds every highlight, whatever the filter shows.
   const canExport = status === 'ok' && all.length > 0
   const count = filtered && all.length > 0 ? `${rows.length} of ${all.length}` : `${all.length}`
-  const title = loaded ? `Highlights (${count})` : 'Highlights'
   const noMatch = status === 'ok' && all.length > 0 && rows.length === 0
   const pressedNames = HIGHLIGHT_COLORS.filter((colour) => pressed.has(colour)).map((colour) => COLOR_LABELS[colour])
 
@@ -234,8 +232,10 @@ function PanelContent({ closing }: { closing: boolean }): React.JSX.Element {
 
   return (
     <div className={`flex h-full w-80 flex-col ${closing ? 'animate-panel-out' : 'animate-panel-in'}`}>
-      <div className="flex h-14 shrink-0 items-center justify-between gap-2 border-b border-border pr-2 pl-4">
-        <h2 data-numbers="" className="truncate text-base font-extrabold text-text tabular-nums">{title}</h2>
+      <div data-panel-header="" className="flex h-14 shrink-0 items-center justify-between gap-2 border-b border-border pr-2 pl-4">
+        <h2 data-numbers="" className="truncate text-base font-extrabold text-text tabular-nums">
+          Highlights{loaded && <> <PanelCount count={count} /></>}
+        </h2>
         <div className="flex shrink-0 items-center gap-2">
         <IconButton
           label={EXPORT_LABEL}
@@ -366,7 +366,8 @@ export function HighlightsPanel(): React.JSX.Element | null {
       data-testid="highlights-panel"
       aria-label="Highlights"
       inert={closing}
-      className={ASIDE_CLASSES}
+      data-dock=""
+      className={DOCK_CLASSES}
       onKeyDown={onKeyDown}
     >
       <PanelContent closing={closing} />

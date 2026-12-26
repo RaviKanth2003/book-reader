@@ -40,6 +40,8 @@ Out (goes to docs/backlog.md):
   dialog view, match `tokens.md`); focus is on "Cancel", `Tab` goes Cancel → Open → back to
   Cancel, and the focus ring is visible; a 2,048-character address is shown in full with no
   overflow and no cut.
+  (Changed by F-067, 2026-12-26: the question has Margin's colours and shape (F-058 AC-6): 4 px
+  corners, an ink edge (white in Dark), a 2 px dashed focus ring.)
 - AC-2: Given the dialog open (the test records `document.activeElement` of the page first), when
   I click "Open", then `shell.openExternal` is called exactly once with `https://example.com/`;
   when I click "Cancel", press `Escape` or click outside the dialog, then nothing opens; in all

@@ -243,3 +243,6 @@ product-owner agent (`docs/reviews/po-decisions-v0.9.md`).
 
 ## Open questions
 None.
+
+## Changed by F-051 (2026-12-26)
+Opening a book from the Library is still not a jump. A book opened from a Notebook row (Margin) is an open followed by one `'highlight'` jump from the book's saved page, so `Back to page <saved>` shows when the highlight is on another spread; with the highlight on the saved page's own spread there is no entry. For a row of the book that is already open, the origin is the page shown.

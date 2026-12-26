@@ -1,4 +1,4 @@
-// F-052: Dark is completely black, in both looks. e2e code has no DOM types: page-side code is a string.
+// F-052: Dark is completely black. e2e code has no DOM types: page-side code is a string.
 import { createCanvas, loadImage } from '@napi-rs/canvas'
 import { expect, test, type Page } from '@playwright/test'
 import { expectNoPageErrors, type Box } from './helpers/book-spread'
@@ -11,10 +11,11 @@ import { launchApp, makeUserDataDir, type LaunchedApp } from './helpers/launch'
 import { addFolderFromEmpty, bookCards, libraryScope } from './helpers/library'
 import { linkPoint, openPeek } from './helpers/link-peek'
 import { openLinksBook, stubOpenExternal } from './helpers/links'
-import { CLASSIC, JAPANESE, rootTokens, type ThemeKey } from './helpers/look'
+import { MARGIN, rootTokens, type ThemeKey } from './helpers/look'
 import { popupOf } from './helpers/meaning'
 import { blur, goToInput } from './helpers/navigation'
 import { openPath, setCurrentPage } from './helpers/open-book'
+import { closeRecord, record } from './helpers/record'
 import { currentMarkPage, openSearch, searchBox, searchMarkBoxes, typeQuery, waitSearchDone } from './helpers/search'
 import { writeSettingsFile } from './helpers/settings'
 import {
@@ -45,11 +46,12 @@ import {
   tokenValue,
   waitNewSpreadRendered
 } from './helpers/themes'
+import { RAIL } from './helpers/view-menu'
 import { zoomToPercent } from './helpers/zoom'
 
-type Look = 'classic' | 'japanese'
-const LOOKS: readonly Look[] = ['classic', 'japanese']
 const BLACK = 'rgb(0, 0, 0)'
+/** Margin Dark's page edge, #5E5E5E (F-058). */
+const PAGE_EDGE = 'rgb(94, 94, 94)'
 const HIGHLIGHT_TEXT_PDF = 'highlight-text.pdf'
 
 // ---- launching -----------------------------------------------------------------------------
@@ -57,10 +59,10 @@ const HIGHLIGHT_TEXT_PDF = 'highlight-text.pdf'
 const launches: LaunchedApp[] = []
 const library = libraryScope()
 
-/** A launch with settings.json written first: `theme` (Dark unless given) and `look`, OCR off. */
-async function launch(look: Look = 'classic', theme: ThemeKey = 'dark', userDataDir?: string): Promise<LaunchedApp> {
+/** A launch with settings.json written first: `theme` (Dark unless given), OCR off. */
+async function launch(theme: ThemeKey = 'dark', userDataDir?: string): Promise<LaunchedApp> {
   const dir = userDataDir ?? (await makeUserDataDir())
-  await writeSettingsFile(dir, { schemaVersion: 1, theme, look, ocr: 'off' })
+  await writeSettingsFile(dir, { schemaVersion: 1, theme, ocr: 'off' })
   const launched = await launchApp({ userDataDir: dir })
   launches.push(launched)
   return launched
@@ -126,103 +128,93 @@ const hasEdge = (surface: Surface, border: string): boolean =>
   surface.borders.every((b) => b.width === '1px' && b.style === 'solid' && b.color === border) ||
   surface.shadow.split(/,(?![^(]*\))/).some((part) => part.trim() === `${border} 0px 0px 0px 1px`)
 
-/** Switches the look in the page (a CSS switch only), so an open floating thing can be read in both. */
-async function setLookAttribute(window: Page, look: Look): Promise<void> {
-  await window.evaluate(`document.documentElement.setAttribute('data-look', ${JSON.stringify(look)})`)
-}
-
-/** In both looks: the element has `token`'s background and a 1px `--border` line or ring. */
+/** The element has `token`'s background and a 1px `--border` line or ring. */
 async function expectFloating(window: Page, what: string, find: string, token = '--surface-raised'): Promise<void> {
-  for (const look of LOOKS) {
-    await setLookAttribute(window, look)
-    const background = await tokenValue(window, 'backgroundColor', token)
-    const border = await tokenValue(window, 'color', '--border')
-    if (token === '--surface') expect(background, `${look}: --surface is black`).toBe(BLACK)
-    else expect(background, `${look}: --surface-raised is not black`).not.toBe(BLACK)
-    await expect
-      .poll(async () => (await surfaceOf(window, find))?.background, { message: `${look}: background of ${what}` })
-      .toBe(background)
-    await expect
-      .poll(
-        async () => {
-          const s = await surfaceOf(window, find)
-          return s !== null && hasEdge(s, border) ? 'edge' : JSON.stringify(s)
-        },
-        { message: `${look}: 1px --border line or ring around ${what}` }
-      )
-      .toBe('edge')
-  }
-  await setLookAttribute(window, 'classic')
+  const background = await tokenValue(window, 'backgroundColor', token)
+  const border = await tokenValue(window, 'color', '--border')
+  if (token === '--surface') expect(background, `--surface is black`).toBe(BLACK)
+  await expect
+    .poll(async () => (await surfaceOf(window, find))?.background, { message: `background of ${what}` })
+    .toBe(background)
+  await expect
+    .poll(
+      async () => {
+        const s = await surfaceOf(window, find)
+        return s !== null && hasEdge(s, border) ? 'edge' : JSON.stringify(s)
+      },
+      { message: `1px --border line or ring around ${what}` }
+    )
+    .toBe('edge')
 }
 
 test.describe('black dark theme', () => {
-  // Catches: Dark left tinted (in either look), one black token forgotten (toolbar, panel, reading
+  // Catches: Dark left tinted, one black token forgotten (rail, panel, reading
   // area), or Light / Sepia backgrounds changed by the same edit.
-  test('F052_AC1_blackEverywhereBothLooks', async () => {
+  test('F052_AC1_blackEverywhere', async () => {
     test.setTimeout(240_000)
-    for (const look of LOOKS) {
-      const launched = await launch(look)
-      const { window } = launched
-      await expectThemeApplied(window, 'Dark')
-      const expectBlack = async (what: string, selectors: string[]) => {
-        for (const selector of selectors) {
-          await expect
-            .poll(() => computed(window, selector, 'backgroundColor'), { message: `${look}, ${what}: ${selector}` })
-            .toBe(BLACK)
-        }
+    const launched = await launch()
+    const { window } = launched
+    await expectThemeApplied(window, 'Dark')
+    const expectBlack = async (what: string, selectors: string[]) => {
+      for (const selector of selectors) {
+        await expect
+          .poll(() => computed(window, selector, 'backgroundColor'), { message: `${what}: ${selector}` })
+          .toBe(BLACK)
       }
-      await expectBlack('no book', ['body', 'main[aria-label="Reading area"]', 'header'])
-
-      expect(await openPath(window, generated('two-pages.pdf'))).toBe('opened')
-      await waitNewSpreadRendered(window, null)
-      await openContents(window)
-      await expect(contentsPanel(window)).toBeVisible()
-      await expectBlack('two-pages.pdf', ['body', 'main[aria-label="Reading area"]', 'header', '[data-testid="contents-panel"]'])
-      await expect(readingArea(window)).toHaveCSS('background-color', BLACK)
-
-      // A pixel of the indicator row, left of the pill (the row itself, no control there).
-      const point = (await window.evaluate(`(() => {
-        const row = document.querySelector('[data-testid="page-indicator"]').parentElement
-        const r = row.getBoundingClientRect()
-        const x = r.left + 8, y = r.top + r.height / 2
-        const hit = document.elementFromPoint(x, y)
-        return { x, y, control: Boolean(hit && hit.closest('button, [role="slider"], canvas')) }
-      })()`)) as { x: number; y: number; control: boolean }
-      expect(point.control, `${look}: the sampled point is outside the row's controls`).toBe(false)
-      await window.mouse.move(2, 2)
-      await expect
-        .poll(async () => (await pixels(window, { x: point.x, y: point.y, width: 1, height: 1 }))[0], {
-          message: `${look}: indicator row pixel`
-        })
-        .toEqual([0, 0, 0])
-
-      for (const [theme, name] of [['light', 'Light'], ['sepia', 'Sepia']] as const) {
-        await chooseTheme(window, name)
-        await expectThemeApplied(window, name)
-        const names = ['--bg', '--surface', '--reading-bg']
-        const table = (look === 'japanese' ? JAPANESE : CLASSIC)[theme]
-        expect(await rootTokens(window, names), `${look} ${name} is unchanged`).toEqual(
-          Object.fromEntries(names.map((n) => [n, table[n]]))
-        )
-      }
-      await expectNoPageErrors(launched)
     }
+    await expectBlack('no book', ['body', 'main[aria-label="Reading area"]', RAIL])
+
+    expect(await openPath(window, generated('two-pages.pdf'))).toBe('opened')
+    await waitNewSpreadRendered(window, null)
+    await openContents(window)
+    await expect(contentsPanel(window)).toBeVisible()
+    await expectBlack('two-pages.pdf', ['body', 'main[aria-label="Reading area"]', RAIL, '[data-testid="contents-panel"]'])
+    await expect(readingArea(window)).toHaveCSS('background-color', BLACK)
+
+    // A pixel of the bar with the page numbers (the bar itself, no control there).
+    const point = (await window.evaluate(`(() => {
+      const row = document.querySelector('[data-testid="page-indicator"]').parentElement
+      const r = row.getBoundingClientRect()
+      const y = r.top + r.height / 2
+      const controlAt = (x) => {
+        const hit = document.elementFromPoint(x, y)
+        return Boolean(hit && hit.closest('button, [role="slider"], canvas'))
+      }
+      let x = r.left + 8
+      while (x < r.right - 8 && controlAt(x)) x += 8
+      return { x, y, control: controlAt(x) }
+    })()`)) as { x: number; y: number; control: boolean }
+    expect(point.control, `the sampled point is outside the bar's controls`).toBe(false)
+    await window.mouse.move(2, 2)
+    await expect
+      .poll(async () => (await pixels(window, { x: point.x, y: point.y, width: 1, height: 1 }))[0], {
+        message: 'bar pixel'
+      })
+      .toEqual([0, 0, 0])
+
+    for (const [theme, name] of [['light', 'Light'], ['sepia', 'Sepia']] as const) {
+      await chooseTheme(window, name)
+      await expectThemeApplied(window, name)
+      const names = ['--bg', '--surface', '--reading-bg']
+      expect(await rootTokens(window, names), `${name} is unchanged`).toEqual(
+        Object.fromEntries(names.map((n) => [n, MARGIN[theme][n]]))
+      )
+    }
+    await expectNoPageErrors(launched)
   })
 
   // Catches: LOOK_BACKGROUNDS left at the tinted colours (a grey frame before first paint).
   test('F052_AC2_blackBeforeFirstPaint', async () => {
-    for (const look of LOOKS) {
-      const userDataDir = await makeUserDataDir()
-      const first = await launch(look, 'dark', userDataDir)
-      await first.close({ keepUserData: true })
-      launches.pop()
-      const second = await launchApp({ userDataDir })
-      launches.push(second)
-      const background = await second.app.evaluate(({ BrowserWindow }) =>
-        BrowserWindow.getAllWindows()[0]?.getBackgroundColor()
-      )
-      expect(background?.toLowerCase(), `${look}: window background`).toBe('#000000')
-    }
+    const userDataDir = await makeUserDataDir()
+    const first = await launch('dark', userDataDir)
+    await first.close({ keepUserData: true })
+    launches.pop()
+    const second = await launchApp({ userDataDir })
+    launches.push(second)
+    const background = await second.app.evaluate(({ BrowserWindow }) =>
+      BrowserWindow.getAllWindows()[0]?.getBackgroundColor()
+    )
+    expect(background?.toLowerCase(), `window background`).toBe('#000000')
   })
 
   // Catches: the old invert(0.88) (grey paper), invert(1) without the brightness cap (glare), a black
@@ -247,8 +239,8 @@ test.describe('black dark theme', () => {
     const lum = await pixelLuminances(png)
     expect(contrastRatio(percentile(lum, 99.9), percentile(lum, 50)), 'text against paper').toBeGreaterThanOrEqual(7)
 
-    // The 1px --border ring: in the computed style, and on screen just outside each side.
-    const border = await tokenValue(window, 'color', '--border')
+    // The 1px page edge: in the computed style, and on screen just outside each side.
+    const border = PAGE_EDGE
     const surface = await surfaceOf(window, bySelector('[data-testid="spread-page"]'))
     expect(surface?.shadow, 'the page box ring').toContain(`${border} 0px 0px 0px 1px`)
     const want = rgbOf(border)
@@ -264,7 +256,7 @@ test.describe('black dark theme', () => {
       const found = await pixels(window, region)
       expect(
         found.some((p) => p.every((c, i) => Math.abs(c - want[i]!) <= 3)),
-        `${side}: a --border pixel just outside the page, got ${JSON.stringify(found)}`
+        `${side}: an edge pixel just outside the page, got ${JSON.stringify(found)}`
       ).toBe(true)
     }
 
@@ -358,25 +350,30 @@ test.describe('black dark theme', () => {
     await addFolderFromEmpty(app, window, folder.dir)
     await expect(bookCards(window)).toHaveCount(1, { timeout: 20_000 })
     await window.mouse.move(2, 2)
-    await expectFloating(window, 'a Library card', bySelector('[data-book-card] > span'))
+    await bookCards(window).first().click()
+    await expect(record(window)).toBeVisible()
+    const line = await tokenValue(window, 'color', '--border')
+    await expect
+      .poll(async () => (await surfaceOf(window, bySelector('[data-book-record]')))?.borders[3], {
+        message: "the book record's line on its Library side"
+      })
+      .toEqual({ width: '1px', style: 'solid', color: line })
+    await closeRecord(window).click()
+    await expect(record(window)).toHaveCount(0)
 
     // The focus ring a keyboard user sees is --focus-ring, not another token.
     await window.keyboard.press('Tab')
-    for (const look of LOOKS) {
-      await setLookAttribute(window, look)
-      const ring = await tokenValue(window, 'color', '--focus-ring')
-      await expect
-        .poll(
-          () =>
-            window.evaluate(`(() => {
-              const cs = getComputedStyle(document.activeElement)
-              return { style: cs.outlineStyle, color: cs.outlineColor }
-            })()`),
-          { message: `${look}: the focused control's ring` }
-        )
-        .toEqual({ style: 'solid', color: ring })
-    }
-    await setLookAttribute(window, 'classic')
+    const ring = await tokenValue(window, 'color', '--focus-ring')
+    await expect
+      .poll(
+        () =>
+          window.evaluate(`(() => {
+            const cs = getComputedStyle(document.activeElement)
+            return { style: cs.outlineStyle, color: cs.outlineColor }
+          })()`),
+        { message: `the focused control's ring` }
+      )
+      .toEqual({ style: 'dashed', color: ring })
 
     const spec = await highlightTextSpec()
     await openBookAt(launched, generated(HIGHLIGHT_TEXT_PDF), { page: 2 })
@@ -406,7 +403,13 @@ test.describe('black dark theme', () => {
     await selectHighlight(window, 2, id)
     await deleteButton(window).click()
     await expect(window.getByTestId('toast').first()).toBeVisible()
-    await expectFloating(window, 'a toast', bySelector('[data-testid="toast"]'))
+    // A message is a slip with an ink edge and no shadow (F-058 AC-6).
+    const slip = await tokenValue(window, 'backgroundColor', '--surface')
+    expect(slip, '--surface is black').toBe(BLACK)
+    const edge = { width: '1px', style: 'solid', color: 'rgb(255, 255, 255)' }
+    await expect
+      .poll(() => surfaceOf(window, bySelector('[data-testid="toast"]')), { message: 'the slip of a toast' })
+      .toEqual({ background: slip, borders: [edge, edge, edge, edge], shadow: 'none' })
 
     await dragAcross(window, 2, await waitTextBoxes(window, 2, 'quick'))
     await window.keyboard.press('d')
@@ -417,22 +420,23 @@ test.describe('black dark theme', () => {
     await window.evaluate(`window.getSelection().removeAllRanges()`)
 
     await openSearch(window)
-    await expectFloating(window, 'the search box', bySelector('[data-testid="search-box"]'))
+    const searchLine = await tokenValue(window, 'color', '--border')
+    await expect
+      .poll(async () => (await surfaceOf(window, bySelector('[data-testid="search-results"]')))?.borders[1], {
+        message: "the Search panel's line on its reading-area side"
+      })
+      .toEqual({ width: '1px', style: 'solid', color: searchLine })
     await window.keyboard.press('Escape')
     await expect(searchBox(window)).toHaveCount(0)
 
     await openContents(window)
     await expect(contentsPanel(window)).toBeVisible()
-    for (const look of LOOKS) {
-      await setLookAttribute(window, look)
-      const border = await tokenValue(window, 'color', '--border')
-      await expect
-        .poll(async () => (await surfaceOf(window, bySelector('[data-testid="contents-panel"]')))?.borders[3], {
-          message: `${look}: the panel's line on its reading-area side`
-        })
-        .toEqual({ width: '1px', style: 'solid', color: border })
-    }
-    await setLookAttribute(window, 'classic')
+    const border = await tokenValue(window, 'color', '--border')
+    await expect
+      .poll(async () => (await surfaceOf(window, bySelector('[data-testid="contents-panel"]')))?.borders[1], {
+        message: `the panel's line on its reading-area side`
+      })
+      .toEqual({ width: '1px', style: 'solid', color: border })
     await window.keyboard.press(CONTENTS_SHORTCUT)
     await expect(contentsPanel(window)).toHaveCount(0)
 
@@ -470,8 +474,8 @@ test.describe('black dark theme', () => {
       const png = await screenshotRegion(window, { x: rect.x + rect.width * 0.2, y: rect.y + rect.height * 0.55, width: 40, height: 20 })
       return percentile(await pixelLuminances(png), 50)
     }
-    /** The band's contrast against the paper and its lightest text's contrast against the band. */
-    const measure = async (window: Page, n: number, box: Box, what: string): Promise<number> => {
+    /** The pixels inside `box` of page `n`, as luminances. */
+    const luminancesIn = async (window: Page, n: number, box: Box): Promise<Float64Array> => {
       const rect = await pageRect(window, n)
       const png = await screenshotRegion(window, {
         x: rect.x + box.x + 1,
@@ -479,11 +483,24 @@ test.describe('black dark theme', () => {
         width: box.width - 2,
         height: box.height - 2
       })
-      const values = await pixelLuminances(png)
-      const band = percentile(values, 50)
-      const againstPaper = contrastRatio(band, await paperOf(window, n))
+      return pixelLuminances(png)
+    }
+    /** The lightest text's contrast against the ground it stands on. */
+    const expectTextReadable = (values: Float64Array, what: string): void =>
+      expect(contrastRatio(percentile(values, 100), percentile(values, 50)), `${what}: text against the band`).toBeGreaterThanOrEqual(4.5)
+    /** A match's computed fill and outline. */
+    const markStyle = (window: Page, current: boolean) =>
+      window.evaluate(`(() => {
+        const cs = getComputedStyle(document.querySelector('[data-testid="search-mark"]${current ? '[data-current="true"]' : ':not([data-current="true"])'}'))
+        return { background: cs.backgroundColor, width: cs.outlineWidth, style: cs.outlineStyle, color: cs.outlineColor }
+      })()`)
+    const outlined = (width: string, color: string) => ({ background: 'rgba(0, 0, 0, 0)', width, style: 'solid', color })
+    /** The band's contrast against the paper and its lightest text's contrast against the band. */
+    const measure = async (window: Page, n: number, box: Box, what: string): Promise<number> => {
+      const values = await luminancesIn(window, n, box)
+      const againstPaper = contrastRatio(percentile(values, 50), await paperOf(window, n))
       expect(againstPaper, `${what}: band against the paper`).toBeGreaterThanOrEqual(2)
-      expect(contrastRatio(percentile(values, 100), band), `${what}: text against the band`).toBeGreaterThanOrEqual(4.5)
+      expectTextReadable(values, what)
       return againstPaper
     }
     const settle = async (window: Page) => {
@@ -491,90 +508,88 @@ test.describe('black dark theme', () => {
       await window.waitForTimeout(700)
     }
 
-    for (const look of LOOKS) {
-      const dir = await makeUserDataDir()
-      await writeHighlightsFile(dir, book, items)
-      const marked = await launch(look, 'dark', dir)
-      await openBookAt(marked, book, { page: 2 })
-      await settle(marked.window)
-      const colours = new Set<string>()
-      for (const n of [2, 3]) {
-        await expect
-          .poll(async () => (await highlightBoxes(marked.window, n)).length, { timeout: 15_000 })
-          .toBe(lines.filter((l) => l.page === n).length)
-        for (const drawn of await highlightBoxes(marked.window, n)) {
-          await measure(marked.window, n, drawn.rects[0]!, `${look}: highlight ${drawn.id.slice(-2)}`)
-        }
-        const backgrounds = (await marked.window.evaluate(`Array.from(document.querySelectorAll(
-          '[data-testid="highlight-layer"][data-page="${n}"] [data-testid="highlight-rect"]'
-        )).map((el) => getComputedStyle(el).backgroundColor)`)) as string[]
-        backgrounds.forEach((c) => colours.add(c))
+    const dir = await makeUserDataDir()
+    await writeHighlightsFile(dir, book, items)
+    const marked = await launch('dark', dir)
+    await openBookAt(marked, book, { page: 2 })
+    await settle(marked.window)
+    const colours = new Set<string>()
+    for (const n of [2, 3]) {
+      await expect
+        .poll(async () => (await highlightBoxes(marked.window, n)).length, { timeout: 15_000 })
+        .toBe(lines.filter((l) => l.page === n).length)
+      for (const drawn of await highlightBoxes(marked.window, n)) {
+        await measure(marked.window, n, drawn.rects[0]!, `highlight ${drawn.id.slice(-2)}`)
       }
-      expect(colours.size, `${look}: five different highlight colours`).toBe(5)
+      const backgrounds = (await marked.window.evaluate(`Array.from(document.querySelectorAll(
+        '[data-testid="highlight-layer"][data-page="${n}"] [data-testid="highlight-rect"]'
+      )).map((el) => getComputedStyle(el).backgroundColor)`)) as string[]
+      backgrounds.forEach((c) => colours.add(c))
+    }
+    expect(colours.size, `five different highlight colours`).toBe(5)
 
-      const plain = await launch(look)
-      const { window } = plain
-      await openBookAt(plain, book, { page: 2 })
-      await waitTextLayers(window, [2])
+    const plain = await launch()
+    const { window } = plain
+    await openBookAt(plain, book, { page: 2 })
+    await waitTextLayers(window, [2])
+    await openSearch(window)
+    await typeQuery(window, 'two')
+    await waitSearchDone(window)
+    await currentMarkPage(window)
+    await settle(window)
+    const marks = (await searchMarkBoxes(window)).filter((m) => m.page === 2)
+    const current = marks.find((m) => m.current)
+    const other = marks.find((m) => !m.current)
+    expect(current, `a current match`).toBeDefined()
+    expect(other, `another match`).toBeDefined()
+    // A match is an ink outline, never a tint (F-063 AC-5).
+    const ink = await tokenValue(window, 'color', '--text')
+    expect(ink, `Dark's --text`).toBe('rgb(217, 217, 217)')
+    expect(await markStyle(window, false), `another match`).toEqual(outlined('1px', ink))
+    expect(await markStyle(window, true), `the current match`).toEqual(outlined('2px', ink))
+    expect(contrastRatio(relativeLuminance(217, 217, 217), await paperOf(window, 2)), `the outline against the paper`).toBeGreaterThanOrEqual(3)
+    expectTextReadable(await luminancesIn(window, 2, other!), `other search match`)
+    expectTextReadable(await luminancesIn(window, 2, current!), `current search match`)
+    await window.keyboard.press('Escape')
+    await expect(searchBox(window)).toHaveCount(0)
+
+    const boxes = await waitTextBoxes(window, 2, S1.lines[0].text)
+    await dragAcross(window, 2, boxes)
+    await expect.poll(() => window.evaluate(`String(window.getSelection())`)).toContain('quick brown fox')
+    await settle(window)
+    await measure(window, 2, boxes[0]!, `selected sentence`)
+
+    /** The selection's computed fill and the fill of `--accent` at `percent`. */
+    const selectionAt = (percent: number) =>
+      window.evaluate(`(() => {
+        const span = document.querySelector('[data-page="2"] .textLayer span')
+        const probe = document.createElement('div')
+        probe.style.backgroundColor = 'color-mix(in srgb, var(--accent) ${percent}%, transparent)'
+        document.body.appendChild(probe)
+        const want = getComputedStyle(probe).backgroundColor
+        probe.remove()
+        return { got: getComputedStyle(span, '::selection').backgroundColor, want }
+      })()`) as Promise<{ got: string; want: string }>
+    // Dark's strength is exactly 42 % (45 % still passes both ratios above).
+    const dark = await selectionAt(42)
+    expect(dark.got, `Dark: the selection strength`).toBe(dark.want)
+
+    // Light and Sepia: the same ink outline, and their 35% selection.
+    for (const name of ['Light', 'Sepia'] as const) {
+      await chooseTheme(window, name)
+      await expectThemeApplied(window, name)
       await openSearch(window)
       await typeQuery(window, 'two')
       await waitSearchDone(window)
       await currentMarkPage(window)
-      await settle(window)
-      const marks = (await searchMarkBoxes(window)).filter((m) => m.page === 2)
-      const current = marks.find((m) => m.current)
-      const other = marks.find((m) => !m.current)
-      expect(current, `${look}: a current match`).toBeDefined()
-      expect(other, `${look}: another match`).toBeDefined()
-      const otherBand = await measure(window, 2, other!, `${look}: other search match`)
-      const currentBand = await measure(window, 2, current!, `${look}: current search match`)
-      expect(currentBand - otherBand, `${look}: current band above an other match's`).toBeGreaterThanOrEqual(0.15)
-      const coral = await tokenValue(window, 'color', '--coral')
-      const outline = await window.evaluate(`(() => {
-        const cs = getComputedStyle(document.querySelector('[data-testid="search-mark"][data-current="true"]'))
-        return { width: cs.outlineWidth, style: cs.outlineStyle, color: cs.outlineColor }
-      })()`)
-      expect(outline, `${look}: the current match's outline`).toEqual({ width: '2px', style: 'solid', color: coral })
+      const themeInk = await tokenValue(window, 'color', '--text')
+      await expect.poll(() => markStyle(window, false), { message: `${name}: a match` }).toEqual(outlined('1px', themeInk))
       await window.keyboard.press('Escape')
       await expect(searchBox(window)).toHaveCount(0)
-
-      const boxes = await waitTextBoxes(window, 2, S1.lines[0].text)
-      await dragAcross(window, 2, boxes)
-      await expect.poll(() => window.evaluate(`String(window.getSelection())`)).toContain('quick brown fox')
-      await settle(window)
-      await measure(window, 2, boxes[0]!, `${look}: selected sentence`)
-
-      /** The selection's computed fill and the fill of `--accent` at `percent`. */
-      const selectionAt = (percent: number) =>
-        window.evaluate(`(() => {
-          const span = document.querySelector('[data-page="2"] .textLayer span')
-          const probe = document.createElement('div')
-          probe.style.backgroundColor = 'color-mix(in srgb, var(--accent) ${percent}%, transparent)'
-          document.body.appendChild(probe)
-          const want = getComputedStyle(probe).backgroundColor
-          probe.remove()
-          return { got: getComputedStyle(span, '::selection').backgroundColor, want }
-        })()`) as Promise<{ got: string; want: string }>
-      // Dark's strength is exactly 42 % (45 % still passes both ratios above).
-      const dark = await selectionAt(42)
-      expect(dark.got, `${look} Dark: the selection strength`).toBe(dark.want)
-
-      // Light and Sepia keep their search fills and their 35% selection.
-      for (const [name, hit, strong] of [
-        ['Light', '#ff7a5933', '#ff7a5966'],
-        ['Sepia', '#e8684a33', '#e8684a66']
-      ] as const) {
-        await chooseTheme(window, name)
-        await expectThemeApplied(window, name)
-        expect(await rootTokens(window, ['--search-hit', '--search-hit-current'])).toEqual({
-          '--search-hit': hit,
-          '--search-hit-current': strong
-        })
-        const { got, want } = await selectionAt(35)
-        expect(got, `${look} ${name}: the selection strength`).toBe(want)
-      }
-      await expectNoPageErrors(plain)
+      const { got, want } = await selectionAt(35)
+      expect(got, `${name}: the selection strength`).toBe(want)
     }
+    await expectNoPageErrors(plain)
   })
 
   // Catches: a placeholder left tinted, without the --border ring, or a canvas shown unfiltered
@@ -585,7 +600,7 @@ test.describe('black dark theme', () => {
     const { window } = launched
     await expectThemeApplied(window, 'Dark')
     const raised = await tokenValue(window, 'backgroundColor', '--surface-raised')
-    const border = await tokenValue(window, 'color', '--border')
+    const border = PAGE_EDGE
     const danger = await tokenValue(window, 'color', '--danger')
     const filter = await tokenValue(window, 'filter', '--page-filter')
     expect(filter).not.toBe('none')

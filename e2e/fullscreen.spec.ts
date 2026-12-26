@@ -20,6 +20,7 @@ import {
   NOTHING,
   TOAST,
   armClock,
+  clickFullscreen,
   controls,
   elapsed,
   enterFullscreen,
@@ -29,9 +30,11 @@ import {
   expectSeen,
   focusOnAControl,
   fullscreen,
+  fullscreenButton,
   htmlFullscreen,
   innerSize,
   pointerToMiddle,
+  railBack,
   seen,
   takesClicks
 } from './helpers/fullscreen'
@@ -56,13 +59,12 @@ import { setWindowBounds, windowState } from './helpers/saved'
 import {
   openSettingsWithKey,
   settingsButton,
-  settingsClose,
-  settingsDialog,
-  settingsRadio,
-  toolbarLayout
+  settingsDialog
 } from './helpers/settings'
 import { dragAcross, getHighlightSelection, highlightTextSpec, waitTextBoxes, waitTextLayers } from './helpers/text-highlighter'
+import { searchBox } from './helpers/search'
 import { THEME_NAMES, chooseTheme, tokenValue } from './helpers/themes'
+import { RAIL, inViewMenu, rail, viewMenu } from './helpers/view-menu'
 import { getZoom, spreadBox, zoomToPercent } from './helpers/zoom'
 import { contrastRatio } from '../src/renderer/src/lib/contrast'
 
@@ -86,13 +88,14 @@ async function openAt(launched: LaunchedApp, file: string, pages: number[]): Pro
   return window
 }
 
-const header = (window: Page) => window.locator('header').first()
+// The View menu's fullscreen button: its words, then the key.
+const menuAction = (window: Page, text: RegExp) => viewMenu(window).locator('button[data-menu-action]').filter({ hasText: text })
+const ENTER_TEXT = /^Fullscreen\s*F11$/
+const LEAVE_TEXT = /^Leave fullscreen\s*F11$/
 const pill = (window: Page) => window.getByTestId('page-indicator')
 const previous = (window: Page) => window.getByRole('button', { name: 'Previous spread', exact: true })
 const next = (window: Page) => window.getByRole('button', { name: 'Next spread', exact: true })
 const bar = (window: Page) => window.getByRole('slider', { name: 'Position in book', exact: true })
-const enterButton = (window: Page) => window.getByRole('button', { name: ENTER_LABEL, exact: true })
-const leaveButton = (window: Page) => window.getByRole('button', { name: LEAVE_LABEL, exact: true })
 const goToInput = (window: Page) => window.getByRole('textbox', { name: 'Go to page' })
 const currentPage = async (window: Page) => (await getOpenBook(window))?.currentPage
 
@@ -120,17 +123,13 @@ test.describe('fullscreen reading', () => {
     const window = await openAt(launched, 'outline.pdf', [1])
     const bounds = await windowState(app)
 
-    await expect(enterButton(window), 'the toolbar button').toHaveCount(1)
-    await expect(enterButton(window)).toHaveAttribute('aria-pressed', 'false')
-    await expect(enterButton(window)).toHaveAttribute('title', ENTER_LABEL)
-    const layout = await toolbarLayout(window)
-    const labels = [...layout.items].sort((a, b) => a.left - b.left).map((item) => item.label)
-    expect(labels.slice(-2), 'right end of the toolbar, before Settings').toEqual([ENTER_LABEL, 'Settings (Ctrl+,)'])
-    const box = await enterButton(window).boundingBox()
-    expect([box?.width, box?.height]).toEqual([32, 32])
+    await inViewMenu(window, async () => {
+      await expect(menuAction(window, ENTER_TEXT), 'the View menu button').toHaveCount(1)
+      await expect(menuAction(window, ENTER_TEXT)).toHaveAttribute('aria-keyshortcuts', 'F11')
+      await expect(menuAction(window, LEAVE_TEXT)).toHaveCount(0)
+    })
     expect(await fullscreen(window)).toBe(false)
     expect(await htmlFullscreen(window)).toBe(false)
-    await expect(enterButton(window).locator('svg')).toHaveClass(/lucide-maximize\b/)
 
     // The toast: shown on the first entry, closes by itself after 10 s.
     await window.evaluate(`(() => {
@@ -148,9 +147,11 @@ test.describe('fullscreen reading', () => {
     expect(await htmlFullscreen(window)).toBe(true)
     await expect.poll(() => toastTexts(window)).toEqual([TOAST])
     await expect(window.getByTestId('toast'), 'an info toast').toHaveAttribute('data-tone', 'info')
-    await expect(leaveButton(window).locator('svg')).toHaveClass(/lucide-minimize\b/)
-    await expect(leaveButton(window)).toHaveAttribute('aria-pressed', 'true')
-    await expect(leaveButton(window)).toHaveAttribute('title', LEAVE_LABEL)
+    await railBack(window)
+    await inViewMenu(window, async () => {
+      await expect(menuAction(window, LEAVE_TEXT)).toHaveCount(1)
+      await expect(menuAction(window, ENTER_TEXT)).toHaveCount(0)
+    })
     await expect.poll(() => toastTexts(window), { timeout: 15_000 }).toEqual([])
     const lasted = (await window.evaluate(`globalThis.__f041Toast.gone - globalThis.__f041Toast.shown`)) as number
     expect(lasted, 'the toast closes after 10 s').toBeGreaterThanOrEqual(9_500)
@@ -160,7 +161,7 @@ test.describe('fullscreen reading', () => {
     await window.keyboard.press('F11')
     await expectFullscreen(window, false)
     expect(await htmlFullscreen(window)).toBe(false)
-    await expect(enterButton(window)).toHaveCount(1)
+    await inViewMenu(window, () => expect(fullscreenButton(window, ENTER_LABEL)).toHaveCount(1))
     expect(await windowState(app)).toEqual(bounds)
 
     // A held key is one toggle; Ctrl, Alt, Shift or Meta with F11 is nothing.
@@ -185,10 +186,10 @@ test.describe('fullscreen reading', () => {
     expect(await fullscreen(window)).toBe(false)
 
     // The button does both.
-    await enterButton(window).click()
+    await clickFullscreen(window, ENTER_LABEL)
     await expectFullscreen(window, true)
-    await window.mouse.move(640, 10)
-    await leaveButton(window).click()
+    await railBack(window)
+    await clickFullscreen(window, LEAVE_LABEL)
     await expectFullscreen(window, false)
     expect(await windowState(app)).toEqual(bounds)
     expect(await toastTexts(window)).toEqual([])
@@ -199,7 +200,11 @@ test.describe('fullscreen reading', () => {
     await window.waitForFunction(() => '__bookReaderTest' in globalThis)
     await expectFullscreen(window, true)
     expect(await htmlFullscreen(window)).toBe(true)
-    await expect(leaveButton(window)).toHaveCount(1)
+    // The View menu needs a book, and the reload shows the Library.
+    expect(await openPath(window, generated('outline.pdf'))).toBe('opened')
+    await expectShown(window, [1])
+    await railBack(window)
+    await inViewMenu(window, () => expect(fullscreenButton(window, LEAVE_LABEL)).toHaveCount(1))
     await window.keyboard.press('F11')
     await expectFullscreen(window, false)
     await window.keyboard.press('F11')
@@ -219,7 +224,7 @@ test.describe('fullscreen reading', () => {
     await expectControls(window, NOTHING)
     const { width, height } = await innerSize(window)
 
-    await expectHidden(header(window), 'the toolbar')
+    await expectHidden(rail(window), 'the rail')
     await expectHidden(pill(window), 'the page indicator')
     await expectHidden(backButton(window), 'the Back button')
     await expectHidden(ribbon(window), 'the ribbon')
@@ -233,9 +238,9 @@ test.describe('fullscreen reading', () => {
     })
     // A hidden control is not in the way of what is under the pointer.
     for (const [what, target] of [
-      ['Open', window.getByRole('button', { name: /^Open/ }).first()],
+      ["the rail's first button", rail(window).locator('button').first()],
       ['the indicator', pill(window)],
-      ['the arrow', next(window)]
+      ['the arrow', window.getByRole('button', { name: 'Next spread', exact: true, includeHidden: true })]
     ] as const) {
       expect(await takesClicks(target), `${what} takes no click while hidden`).toBe(false)
     }
@@ -266,44 +271,32 @@ test.describe('fullscreen reading', () => {
       expect((await shownPages(window)).map((p) => p.box)).toEqual(pages)
     }
 
-    await zone(width / 2, 10, 'header', { toolbar: true })
-    await expectSeen(header(window), 'the toolbar')
+    await zone(10, height / 2, RAIL, { toolbar: true, arrowStart: true })
+    await expectSeen(rail(window), 'the rail')
     await expectHidden(pill(window), 'the page indicator')
-    await back('header')
+    await back(RAIL)
 
     await zone(300, height - 10, '[data-testid="page-indicator"]', { indicator: true })
     await expectSeen(pill(window), 'the page indicator')
     await expectSeen(backButton(window), 'the Back button')
     await expectSeen(ribbon(window), 'the ribbon')
     await expectSeen(bar(window), 'the position bar')
-    await expectHidden(header(window), 'the toolbar')
-    await back('[data-testid="page-indicator"]')
-
-    await zone(30, height / 2, 'button[aria-label="Previous spread"]', { arrowStart: true })
     await expectSeen(previous(window), 'the previous arrow')
-    await expectHidden(next(window), 'the next arrow')
-    // The strip itself takes no click: only the arrow does.
-    const underStrip = await window.evaluate(
-      `!!document.elementFromPoint(10, 200).closest('[data-testid="book-view"]')`
-    )
-    expect(underStrip, 'a click in the strip reaches the page').toBe(true)
-    await pointerToMiddle(window)
-    await expectControls(window, NOTHING)
-
-    await zone(width - 30, height / 2, 'button[aria-label="Next spread"]', { arrowEnd: true })
     await expectSeen(next(window), 'the next arrow')
+    await expectHidden(rail(window), 'the rail')
+    await back('[data-testid="page-indicator"]')
 
     // Leaving restores the normal layout.
     await pointerToMiddle(window)
     await window.keyboard.press('F11')
     await expectFullscreen(window, false)
-    await expectSeen(header(window), 'the toolbar')
+    await expectSeen(rail(window), 'the rail')
     await expectSeen(pill(window), 'the page indicator')
     await expect
       .poll(async () => (await window.getByTestId('book-view').boundingBox())?.x)
-      .toBe(80)
+      .toBe(56)
     await settle(window, 2_500)
-    await expectSeen(header(window), 'the toolbar in a normal window')
+    await expectSeen(rail(window), 'the rail in a normal window')
   })
 
   // Catches: a focused control that is invisible, focus held after a mouse click or given back to
@@ -329,7 +322,7 @@ test.describe('fullscreen reading', () => {
         await window.keyboard.press('Tab')
         const kind = (await window.evaluate(`(() => {
           const el = document.activeElement
-          if (el.closest('header')) return 'toolbar'
+          if (el.closest('nav[data-rail]')) return 'toolbar'
           if (el.matches('[data-testid="page-indicator"]')) return 'indicator'
           if (/spread$/.test(el.getAttribute('aria-label') || '')) return 'arrow'
           return null
@@ -347,8 +340,8 @@ test.describe('fullscreen reading', () => {
       await expectControls(window, NOTHING)
 
       // A control clicked with the mouse is not held by its focus.
-      await window.mouse.move(width - 40, height / 2)
-      await expectControls(window, { ...NOTHING, [ltr ? 'arrowEnd' : 'arrowStart']: true })
+      await window.mouse.move(width / 2, height - 10)
+      await expectControls(window, { ...NOTHING, indicator: true })
       await (ltr ? next(window) : previous(window)).click()
       await pointerToMiddle(window)
       await expectControls(window, NOTHING)
@@ -389,7 +382,7 @@ test.describe('fullscreen reading', () => {
         await armClock(window, 'keydown', '[data-testid="page-indicator"]', 'fading')
         await press()
         await expectControls(window, { ...NOTHING, indicator: true }, 1_000)
-        await expectHidden(header(window), `${direction}: the toolbar after ${what}`)
+        await expectHidden(rail(window), `${direction}: the rail after ${what}`)
         if (what === 'B') await expectRibbon(window, true)
         else await expect.poll(() => currentPage(window)).not.toBe(before)
         const ms = await elapsed(window)
@@ -403,7 +396,7 @@ test.describe('fullscreen reading', () => {
         { key: 'Control+g', panel: window.getByTestId('go-to-page'), close: async () => {
           await window.keyboard.press('Escape')
         } },
-        { key: 'Control+f', panel: window.getByTestId('search-box'), close: async () => {
+        { key: 'Control+f', panel: searchBox(window), close: async () => {
           await window.keyboard.press('Escape')
         } },
         { key: 'Control+Shift+C', panel: contentsPanel(window), close: async () => {
@@ -427,7 +420,7 @@ test.describe('fullscreen reading', () => {
         await expectControls(window, { ...NOTHING, toolbar: true, indicator: true })
         await settle(window, 2_000) // longer than the hide wait: the open thing holds them
         expect(await controls(window), `${what}: stays`).toEqual({ ...NOTHING, toolbar: true, indicator: true })
-        await expectSeen(header(window), `${what}: the toolbar`)
+        await expectSeen(rail(window), `${what}: the rail`)
         if (thing.key === 'Control+f') {
           expect(await takesClicks(thing.panel.locator('input')), 'the toolbar does not cover the search box').toBe(true)
         }
@@ -435,18 +428,11 @@ test.describe('fullscreen reading', () => {
           expect(await takesClicks(closeContents(window)), 'the toolbar does not cover the panel').toBe(true)
           await expect(contentsButton(window)).toHaveCount(1)
         }
-        if (thing.key === 'Control+Shift+H') {
-          // The side strips are the reading area's, which the panel narrows: the right one is left of it.
-          const panelBox = (await thing.panel.boundingBox())!
-          await window.mouse.move(panelBox.x - 30, height / 2)
-          await expectControls(window, { toolbar: true, indicator: true, arrowStart: !ltr, arrowEnd: ltr })
-          await pointerToMiddle(window)
-        }
         await thing.close()
         await expect(thing.panel, `${what} closes`).toHaveCount(0)
         await expect.poll(() => focusOnAControl(window), { message: `${what}: focus after closing` }).toBe(false)
         await expectControls(window, NOTHING)
-        await expectHidden(header(window), `${what}: the toolbar after closing`)
+        await expectHidden(rail(window), `${what}: the rail after closing`)
         await expectHidden(pill(window), `${what}: the row after closing`)
         expect(await fullscreen(window), `${what}: still fullscreen`).toBe(true)
       }
@@ -474,20 +460,20 @@ test.describe('fullscreen reading', () => {
           await expect.poll(() => currentPage(window), { message: what }).not.toBe(before)
           await settle(window, 2_500) // longer than the hide wait: nothing may hold a control
           expect(await controls(window), what).toEqual(NOTHING)
-          await expectHidden(header(window), `${what}: the toolbar`)
+          await expectHidden(rail(window), `${what}: the rail`)
         }
       }
 
       // The click that starts fullscreen.
-      await enterButton(window).click()
+      await clickFullscreen(window, ENTER_LABEL)
       await expectFullscreen(window, true)
       await keysAfterAClick('the fullscreen button')
 
-      // A page arrow, clicked while reading (the one on the right edge).
+      // A page arrow, clicked while reading (the one on the bar that goes on).
       const { width, height } = await innerSize(window)
       await setCurrentPage(window, 2)
-      await window.mouse.move(width - 40, height / 2)
-      await expectControls(window, { ...NOTHING, [ltr ? 'arrowEnd' : 'arrowStart']: true })
+      await window.mouse.move(width / 2, height - 10)
+      await expectControls(window, { ...NOTHING, indicator: true })
       const beforeArrow = await currentPage(window)
       await (ltr ? next(window) : previous(window)).click()
       await expect.poll(() => currentPage(window)).not.toBe(beforeArrow)
@@ -618,7 +604,9 @@ test.describe('fullscreen reading', () => {
     await expectFullscreen(window, true)
     await expect(settingsDialog(window)).toBeVisible()
     await settle(window, 2_000)
-    expect(await controls(window)).toEqual({ ...NOTHING, toolbar: true, indicator: true })
+    // Settings is a screen, not a dialog over the pages: every control, as on the Library.
+    expect(await controls(window)).toEqual({ toolbar: true, indicator: true, arrowStart: true, arrowEnd: true })
+    await expectSeen(rail(window), 'the rail with Settings open')
     await window.keyboard.press('Escape')
     await expect(settingsDialog(window)).toBeHidden()
     await settle(window)
@@ -660,26 +648,29 @@ test.describe('fullscreen reading', () => {
     await expect.poll(async () => (await libraryState(window)).shown, { timeout: 15_000 }).toBe(true)
     await enterFullscreen(window)
     await settle(window, 2_500) // longer than the hide wait
-    await expectSeen(header(window), 'the toolbar with no book open')
+    await expectSeen(rail(window), 'the rail with no book open')
     expect((await controls(window))?.toolbar).toBe(true)
-    await leaveButton(window).click()
+    await window.keyboard.press('F11')
     await expectFullscreen(window, false)
-    await enterButton(window).click()
+    await window.keyboard.press('F11')
     await expectFullscreen(window, true)
 
     await pointerToMiddle(window)
     await blur(window)
     expect(await openPath(window, generated('outline.pdf'))).toBe('opened')
     await expectControls(window, NOTHING)
-    await expectHidden(header(window), 'the toolbar over the book')
+    await expectHidden(rail(window), 'the rail over the book')
 
     await window.keyboard.press('Control+l')
     await expect.poll(async () => (await libraryState(window)).shown).toBe(true)
     await expect(libraryButton(window)).toHaveAttribute('aria-pressed', 'true')
     await settle(window, 2_500)
-    await expectSeen(header(window), 'the toolbar on the Library')
-    await expect(leaveButton(window), 'the button is on every screen').toBeVisible()
+    await expectSeen(rail(window), 'the rail on the Library')
     await window.keyboard.press('Control+l')
+    // The View menu is there over the book, not over the Library.
+    await railBack(window)
+    await inViewMenu(window, () => expect(fullscreenButton(window, LEAVE_LABEL), 'with a book open').toBeVisible())
+    await pointerToMiddle(window)
     await blur(window)
     await expectControls(window, NOTHING)
 
@@ -689,7 +680,7 @@ test.describe('fullscreen reading', () => {
     await expect(window.getByTestId('loading-indicator')).toBeVisible()
     await settle(window, 2_500)
     await expect(window.getByTestId('loading-indicator'), 'still loading').toBeVisible()
-    await expectSeen(header(window), 'the toolbar while a book loads')
+    await expectSeen(rail(window), 'the rail while a book loads')
     expect(await opening).toBe('opened')
     await expectControls(window, NOTHING)
 
@@ -834,73 +825,62 @@ test.describe('fullscreen reading', () => {
         return {
           background: s.backgroundColor,
           top: s.borderTopStyle === 'none' || s.borderTopWidth === '0px' ? null : s.borderTopWidth + ' ' + s.borderTopColor,
-          bottom: s.borderBottomStyle === 'none' || s.borderBottomWidth === '0px' ? null : s.borderBottomWidth + ' ' + s.borderBottomColor,
+          right: s.borderRightStyle === 'none' || s.borderRightWidth === '0px' ? null : s.borderRightWidth + ' ' + s.borderRightColor,
           color: s.color,
           duration: s.transitionDuration
         }
-      })()`) as Promise<{ background: string; top: string | null; bottom: string | null; color: string; duration: string }>
+      })()`) as Promise<{ background: string; top: string | null; right: string | null; color: string; duration: string }>
     const hex = (rgb: string) =>
       '#' + (rgb.match(/[\d.]+/g) ?? []).slice(0, 3).map((n) => Math.round(Number(n)).toString(16).padStart(2, '0')).join('')
 
-    for (const look of ['Classic', 'Japanese'] as const) {
+    for (const theme of THEME_NAMES) {
+      const what = theme
+      await window.mouse.move(10, height / 2)
+      await expectSeen(rail(window), `${what}: the rail`)
+      await chooseTheme(window, theme)
       await blur(window)
-      await openSettingsWithKey(window)
-      await settingsRadio(window, 'Look', look).check()
-      await settingsClose(window).click()
-      await expect(settingsDialog(window)).toBeHidden()
-      for (const theme of THEME_NAMES) {
-        const what = `${look} ${theme}`
-        await window.mouse.move(width / 2, 10)
-        await expectSeen(header(window), `${what}: the toolbar`)
-        await chooseTheme(window, theme)
-        await blur(window)
-        const surface = await tokenValue(window, 'backgroundColor', '--surface')
-        const border = await tokenValue(window, 'backgroundColor', '--border')
+      const surface = await tokenValue(window, 'backgroundColor', '--surface')
+      const border = await tokenValue(window, 'backgroundColor', '--border')
+      await expect
+        .poll(async () => (await styleOf(RAIL)).background, { message: `${what}: rail surface` })
+        .toBe(surface)
+      await expect.poll(async () => (await styleOf(RAIL)).right, { message: what }).toBe(`1px ${border}`)
+      await expect(row, `${what}: the indicator row`).toHaveCount(1)
+      await expect
+        .poll(async () => (await styleOf('[data-overlay="indicator"]')).background, { message: `${what}: row surface` })
+        .toBe(surface)
+      await expect
+        .poll(async () => (await styleOf('[data-overlay="indicator"]')).top, { message: `${what}: row border` })
+        .toBe(`1px ${border}`)
+      const rowBox = await row.boundingBox()
+      expect([rowBox?.x, rowBox?.width], `${what}: the row spans the window`).toEqual([0, width])
+      for (const [selector, background] of [
+        ['[data-overlay="indicator"] h1', '[data-overlay="indicator"]'],
+        ['[data-testid="page-indicator"]', '[data-testid="page-indicator"]']
+      ] as const) {
         await expect
-          .poll(async () => (await styleOf('header')).background, { message: `${what}: toolbar surface` })
-          .toBe(surface)
-        await expect.poll(async () => (await styleOf('header')).bottom, { message: what }).toBe(`1px ${border}`)
-        await expect(row, `${what}: the indicator row`).toHaveCount(1)
-        await expect
-          .poll(async () => (await styleOf('[data-overlay="indicator"]')).background, { message: `${what}: row surface` })
-          .toBe(surface)
-        await expect
-          .poll(async () => (await styleOf('[data-overlay="indicator"]')).top, { message: `${what}: row border` })
-          .toBe(`1px ${border}`)
-        const rowBox = await row.boundingBox()
-        expect([rowBox?.x, rowBox?.width], `${what}: the row spans the window`).toEqual([0, width])
-        for (const [selector, background] of [
-          ['header h1', 'header'],
-          ['[data-testid="page-indicator"]', '[data-testid="page-indicator"]']
-        ] as const) {
-          await expect
-            .poll(
-              async () =>
-                contrastRatio(hex((await styleOf(selector)).color), hex((await styleOf(background)).background)),
-              { message: `${what}: contrast of ${selector}` }
-            )
-            .toBeGreaterThanOrEqual(4.5)
-        }
+          .poll(
+            async () =>
+              contrastRatio(hex((await styleOf(selector)).color), hex((await styleOf(background)).background)),
+            { message: `${what}: contrast of ${selector}` }
+          )
+          .toBeGreaterThanOrEqual(4.5)
       }
     }
 
     // The fade, and none with reduced motion.
     const themeSettled = () => expect(window.locator('html[data-theme-fading]')).toHaveCount(0)
     await themeSettled()
-    for (const selector of ['header', '[data-overlay="indicator"]']) {
+    for (const selector of [RAIL, '[data-overlay="indicator"]']) {
       expect((await styleOf(selector)).duration, `${selector}: fade`).toContain('0.15s')
     }
     await window.emulateMedia({ reducedMotion: 'reduce' })
-    for (const selector of ['header', '[data-overlay="indicator"]']) {
+    for (const selector of [RAIL, '[data-overlay="indicator"]']) {
       expect((await styleOf(selector)).duration.split(', ').every((d) => d === '0s'), `${selector}: no fade`).toBe(true)
     }
 
-    // Outside fullscreen the row has no surface and no border, as today.
     await window.keyboard.press('F11')
     await expectFullscreen(window, false)
-    await expect
-      .poll(() => styleOf('[data-overlay="indicator"]'))
-      .toMatchObject({ background: 'rgba(0, 0, 0, 0)', top: null })
     await expect(settingsButton(window)).toBeVisible()
   })
 })

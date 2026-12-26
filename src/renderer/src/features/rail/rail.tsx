@@ -13,6 +13,8 @@ import { libraryButtonRef, libraryStore, toggleLibrary, useLibrary } from '../li
 import { searchButtonRef, toggleSearch, useSearch } from '../search'
 import { SEARCH_BOX_ID } from '../search/search-button'
 import { settingsButtonRef, settingsPanelStore, useSettingsPanel } from '../settings'
+import { pressSettings, useSettingsScreen } from '../settings/screen'
+import { MarginNotesButton } from './margin-notes-button'
 import { RailButton } from './rail-button'
 import { ViewMenu } from './view-menu'
 
@@ -27,8 +29,16 @@ export function Rail(): React.JSX.Element {
   const settingsOpen = useSettingsPanel((state) => state.open)
   // With no book the Library is the screen.
   const over = !hasBook || libraryShown
+  // F-064: the Settings screen lies over everything else, so only Settings is framed.
+  const settingsScreen = useSettingsScreen()
 
   const onLibrary = (): void => {
+    if (settingsScreen) {
+      settingsPanelStore.getState().closePanel()
+      if (!over) toggleLibrary()
+      libraryStore.getState().setTab('books')
+      return
+    }
     const action = libraryRailAction(over, tab, hasBook)
     if (action === 'books') libraryStore.getState().setTab('books')
     else if (action !== 'none') toggleLibrary()
@@ -44,18 +54,19 @@ export function Rail(): React.JSX.Element {
         shortcut="Ctrl+L"
         Icon={Library}
         aria-keyshortcuts="Control+L"
-        aria-pressed={over && tab === 'books'}
+        aria-pressed={!settingsScreen && over && tab === 'books'}
         onClick={onLibrary}
       />
       <RailButton
         name="Notebook"
         Icon={Notebook}
-        aria-pressed={over && tab === 'notebook'}
+        aria-pressed={!settingsScreen && over && tab === 'notebook'}
         onClick={() => {
+          if (settingsScreen) settingsPanelStore.getState().closePanel()
           if (!over || tab !== 'notebook') libraryStore.getState().showNotebook()
         }}
       />
-      {hasBook && hasDocument && !libraryShown && (
+      {hasBook && hasDocument && !libraryShown && !settingsScreen && (
         <>
           <div aria-hidden="true" data-rail-separator="" />
           <RailButton
@@ -98,6 +109,7 @@ export function Rail(): React.JSX.Element {
             aria-controls={BOOKMARKS_PANEL_ID}
             onClick={() => panelStore.getState().toggle('bookmarks')}
           />
+          <MarginNotesButton />
           <ViewMenu />
         </>
       )}
@@ -109,7 +121,7 @@ export function Rail(): React.JSX.Element {
         Icon={Settings}
         aria-keyshortcuts="Control+,"
         aria-pressed={settingsOpen}
-        onClick={() => settingsPanelStore.getState().openPanel()}
+        onClick={pressSettings}
       />
     </nav>
   )

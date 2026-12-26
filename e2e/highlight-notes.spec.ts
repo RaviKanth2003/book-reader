@@ -401,7 +401,7 @@ test.describe('highlight notes', () => {
     await expect(libraryHeading(second.window)).toBeVisible({ timeout: 30_000 })
     await expect(recentCards(second.window).first()).toHaveAttribute('data-file-stem', DEEPWORK.replace(/\.pdf$/i, ''))
     expect(await getOpenBook(second.window)).toBeNull()
-    await recentCards(second.window).first().click()
+    await recentCards(second.window).first().dblclick()
     await expect
       .poll(async () => (await getOpenBook(second.window))?.currentPage ?? null, { timeout: 60_000 })
       .toBe(PAGE)

@@ -36,7 +36,7 @@ const noRealpath = (path: string): string => path
 export function createAppLibrary(deps: {
   settings: SavedFile<SettingsFile>
   /** F-012: the Recent list and its paths. */
-  recent: Pick<BookStates, 'recent' | 'recentPaths' | 'positions'>
+  recent: Pick<BookStates, 'recent' | 'recentPaths' | 'positions' | 'markOpened' | 'openedThisSession'>
   coversDir: string
   /** F-027: titles.json, in its own storage folder. */
   titles: SavedFile<TitlesFile>
@@ -58,6 +58,8 @@ export function createAppLibrary(deps: {
     recent: () => deps.recent.recent(),
     positions: (keys) => deps.recent.positions(keys),
     extraPaths: () => deps.recent.recentPaths(),
+    openedThisSession: (path) => deps.recent.openedThisSession(path),
+    onOpen: (path) => deps.recent.markOpened(path),
     networkKey: (path) => bookKeyFromNormalized(normalizeBookPath(path, noRealpath)),
     chooseFolder: deps.chooseFolder,
     notify: deps.notify,

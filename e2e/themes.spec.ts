@@ -7,6 +7,7 @@ import { blur } from './helpers/navigation'
 import { getOpenBook, openPath, setCurrentPage } from './helpers/open-book'
 import { canvasLog, watchCanvasLog } from './helpers/render-window'
 import { expectBlocked, getSaved, writeStorageFile } from './helpers/saved'
+import { closeSettings, openSettingsWithKey, settingsRadio } from './helpers/settings'
 import {
   THEME_NAMES,
   canvasFilter,
@@ -14,6 +15,7 @@ import {
   computed,
   contrastRatio,
   expectThemeApplied,
+  expectThemeChosen,
   htmlTheme,
   pageBox,
   pageLuminance,
@@ -22,11 +24,11 @@ import {
   readingArea,
   shownNumbers,
   tabToTheme,
-  themeButton,
   themeValue,
   tokenValue,
   waitNewSpreadRendered
 } from './helpers/themes'
+import { RAIL } from './helpers/view-menu'
 
 const DEEPWORK = 'DeepWork.pdf'
 const BUDDHA = 'Dr_Walpola_Rahula_What_the_Buddha_Taught.pdf'
@@ -59,37 +61,44 @@ test.describe('themes', () => {
 
   test('F005_AC1_themeControlNoBook', async () => {
     const { window, app } = await launch()
-    // The group holds exactly the three named buttons (spec UI), each with a tooltip of its name.
+    // The group holds exactly the three named choices (spec UI): with no book, Settings' Theme radios.
     // (Merged here from F005_AC1_themeNamesAreTheThreeButtons, e2e pruning 2026-11-27: same launch.)
-    const group = window.getByRole('group', { name: 'Theme' })
+    await openSettingsWithKey(window)
+    const group = window.getByRole('group', { name: 'Theme', exact: true })
     await expect(group).toHaveCount(1)
-    await expect(group.getByRole('button')).toHaveCount(3)
+    await expect(group.getByRole('radio')).toHaveCount(3)
     for (const name of THEME_NAMES) {
-      await expect(themeButton(window, name)).toHaveAttribute('title', name)
+      await expect(settingsRadio(window, 'Theme', name)).toHaveCount(1)
     }
+    await closeSettings(window)
     // Mouse: Sepia, Dark, Light in turn.
     for (const name of ['Sepia', 'Dark', 'Light'] as const) {
       await chooseTheme(window, name)
       await expectThemeApplied(window, name)
       if (name === 'Sepia') {
         await expect
-          .poll(() => computed(window, 'header', 'backgroundColor'))
-          .toBe('rgb(251, 245, 230)')
+          .poll(() => computed(window, RAIL, 'backgroundColor'))
+          .toBe('rgb(243, 234, 211)')
       }
     }
-    // Keyboard: reach the control with Tab; Enter and Space select the others.
-    await tabToTheme(window, 'Sepia')
-    await window.keyboard.press('Enter')
-    await expectThemeApplied(window, 'Sepia')
-    await tabToTheme(window, 'Dark')
-    await window.keyboard.press('Space')
-    await expectThemeApplied(window, 'Dark')
-    await tabToTheme(window, 'Light')
-    await window.keyboard.press('Enter')
-    await expectThemeApplied(window, 'Light')
-    await tabToTheme(window, 'Sepia')
-    await window.keyboard.press('Space')
-    await expectThemeApplied(window, 'Sepia')
+    // Keyboard: with no book the theme is Settings' radio group: Tab to the checked one, arrows choose.
+    await openSettingsWithKey(window)
+    const light = settingsRadio(window, 'Theme', 'Light')
+    for (let i = 0; i < 15 && (await light.and(window.locator(':focus')).count()) === 0; i++) {
+      await window.keyboard.press('Tab')
+    }
+    await expect(light).toBeFocused()
+    await expect(light).toBeChecked()
+    for (const [key, name] of [
+      ['ArrowRight', 'Sepia'],
+      ['ArrowRight', 'Dark'],
+      ['ArrowLeft', 'Sepia'],
+      ['ArrowLeft', 'Light']
+    ] as const) {
+      await window.keyboard.press(key)
+      await expectThemeApplied(window, name)
+      await expect(settingsRadio(window, 'Theme', name)).toBeChecked()
+    }
     await expectBlocked(app, 0)
   })
 
@@ -142,9 +151,9 @@ test.describe('themes', () => {
     const background = await second.app.evaluate(({ BrowserWindow }) =>
       BrowserWindow.getAllWindows()[0]?.getBackgroundColor()
     )
-    expect(background?.toLowerCase()).toBe('#f4ecd8')
+    expect(background?.toLowerCase()).toBe('#d8cdb4')
     expect(await htmlTheme(second.window)).toBe('sepia')
-    await expect(themeButton(second.window, 'Sepia')).toHaveAttribute('aria-pressed', 'true')
+    await expectThemeChosen(second.window, 'Sepia')
     await expectThemeApplied(second.window, 'Sepia')
     await expectBlocked(second.app, 0)
   })
@@ -162,7 +171,7 @@ test.describe('themes', () => {
     const background = await launched.app.evaluate(({ BrowserWindow }) =>
       BrowserWindow.getAllWindows()[0]?.getBackgroundColor()
     )
-    expect(background?.toLowerCase()).toBe('#f7f5ff')
+    expect(background?.toLowerCase()).toBe('#d5d7d3')
     const saved = await getSaved(launched.window, 'settings')
     expect(saved.data['testA']).toBe('kept')
     expect(saved.data['theme']).toBe('light')
@@ -194,7 +203,7 @@ test.describe('themes', () => {
         const shown: number[] = await waitNewSpreadRendered(window, previous)
         previous = shown
         // The interface follows Dark's tokens on every spread.
-        expect(await computed(window, 'header', 'backgroundColor'), `toolbar, spread ${spread}`).toBe(
+        expect(await computed(window, RAIL, 'backgroundColor'), `rail, spread ${spread}`).toBe(
           await tokenValue(window, 'backgroundColor', '--surface')
         )
         await expect(readingArea(window)).toHaveCSS(

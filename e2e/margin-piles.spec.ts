@@ -359,11 +359,8 @@ test.describe('Margin library: books in piles', () => {
     expect(Math.abs(openBox.y + openBox.height - sheetBox.y - sheetBox.height - 6)).toBeLessThanOrEqual(1)
     const line = await box(now.locator('[data-board-line]'))
     expect(Math.abs(openBox.y + openBox.height - line.y)).toBeLessThanOrEqual(1)
-    // page 4 is even: its side is the left
-    const sheetTitle = sheets.nth(0).getByText(title, { exact: true })
-    await expect(sheetTitle).toBeVisible()
-    expect([await css(sheetTitle, 'font-size'), await css(sheetTitle, 'font-weight')]).toEqual(['16px', '600'])
-    await expect(sheets.nth(1)).not.toContainText(title)
+    // The title on the left sheet is now only the sheets before the pictures (F-070): that step is in
+    // e2e/margin-open-book.spec.ts, F070_AC1_picturesAppearInPlace, with the picture job held.
 
     const heading = now.locator(`[title=${JSON.stringify(title)}]`)
     await expect(heading).toHaveText(title)
@@ -407,6 +404,29 @@ test.describe('Margin library: books in piles', () => {
     await expectShelves(second.window, 1)
     await expect(spineIn(recentShelf(second.window), 'two-pages')).toBeFocused()
     await expect(readingNowSection(second.window)).toHaveCount(0)
+  })
+
+  // Catches: focus on the Library heading when the next book being read, drawn anew as the open
+  // book, was the neighbour of the removed one.
+  test('F069_AC6_removeOpenBookFocusesNext', async () => {
+    test.setTimeout(180_000)
+    const folder = await scope.folder({ 'two-pages.pdf': TWO })
+    const outside = await scope.folder({ 'outline.pdf': OUTLINE, 'DeepWork.pdf': book('DeepWork.pdf') })
+    const userDataDir = await marginData([folder.dir], [outside.path('outline.pdf'), outside.path('DeepWork.pdf')])
+    await writeBookState(userDataDir, outside.path('outline.pdf'), 4)
+    await writeBookState(userDataDir, outside.path('DeepWork.pdf'), 95)
+    const launched = await scope.launch({ userDataDir })
+    const { window } = launched
+    await resize(launched, 1280)
+
+    const open = openBookButton(window)
+    await expect(open).toHaveAttribute('data-file-stem', 'outline')
+    await expect(spineIn(readingNowSection(window).locator('[data-pile]'), 'DeepWork')).toBeVisible()
+    await open.click()
+    await recordButton(window, 'Remove from recent').click()
+    await expect(record(window)).toHaveCount(0)
+    await expect(open).toHaveAttribute('data-file-stem', 'DeepWork')
+    await expect(open).toBeFocused()
   })
 
   // Catches: the open book or the pile repeated on Recent, missing books on top, a damaged book

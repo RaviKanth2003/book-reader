@@ -1311,3 +1311,74 @@ describe('book titles (F-027)', () => {
     expect(early.fake.loadingTask.destroy).toHaveBeenCalledTimes(early.fake.getDocumentCalls.length)
   })
 })
+
+describe('renderBookPages (F-070)', () => {
+  const PART_ONE = [{ title: 'Part One', dest: [{ num: 9, gen: 0 }, { name: 'Fit' }], url: null, items: [] }]
+  const ENGINE: FakeEngineOptions = { autoRender: true, numPages: 10, outline: PART_ONE, pageIndexes: { 9: 3 } }
+  const WANTED = [4, 5].map((page) => ({ page, maxWidth: 352, maxHeight: 496 }))
+  const run = (api: ReturnType<typeof setup>['api'], signal = new AbortController().signal) => {
+    const onOutline = vi.fn()
+    const asked: unknown[] = []
+    const result = api.renderBookPages(BYTES, {
+      signal,
+      onOutline,
+      choose: async (pageCount, sizeOf) => {
+        asked.push(pageCount, await sizeOf(4), await sizeOf(5))
+        return WANTED
+      }
+    })
+    return { result, onOutline, asked }
+  }
+
+  // Catches: a load each for the chapter and the pages, a document or canvas left open after a
+  // failure or an abort, the render not cancelled, pictures at the cover's size, no pictures when
+  // only the table of contents can't be read.
+  it('F070_AC6_oneLoadAlwaysDestroyed', async () => {
+    const good = setup(ENGINE)
+    const { result, onOutline, asked } = run(good.api)
+    const pages = await result
+    expect(pages.map((p) => p.page)).toEqual([4, 5])
+    expect(pages.every((p) => p.blob instanceof Blob)).toBe(true)
+    expect(asked).toEqual([10, { width: 300, height: 400 }, { width: 300, height: 400 }])
+    expect(onOutline).toHaveBeenCalledTimes(1)
+    expect(onOutline.mock.calls[0]?.[0]).toMatchObject([{ title: 'Part One' }])
+    expect(onOutline.mock.calls[0]?.[1]).toBe(10)
+    expect(good.fake.getDocumentCalls).toHaveLength(1)
+    expect(good.fake.loadingTask.destroy).toHaveBeenCalledTimes(1)
+    expect(good.fake.renderCalls.map((call) => call.pageNumber).sort()).toEqual([4, 5])
+    // 300 x 400 into 352 x 496: by width
+    for (const shot of good.snapshots) {
+      expect(shot.width).toBeGreaterThanOrEqual(350)
+      expect(shot.width).toBeLessThanOrEqual(352)
+    }
+    for (const canvas of good.canvases) expect(canvas).toMatchObject({ width: 0, height: 0 })
+    // not a cover, and never more than one document
+    expect(good.api.coverStats()).toEqual({ made: 0, maxLoadedAtOnce: 1 })
+
+    // a page that can't be drawn
+    const broken = setup({ ...ENGINE, renderErrors: { 5: new Error('boom') } })
+    await expect(run(broken.api).result).rejects.toBeInstanceOf(PageRenderError)
+    expect(broken.fake.loadingTask.destroy).toHaveBeenCalledTimes(1)
+    for (const canvas of broken.canvases) expect(canvas).toMatchObject({ width: 0, height: 0 })
+
+    // cancelled while a page is being drawn
+    const held = setup({ ...ENGINE, autoRender: false })
+    const controller = new AbortController()
+    const settled = run(held.api, controller.signal).result.catch((error: unknown) => error)
+    await flush()
+    expect(held.fake.renderCalls.length).toBeGreaterThan(0)
+    controller.abort()
+    expect(((await settled) as Error).name).toBe('AbortError')
+    expect(held.fake.renderCalls[0]?.task.cancel).toHaveBeenCalled()
+    expect(held.fake.loadingTask.destroy).toHaveBeenCalledTimes(1)
+    for (const canvas of held.canvases) expect(canvas).toMatchObject({ width: 0, height: 0 })
+    expect(held.warn).not.toHaveBeenCalled()
+
+    // the table of contents can't be read: the pages are still drawn, and no chapter is reported
+    const noOutline = setup({ ...ENGINE, outlineFailures: [new Error('boom')] })
+    const without = run(noOutline.api)
+    expect((await without.result).map((p) => p.page)).toEqual([4, 5])
+    expect(without.onOutline).not.toHaveBeenCalled()
+    expect(noOutline.fake.loadingTask.destroy).toHaveBeenCalledTimes(1)
+  })
+})

@@ -1,7 +1,7 @@
 // Helpers for F-050's e2e (the Notebook). The UI's test contract (the builder gives the elements these names):
-//   tablist (role)                      two tabs `Books` and `Notebook` (role tab, exact names), in the heading's place
-//   h2 `Library`                        stays (sr-only), so libraryHeading() still finds it
-//   [data-testid="notebook"]            the Notebook body, only while the Notebook tab is selected
+//   rail buttons `Library`, `Notebook`  F-061: they show the shelves and the Notebook (aria-pressed)
+//   h1 `Notebook`                       the Notebook's heading; the shelves' is `Library`
+//   [data-testid="notebook"]            the Notebook body, only while the Notebook is shown
 //   [data-testid="notebook-count"]      the count line (`3 highlights in 2 books`)
 //   [data-testid="notebook-group"]      a group header; inside it
 //       [data-testid="notebook-group-title"]  the title, [data-testid="notebook-group-count"] `2 highlights`,
@@ -16,11 +16,17 @@ import { expect, type Locator, type Page } from '@playwright/test'
 import { mkdir, writeFile } from 'node:fs/promises'
 import type { BookReaderTestHook } from '../../src/shared/e2e'
 import { highlightsFilePath, highlightsFolder, sampleHighlight } from './highlights-file'
+import { railButton } from './view-menu'
 
 type HookHost = { __bookReaderTest: BookReaderTestHook }
 
-export const booksTab = (window: Page): Locator => window.getByRole('tab', { name: 'Books', exact: true })
-export const notebookTab = (window: Page): Locator => window.getByRole('tab', { name: 'Notebook', exact: true })
+/** The rail's "Library" button. With the shelves already shown and a book open, it goes back to the book. */
+export const booksTab = (window: Page): Locator => railButton(window, 'Library')
+/** The rail's "Notebook" button. */
+export const notebookTab = (window: Page): Locator => railButton(window, 'Notebook')
+export const notebookHeading = (window: Page): Locator =>
+  window.getByRole('heading', { name: 'Notebook', exact: true, level: 1 })
+/** The old two tabs, which must not come back: for a test that says they are absent. */
 export const tablist = (window: Page): Locator => window.getByRole('tablist')
 export const notebookBody = (window: Page): Locator => window.locator('[data-testid="notebook"]')
 export const countLine = (window: Page): Locator => window.locator('[data-testid="notebook-count"]')
@@ -47,7 +53,7 @@ export function failNextNotebookLoad(window: Page, reason?: string): Promise<voi
   return window.evaluate((r) => (globalThis as unknown as HookHost).__bookReaderTest.failNextNotebookLoad(r), reason)
 }
 
-/** Presses the `Notebook` tab and waits until the load has ended (status ok). */
+/** Presses the rail's `Notebook` button and waits until the load has ended (status ok). */
 export async function showNotebook(window: Page): Promise<void> {
   await notebookTab(window).click()
   await expect.poll(async () => (await notebookState(window)).status, { timeout: 15_000 }).toBe('ok')
@@ -156,4 +162,25 @@ export async function boxOf(locator: Locator): Promise<{ x: number; y: number; w
   const box = await locator.boundingBox()
   if (box === null) throw new Error('the element has no box (not shown)')
   return box
+}
+
+// ---- F-051: the filter box and the rows as buttons ------------------------------------------
+//   textbox "Filter highlights and notes"   the filter box (Margin only)
+//   button "Clear filter"                   the X in the box, only when it isn't empty
+//   button "Clear"                          under the no-match line
+//   __bookReaderTest.bookOpenCount()        opens that got past the "already open" check
+
+export const filterBox = (window: Page): Locator =>
+  window.getByRole('textbox', { name: 'Filter highlights and notes', exact: true })
+export const clearFilterX = (window: Page): Locator => window.getByRole('button', { name: 'Clear filter', exact: true })
+export const clearButton = (window: Page): Locator => window.getByRole('button', { name: 'Clear', exact: true })
+export const groupCounts = (window: Page): Promise<string[]> =>
+  window.locator('[data-testid="notebook-group-count"]').allTextContents()
+
+/** The open count, or null while the app has no such hook. */
+export function bookOpenCount(window: Page): Promise<number | null> {
+  return window.evaluate(() => {
+    const hook = (globalThis as unknown as { __bookReaderTest: { bookOpenCount?: () => number } }).__bookReaderTest
+    return typeof hook.bookOpenCount === 'function' ? hook.bookOpenCount() : null
+  })
 }

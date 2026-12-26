@@ -7,6 +7,10 @@ status: done
 
 # Chore C-001: Scaffold the Electron app
 
+(Changed by F-067, 2026-12-26: the first screen is Margin's empty Library (`Your shelf is empty.`)
+with the rail, not a 48 px toolbar reading "Book Reader". The window title is still "Book
+Reader".)
+
 ## Goal
 An empty but complete Electron + React + TypeScript app in the project root that starts, follows
 every rule in `CLAUDE.md`, and has all the commands the agents rely on. No features yet.

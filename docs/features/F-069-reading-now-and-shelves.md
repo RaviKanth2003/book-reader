@@ -118,6 +118,8 @@ Out:
   pile before or after; `Left` and `Right` go to the next pile at about the same height above the
   board; `Home` and `End` go to the first and last book shown; at the ends nothing happens. No
   arrow key turns a page or scrolls the book behind the Library.
+  (Changed by F-067, 2026-12-26: the first `Ctrl+L` after a book opens: when `Continue` appears
+  and the focus is still where the Library put it, the focus goes to `Continue`.)
 - AC-7 (`Show all`): Given a folder of 112 books at 1280 px, then its shelf takes two boards, the
   second named `Classics, continued`, and beside that name stands the button `Show all 112`; a
   click shows every board and the button reads `Show fewer`; focus stays on the button. A shelf
@@ -242,3 +244,19 @@ Decided by the product-owner agent.
 
 ## Open questions
 None.
+
+## Changed by F-070 (2026-12-26)
+The open book's sheets show pictures of the two saved pages when ready, and the chapter stands under
+the title; the sheet with the title is what shows before that, and for good when the pictures are slow
+or fail. A right-to-left book lies the other way round, its page-edge lines mirrored.
+
+## Changed by F-057 (2026-12-26)
+- Shelves of my own stand between `Recent` and the folders' shelves, A to Z, drawn as every shelf; an
+  empty one is one column wide with `Drag a book here.` on its board.
+- Once I have a shelf of mine, a folder's shelf shows only the books that are on none of them and its
+  label reads `2 books not on a shelf · <path>`; with none left: an empty board and `Every book here is
+  on a shelf.` With no shelf of mine the folder shelves are as above.
+- A lying book, the open book and the pile beside it can be dragged (press and move more than 6 px);
+  `Continue reading` can't. A click and a double-click work as before.
+- Under a shelf's name stand two icon buttons, `Rename shelf` and `Delete shelf`, shown on hover and
+  focus. A long name is cut before the count.

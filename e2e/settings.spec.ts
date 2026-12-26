@@ -2,11 +2,12 @@
 // DeepWork.pdf, java precisely.pdf, and the generated rtl.pdf (hint /R2L) and two-pages.pdf.
 import { expect, test } from '@playwright/test'
 import { rm } from 'node:fs/promises'
-import { expectShown, shownPages, waitRendered, directionButton } from './helpers/book-spread'
+import { chooseDirection, expectShown, shownPages, waitRendered } from './helpers/book-spread'
+import { backUpButton } from './helpers/backup'
 import { book, generated } from './helpers/fixtures'
 import { dialogCalls, stubOpenDialog } from './helpers/dialog'
 import { launchApp, makeUserDataDir, type LaunchedApp } from './helpers/launch'
-import { libraryHeading, recentCards } from './helpers/library'
+import { libraryHeading, openRecentBook, recentCards } from './helpers/library'
 import { blur, dispatchKeys, dispatchWheel, goToInput } from './helpers/navigation'
 import { getOpenBook, openPath } from './helpers/open-book'
 import { readLastBook } from './helpers/reopen'
@@ -19,6 +20,7 @@ import {
   openSettingsWithKey,
   readSettingsBytes,
   readSettingsFile,
+  settingsButton,
   settingsClose,
   settingsDialog,
   settingsRadio,
@@ -26,13 +28,13 @@ import {
   toolbarThemePressed,
   writeSettingsFile
 } from './helpers/settings'
-import { chooseTheme, htmlTheme, themeButton, tokenValue } from './helpers/themes'
+import { chooseTheme, expectThemeChosen, htmlTheme } from './helpers/themes'
 import { getZoom } from './helpers/zoom'
 
 const WALPOLA = 'Dr_Walpola_Rahula_What_the_Buddha_Taught.pdf'
 const DEEPWORK = 'DeepWork.pdf'
 const JAVA_PRECISELY = 'java precisely.pdf'
-const SETTINGS_BUTTON = 'button[aria-label="Settings (Ctrl+,)"]'
+const SETTINGS_BUTTON = 'nav[data-rail] button[aria-label="Settings"]'
 /** F-026's saver waits 300 ms after a change; the reopen spec uses 1 s. */
 const SAVED_FOR_SURE_MS = 1000
 const NEWER_NOTE =
@@ -61,27 +63,12 @@ test.describe('settings screen', () => {
       .toBe(value)
   }
 
-  test('batch16_settingsBackdropIsTheScrimInEveryTheme', async () => {
-    test.setTimeout(120_000)
-    const { app, window } = await launch()
-    await stubOpenDialog(app, null)
-    await openSettingsWithButton(window)
-    for (const theme of ['Light', 'Sepia', 'Dark'] as const) {
-      await chooseSetting(window, 'Theme', theme)
-      const scrim = await tokenValue(window, 'backgroundColor', '--scrim')
-      const backdrop = await window.evaluate(
-        `getComputedStyle(document.querySelector('dialog[aria-labelledby="settings-title"]'), '::backdrop').backgroundColor`
-      )
-      expect(backdrop, `the Settings backdrop in ${theme}`).toBe(scrim)
-    }
-  })
-
   test('F022_AC1_panelOpensClosesAndBlocksKeys', async () => {
     test.setTimeout(120_000)
     const { app, window } = await launch()
     await stubOpenDialog(app, null)
 
-    // No book: the toolbar button opens the dialog with the current values and focus on the first radio.
+    // No book: the rail's button opens the screen with the current values and focus on the first radio.
     await openSettingsWithButton(window)
     await expect(settingsDialog(window)).toBeVisible()
     await expectChecked(window, 'Theme', 'Light')
@@ -102,7 +89,7 @@ test.describe('settings screen', () => {
     await openSettingsWithKey(window)
     await expectChecked(window, 'Theme', 'Light')
     await expect(settingsDialog(window).getByRole('radio').first()).toBeFocused()
-    await settingsClose(window).click()
+    await settingsButton(window).click() // the rail closes it too
     await expect(settingsDialog(window)).toBeHidden()
     await expect.poll(() => isFocused(window, SETTINGS_BUTTON)).toBe(true)
 
@@ -114,7 +101,7 @@ test.describe('settings screen', () => {
 
     // While the panel is open: keys and wheel do nothing to the page or the zoom; Ctrl+O shows no dialog.
     await openSettingsWithKey(window)
-    await settingsClose(window).focus() // a button keeps ArrowRight from changing a radio
+    await backUpButton(window).focus() // a button keeps ArrowRight from changing a radio
     const zoomBefore = await getZoom(window)
     await dispatchKeys(window, [
       { key: 'ArrowRight', repeat: false, atMs: 0 },
@@ -145,6 +132,8 @@ test.describe('settings screen', () => {
   test('F022_AC2_themeFromPanelAndToolbar', async () => {
     test.setTimeout(120_000)
     const first = await launch()
+    // The View menu, where the toolbar's theme control is now, needs a book.
+    expect(await openPath(first.window, generated('two-pages.pdf'))).toBe('opened')
     await openSettingsWithButton(first.window)
     await chooseSetting(first.window, 'Theme', 'Dark')
     // At once: the page and the toolbar's own control follow.
@@ -157,7 +146,8 @@ test.describe('settings screen', () => {
     // After a restart Dark is still used.
     const second = await launch({ userDataDir: first.userDataDir })
     expect(await htmlTheme(second.window)).toBe('dark')
-    await expect(themeButton(second.window, 'Dark')).toHaveAttribute('aria-pressed', 'true')
+    expect(await openPath(second.window, generated('two-pages.pdf'))).toBe('opened')
+    await expectThemeChosen(second.window, 'Dark')
     await openSettingsWithKey(second.window)
     await expectChecked(second.window, 'Theme', 'Dark')
     await settingsClose(second.window).click()
@@ -230,8 +220,7 @@ test.describe('settings screen', () => {
     expect(await toolbarDirectionPressed(window, 'Left to right')).toBe('false')
 
     // The toggle changes only the open book: the next one opens in the default.
-    await directionButton(window, 'Left to right').click()
-    await expect(directionButton(window, 'Left to right')).toHaveAttribute('aria-pressed', 'true')
+    await chooseDirection(window, 'Left to right')
     expect(await openPath(window, book(DEEPWORK))).toBe('opened')
     await expect.poll(() => toolbarDirectionPressed(window, 'Left to right')).toBe('true')
     expect(await toolbarDirectionPressed(window, 'Right to left')).toBe('false')
@@ -255,7 +244,7 @@ test.describe('settings screen', () => {
     await expect(libraryHeading(second.window)).toBeVisible({ timeout: 15_000 })
     await expect(recentCards(second.window).first()).toHaveAttribute('data-file-stem', 'rtl')
     expect(await getOpenBook(second.window)).toBeNull()
-    await recentCards(second.window).first().click()
+    await openRecentBook(second.window, 'rtl')
     await expect.poll(async () => (await getOpenBook(second.window))?.fileName, { timeout: 15_000 }).toBe('rtl.pdf')
     // F-021: the reopen applies the saved choice too (left to right), not the hint.
     await expect.poll(() => toolbarDirectionPressed(second.window, 'Left to right')).toBe('true')
@@ -320,6 +309,8 @@ test.describe('settings screen', () => {
 
     const launched = await launch({ userDataDir })
     const { window, app } = launched
+    // The View menu, where the toolbar's theme control is now, needs a book.
+    expect(await openPath(window, generated('two-pages.pdf'))).toBe('opened')
     await openSettingsWithButton(window)
     await expect(settingsDialog(window).getByText(NEWER_NOTE, { exact: true })).toBeVisible()
     await expectChecked(window, 'Theme', 'Light')

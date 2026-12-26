@@ -33,7 +33,7 @@ import { getOpenBook, openPath, setCurrentPage } from './helpers/open-book'
 import { waitOcrLayer, waitOcrLayerBoxes, ocrWordBoxes, highlightOcrText } from './helpers/ocr-text'
 import { waitOcrDone } from './helpers/ocr'
 import { workingSetByType } from './helpers/render-window'
-import { searchMarkBoxes, openSearch, typeQuery, waitSearchDone } from './helpers/search'
+import { closeSearchButton, searchMarkBoxes, openSearch, typeQuery, waitSearchDone } from './helpers/search'
 import {
   dragAcross,
   drawnUnion,
@@ -272,14 +272,15 @@ test.describe('detail drawing', () => {
     overlay: Box,
     layer: Box,
     fit: { overlay: Box; page: Box; layer?: Box },
-    shown: Box
+    shown: Box,
+    layerTol = 1.5
   ): Promise<void> {
     const k = shown.width / fit.page.width
     // Positions measured at fit carry up to 0.5 px of rounding; at zoom k it is 0.5 * k.
     const fitTol = 1 + 0.5 * k
     const scaled: Box = { x: fit.overlay.x * k, y: fit.overlay.y * k, width: fit.overlay.width * k, height: fit.overlay.height * k }
     if (fit.layer === undefined) {
-      expectBoxClose(overlay, layer, 1.5, `${what}: overlay vs the text layer`)
+      expectBoxClose(overlay, layer, layerTol, `${what}: overlay vs the text layer`)
     } else {
       // The overlay's own geometry differs from the layer's span at fit (F-020 / F-008 selection
       // geometry); that difference must scale with the page, not grow with the detail.
@@ -338,12 +339,26 @@ test.describe('detail drawing', () => {
       await expectDetailSharp(window, 2, `${percent}% after scrolling to the text`, 2_000)
       const shown = await pageRect(window, 2)
       const layer = union(await waitTextBoxes(window, 2, S1.text))
-      await expectScaledAndClose(`${percent}% text highlight`, await drawnUnion(window, 2), layer, { overlay: fitHighlight, page: fitPage }, shown)
+      // Made at fit: the height was rounded to whole pixels then, and the zoom multiplies that (F-032 AC-5).
+      const madeAtFitTol = Math.max(1.5, 0.5 * (shown.width / fitPage.width))
+      await expectScaledAndClose(`${percent}% text highlight`, await drawnUnion(window, 2), layer, { overlay: fitHighlight, page: fitPage }, shown, madeAtFitTol)
       const wordLayer = union(await waitTextBoxes(window, 2, word))
       const marks = (await searchMarkBoxes(window)).filter((m) => m.page === 2)
       expect(marks.length, `${percent}%: the search mark is still drawn`).toBeGreaterThan(0)
       await expectScaledAndClose(`${percent}% search mark`, marks[0], wordLayer, { overlay: fitMark, page: fitPage }, shown)
     }
+
+    // A highlight made at 400% lies on its text there.
+    const S2 = spec.sentences.S2.lines[1] // its shorter line: the first is wider than the window at 400%
+    await closeSearchButton(window).click() // the panel lies over the page's left side
+    await expect.poll(async () => (await window.getByTestId('book-view').boundingBox())?.x, { message: 'the reading area is wide again' }).toBeLessThan(100)
+    const earlier = (await highlightBoxes(window, 2)).map((h) => h.id)
+    await scrollBoxIntoView(window, 2, union(await waitTextBoxes(window, 2, S2.text)))
+    await expectDetailSharp(window, 2, '400% after scrolling to S2', 2_000)
+    await highlightText(window, 2, S2.text, 'key')
+    const made = (await highlightBoxes(window, 2)).filter((h) => !earlier.includes(h.id))
+    expect(made, 'one new highlight').toHaveLength(1)
+    expectBoxClose(union(made[0].rects), union(await waitTextBoxes(window, 2, S2.text)), 1.5, 'S2 made at 400%: overlay vs the text layer')
     await expectNoPageErrors(launched)
   })
 

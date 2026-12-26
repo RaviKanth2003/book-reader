@@ -1,15 +1,17 @@
 // F-060 and F-069: the Margin look's Library body: Reading now, then the Recent shelf and one shelf
 // for each library folder, flowing on a grid of columns. A book stands on the shelf of the longest
-// folder that holds it; a Recent book also lies in Reading now or on Recent.
+// folder that holds it; a Recent book also lies in Reading now or on Recent. F-057: the reader's own
+// shelves come before the folders, and a folder's shelf keeps only the books on none of them.
 import { useContext, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
-import type { LibraryBook, LibraryScan, RecentBook } from '../../../../shared/ipc'
+import type { LibraryScan, RecentBook } from '../../../../shared/ipc'
 import { flowShelves, gridColumns, piles, readingNow } from '../../lib/piles'
-import { folderName, rowOfBook } from '../../lib/spine'
+import { type RowBook, shelfRows } from '../../lib/shelf-rows'
+import { folderName } from '../../lib/spine'
 import { useLibrary } from './index'
 import { ReadingNow } from './reading-now'
 import { useFocusFirstRecent } from './recent-section'
-import { Shelf, type ShelfEntry } from './shelf'
+import { Shelf, type ShelfEntry, type ShelfProps } from './shelf'
 import { NearViewRootContext } from './use-near-view'
 
 const BLANKS = 3
@@ -70,21 +72,20 @@ export function Shelves({
 }): React.JSX.Element {
   const [columns, ruler] = useColumns()
   const covers = useLibrary((state) => state.covers)
-  useFocusFirstRecent(focusRecent, scan !== null && columns !== null && (recent.length > 0 || scan.books.length > 0))
-  const { byFolder, byPath } = useMemo(() => {
-    const byFolder = new Map<string, LibraryBook[]>()
-    const byPath = new Map<string, LibraryBook>()
-    const folders = scan?.folders.map((folder) => folder.path) ?? []
-    for (const book of scan?.books ?? []) {
-      byPath.set(book.path, book)
-      const folder = rowOfBook(book.path, folders)
-      if (folder === null) continue
-      const row = byFolder.get(folder)
-      if (row === undefined) byFolder.set(folder, [book])
-      else row.push(book)
-    }
-    return { byFolder, byPath }
-  }, [scan])
+  const shelves = useLibrary((state) => state.shelves)
+  const bookShelves = useLibrary((state) => state.bookShelves)
+  const byPath = useMemo(() => new Map((scan?.books ?? []).map((book) => [book.path, book])), [scan])
+  const rows = useMemo(
+    () => (scan === null ? null : shelfRows(scan, recent, shelves, bookShelves)),
+    [scan, recent, shelves, bookShelves]
+  )
+  const unreadable = new Set(recent.filter((book) => typeof covers[book.path] === 'object').map((book) => book.path))
+  const now = columns === null || rows === null ? null : readingNow(recent, columns, unreadable)
+  useFocusFirstRecent(
+    focusRecent,
+    scan !== null && columns !== null && (recent.length > 0 || scan.books.length > 0),
+    now !== null && now.current !== null
+  )
 
   let body: React.ReactNode = null
   if (columns !== null && scan === null) {
@@ -102,7 +103,7 @@ export function Shelves({
         <div data-board-line="" />
       </div>
     )
-  } else if (columns !== null && scan !== null) {
+  } else if (columns !== null && scan !== null && rows !== null && now !== null) {
     const entry = (book: RecentBook): ShelfEntry => ({
       path: book.path,
       fileName: book.fileName,
@@ -111,20 +112,40 @@ export function Shelves({
       pageCount: book.pageCount,
       recent: book
     })
-    const unreadable = new Set(recent.filter((book) => typeof covers[book.path] === 'object').map((book) => book.path))
-    const now = readingNow(recent, columns, unreadable)
-    const shelves = [
-      ...(now.rest.length > 0 ? [{ key: 'recent', name: 'Recent', piles: piles(now.rest.map(entry)) }] : []),
-      ...scan.folders.map((folder) => ({
-        key: `folder ${folder.path}`,
-        name: folderName(folder.path),
-        folder: folder.path,
-        unreachable: folder.status === 'unreachable',
-        piles: piles<ShelfEntry>(byFolder.get(folder.path) ?? [])
-      }))
+    // On a shelf of mine or a folder's: a book there because of its file, not because it was read.
+    const lying = ({ path, fileName, title = { state: 'unread' }, page, pageCount }: RowBook): ShelfEntry => ({
+      path,
+      fileName,
+      title,
+      page,
+      pageCount
+    })
+    const drawn: (Omit<ShelfProps, 'flow' | 'scan'> & { key: string })[] = [
+      ...(now.rest.length > 0
+        ? [{ key: 'recent', place: 'recent' as const, name: 'Recent', piles: piles(now.rest.map(entry)) }]
+        : []),
+      ...rows.mine.map(({ shelf, books }) => ({
+        key: `shelf ${shelf.id}`,
+        place: `shelf ${shelf.id}` as const,
+        name: shelf.name,
+        own: shelf,
+        piles: piles(books.map(lying))
+      })),
+      ...scan.folders.map((folder, index) => {
+        const { books = [], total = 0 } = rows.folders[index] ?? {}
+        return {
+          key: `folder ${folder.path}`,
+          place: 'folder' as const,
+          name: folderName(folder.path),
+          folder: folder.path,
+          unreachable: folder.status === 'unreachable',
+          total,
+          piles: piles(books.map(lying))
+        }
+      })
     ]
     const places = flowShelves(
-      shelves.map((shelf) => shelf.piles.length),
+      drawn.map((shelf) => shelf.piles.length),
       columns
     )
     body = (
@@ -145,8 +166,8 @@ export function Shelves({
           />
         )}
         <div data-shelf-grid="" style={{ gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` }}>
-          {shelves.map(({ key, ...shelf }, index) => (
-            <Shelf key={key} {...shelf} place={places[index]!} scan={scan} />
+          {drawn.map(({ key, ...shelf }, index) => (
+            <Shelf key={key} {...shelf} flow={places[index]!} scan={scan} />
           ))}
         </div>
         {scan.truncated && <p className="text-sm text-muted">Showing the first 5,000 books.</p>}

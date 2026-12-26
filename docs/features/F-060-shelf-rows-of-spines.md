@@ -14,7 +14,7 @@ Learner, 2026-12-25: "Yes I'm good with the UI design." Step 3 of 11
 (`docs/design/margin/plan.md`). In the Margin look only; Classic and Japanese keep the card grid.
 
 The learner closed the feature scope the same day, so this is the shelf **without** reading status
-(F-056) and **without** shelves of my own (F-057); both are built on it in v0.13.
+(F-056) and **without** shelves of my own (F-057, built in v0.12; F-056 in v0.13).
 
 ## Build order and shared files
 - After F-058. May run beside **F-059** (reader). Shared: `styles.css` only; each feature adds one
@@ -48,7 +48,7 @@ In (Margin look):
 - A click opens the book, as a card does today
 Out:
 - Status tabs with counts, the Finished spine, the title search: F-056 (v0.13)
-- Shelves of my own, `New shelf`, a row's More menu: F-057 (v0.13)
+- Shelves of my own, `New shelf`: F-057 (built in v0.12, 2026-12-26). A row's More menu: not built
 - One click selects and opens the book record; covers; the latest highlights: F-062
 - `Show all <n>` for a long row: F-062. Until then a row wraps over as many lines as it needs, as
   the card grid does today
@@ -216,3 +216,13 @@ stays (the advisor may ask for another divisor after seeing a real shelf: a back
 `Remove from recent` and `Relocate book…` sit as on today's Recent card until F-062; `Remove folder`
 is a quiet icon button beside the folder's label, with today's Undo message; the scan reads
 positions as described under Data.
+
+## Changed by F-070 (2026-12-26)
+The scan's `positions` pass carries a third optional field, `direction: 'ltr' | 'rtl'`, from the same
+read-only read of the book file as `page` and `pageCount`; a book without a saved direction has none.
+
+## Changed by F-057 (2026-12-26)
+The scan's `positions` pass also carries `shelfIds` (the shelves a book is on), from the same read-only
+read of the book file. A never-opened book on a shelf has a book file without an identity and without
+a page: the pass hands on its `shelfIds` alone, so a scanned book may have no `page` and no `pageCount`.
+An older scan result never replaces a newer shelf change on screen.

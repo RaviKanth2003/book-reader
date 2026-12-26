@@ -10,6 +10,7 @@
 // closes it and gives the toolbar button the focus.
 import { ListTree, TriangleAlert, X } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { DOCK_CLASSES } from '../../components/ui/dock'
 import { IconButton } from '../../components/ui/icon-button'
 import { currentEntryId, flattenOutline } from '../../lib/outline'
 import { OVERSCAN_ROWS, visibleRange } from '../../lib/panel-window'
@@ -27,9 +28,6 @@ export const EMPTY_SENTENCE = 'This book has no table of contents.'
 /** AC-3: the shimmer shows only once the outline has been loading this long. */
 const SHIMMER_AFTER_MS = 300
 const SLIDE_MS = 200
-/** Docked beside the page; below 900 px it lies over the page's right edge (ADV-07). */
-const ASIDE_CLASSES =
-  'relative w-80 shrink-0 overflow-hidden border-l border-border bg-surface max-[899px]:absolute max-[899px]:inset-y-0 max-[899px]:right-0 max-[899px]:z-20 max-[899px]:max-w-full max-[899px]:shadow-page'
 
 const reducedMotion = (): boolean => window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
@@ -147,7 +145,7 @@ function PanelContent({ closing }: { closing: boolean }): React.JSX.Element {
 
   return (
     <div className={`flex h-full w-80 flex-col ${closing ? 'animate-panel-out' : 'animate-panel-in'}`}>
-      <div className="flex h-14 shrink-0 items-center justify-between gap-2 border-b border-border pr-2 pl-4">
+      <div data-panel-header="" className="flex h-14 shrink-0 items-center justify-between gap-2 border-b border-border pr-2 pl-4">
         <h2 className="truncate text-base font-extrabold text-text">Contents</h2>
         <IconButton ref={closeRef} label="Close contents" onClick={closeAndFocusButton}>
           <X aria-hidden="true" className="size-5" />
@@ -245,7 +243,8 @@ export function ContentsPanel(): React.JSX.Element | null {
       data-testid="contents-panel"
       aria-label="Contents"
       inert={closing}
-      className={ASIDE_CLASSES}
+      data-dock=""
+      className={DOCK_CLASSES}
       onKeyDown={onKeyDown}
     >
       <PanelContent closing={closing} />

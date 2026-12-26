@@ -3,23 +3,24 @@
 // globalThis.
 //
 // The test contract (the builder must give the elements these ids and names):
-//   button "Search (Ctrl+F)"              the toolbar button (disabled with no book, aria-pressed while the box is open)
-//   [data-testid="search-box"]            the floating box (absent from the page while closed)
-//   textbox "Search in book"              its input (maxlength 200)
+//   button "Search"                       the rail's button (absent with no book, aria-pressed while the panel is open)
+//   [data-testid="search-results"]        F-063: the docked Search panel (absent from the page while closed)
+//   textbox "Find in this book"           its input (maxlength 200)
 //   [data-testid="search-count"]          the count "<i> of <n>" ("" or absent with an empty query)
 //   [data-testid="search-note"]           the second line: "3 scanned pages weren't searched." (all notes, in one element)
 //   button "Previous match (Shift+F3)"    prev / next / close buttons (the accessible name starts with the first words)
 //   button "Next match (F3)"
 //   button "Close search"
-//   "No matches" and the scanned-only sentence are plain text inside the box
+//   "No matches" and the scanned-only sentence are plain text inside the panel
 //   [data-testid="search-mark"]           one drawn box of a match, with data-page="<n>" and data-current="true|false";
 //                                         its `background-color` is the fill (--search-hit / --search-hit-current)
 // The hooks (`window.__bookReaderTest`): searchState(), searchMarkBoxes(), pageTextRequests().
 import { expect, type Locator, type Page } from '@playwright/test'
 import { shownPages } from './book-spread'
 import { blur } from './navigation'
+import { railButton } from './view-menu'
 
-export const SEARCH_BUTTON_LABEL = 'Search (Ctrl+F)'
+export const SEARCH_BUTTON_LABEL = 'Search'
 // F-020 (replaces F-014's "This book has only scanned pages, so it can't be searched yet.")
 export const SCANNED_ONLY_OFF_SENTENCE =
   'This book has only scanned pages. Turn on "Read text on scanned pages" in Settings to search it.'
@@ -63,10 +64,12 @@ type HookHost = { __bookReaderTest: SearchHook }
 
 // ---- elements ------------------------------------------------------------------------------
 
-export const searchButton = (window: Page): Locator =>
-  window.getByRole('button', { name: SEARCH_BUTTON_LABEL, exact: true })
-export const searchBox = (window: Page): Locator => window.getByTestId('search-box')
-export const searchInput = (window: Page): Locator => window.getByRole('textbox', { name: 'Search in book', exact: true })
+export const searchButton = (window: Page): Locator => railButton(window, SEARCH_BUTTON_LABEL)
+/** The Search panel (F-063): the field, the count, the notes and the results are all in it. */
+export const searchBox = (window: Page): Locator => window.getByTestId('search-results')
+/** The old floating box over the page, which must not come back: for a test that says it is absent. */
+export const floatingBox = (window: Page): Locator => window.getByTestId('search-box')
+export const searchInput = (window: Page): Locator => window.getByRole('textbox', { name: 'Find in this book', exact: true })
 export const searchCount = (window: Page): Locator => window.getByTestId('search-count')
 export const searchNote = (window: Page): Locator => window.getByTestId('search-note')
 export const previousButton = (window: Page): Locator => window.getByRole('button', { name: /^Previous match/ })
@@ -92,12 +95,12 @@ export function pageTextRequests(window: Page): Promise<number> {
   return window.evaluate(() => (globalThis as unknown as HookHost).__bookReaderTest.pageTextRequests())
 }
 
-// ---- driving the box -----------------------------------------------------------------------
+// ---- driving the panel ---------------------------------------------------------------------
 
-/** Ctrl+F; waits until the box is shown with the focus in its input. */
+/** Ctrl+F; waits until the panel is shown with the focus in its input. */
 export async function openSearch(window: Page): Promise<void> {
   await window.keyboard.press('Control+f')
-  await expect(searchBox(window), 'Ctrl+F opens the search box').toBeVisible()
+  await expect(searchBox(window), 'Ctrl+F opens search').toBeVisible()
   await expect(searchInput(window)).toBeFocused()
 }
 
@@ -140,7 +143,7 @@ export async function stepBy(window: Page, dir: 1 | -1, method: StepMethod): Pro
     await searchInput(window).focus()
     await window.keyboard.press(dir === 1 ? 'Enter' : 'Shift+Enter')
   } else {
-    // F3 works with any focus: take it out of the box.
+    // F3 works with any focus: take it out of the field.
     await blur(window)
     await window.keyboard.press(dir === 1 ? 'F3' : 'Shift+F3')
   }
@@ -174,10 +177,9 @@ export async function stepAround(
 // ---- F-049: the result list ----------------------------------------------------------------
 //
 // The panel's test contract (the builder must give the elements these ids and names):
-//   button "Show results list" / "Show results list (1 match)" / "Hide results list"  in the search box
-//   [data-testid="search-results"]        the docked panel (absent from the page while closed)
-//   heading "Search results (<n>)"        "Search results" with no query
-//   button "Close search results"         the panel's close button
+//   [data-testid="search-results"]        the docked panel, with the field above the rows (F-063)
+//   heading "Search"                      its title; the count is in [data-testid="search-count"]
+//   button "Close search"                 the panel's close button
 //   [data-row-index="<i>"]                one mounted row (role listitem, 76 px), holding a button with
 //                                         aria-current, the page text, and the snippet (dir="auto", one <mark>)
 //   the list's scroll view                the rows' nearest ancestor with overflow-y auto or scroll
@@ -197,22 +199,22 @@ export function searchRows(window: Page): Promise<SearchRow[]> {
   )
 }
 
+/** The old button that showed and hid the list. The list is always in the panel now: for a test that says it is absent. */
 export const listButton = (window: Page): Locator => window.getByRole('button', { name: /^(Show|Hide) results list/ })
-export const resultsPanel = (window: Page): Locator => window.getByTestId('search-results')
+export const resultsPanel = searchBox
 export const resultsTitle = (window: Page): Locator =>
-  resultsPanel(window).getByRole('heading', { name: /^Search results( \([\d,]+\))?$/ })
-export const closeResultsButton = (window: Page): Locator =>
-  resultsPanel(window).getByRole('button', { name: 'Close search results', exact: true })
+  resultsPanel(window).getByRole('heading', { name: 'Search', exact: true })
+/** The panel has one close button: it closes the field and the list. */
+export const closeResultsButton = closeSearchButton
 export const mountedRows = (window: Page): Locator => resultsPanel(window).locator('[data-row-index]')
 export const resultRow = (window: Page, index: number): Locator =>
   resultsPanel(window).locator(`[data-row-index="${index}"]`)
 export const resultButton = (window: Page, index: number): Locator => resultRow(window, index).locator('button')
 
-/** Presses the box's list button (it must be there) and waits for the panel. */
+/** The list is in the Search panel: opens the panel with Ctrl+F when it is closed. */
 export async function openResults(window: Page): Promise<void> {
-  await expect(listButton(window), 'the search box has a results list button').toBeVisible()
-  await listButton(window).click()
-  await expect(resultsPanel(window), 'the list button opens the panel').toBeVisible()
+  if ((await resultsPanel(window).count()) === 0) await openSearch(window)
+  await expect(resultsPanel(window), 'the panel with the list is open').toBeVisible()
 }
 
 const SCROLLER = `(() => {

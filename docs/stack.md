@@ -18,7 +18,6 @@ versions.
 | tailwindcss | 4.3.5 | Styling |
 | @tailwindcss/vite | 4.3.5 | Tailwind's Vite plugin |
 | zustand | 5.1.0 | App state |
-| @fontsource-variable/nunito | 5.3.0 | UI font, bundled for offline use |
 | @fontsource-variable/atkinson-hyperlegible-next | 5.3.1 | Margin look UI font (F-058), OFL-1.1, bundled |
 | @fontsource-variable/atkinson-hyperlegible-mono | 5.3.1 | Margin look page numbers and counts (F-058), OFL-1.1, bundled |
 | lucide-react | 1.70.0 | Icons (ISC), first used by F-002's page error placeholder. The newest release at least 2 weeks old when pinned (2026-11-06; 1.77.0 is from 2026-11-20) |

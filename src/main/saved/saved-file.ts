@@ -27,10 +27,11 @@ export interface SavedFileOptions<D extends object> {
 
 export interface PatchOptions {
   /**
-   * F-007: a failed save restores the data from before this patch and rejects with the save error
+   * F-007: a failed save puts this patch's fields back as they were and rejects with the save error
    * (F-000 has sent `save-failed`); a read-only file rejects with StorageReadOnlyError and memory
-   * doesn't change. For callers that run one change at a time (the highlights' per-book queue):
-   * restoring memory would also drop another patch made while this save was pending.
+   * doesn't change. F-057: other fields, patched while this save was pending, keep their new
+   * value; that patch's write carried the refused fields, so the file is then saved once more.
+   * Strict patches of one field must run one at a time (the callers' queues).
    */
   rejectOnSaveFailure?: boolean
 }
@@ -116,17 +117,26 @@ export function createSavedFile<D extends object>(options: SavedFileOptions<D>):
       if (patchOptions?.rejectOnSaveFailure === true) {
         if (current.readOnly) throw new StorageReadOnlyError(file)
         const before = current.data
-        current.data = { ...current.data, ...structuredClone(check.changes) }
+        const changed = { ...current.data, ...structuredClone(check.changes) }
+        current.data = changed
         // F-000 takes its copy now, synchronously, like save().
-        const saving = storage.save(name, { ...current.unknown, ...current.data })
-        saves = Promise.all([saves, saving.catch(() => undefined)]).then(() => undefined)
-        try {
-          await saving
-        } catch (error) {
-          current.data = before
+        const saving = storage.save(name, { ...current.unknown, ...changed }).catch(async (error: unknown) => {
           log.warn(`[saved] couldn't save ${file}: ${errorName(error)}`)
+          if (current.data === changed) {
+            current.data = before
+          } else {
+            // Another patch came in: put back only the fields that still hold this patch's value.
+            const mine = (Object.keys(check.changes) as (keyof D)[]).filter((key) => current.data[key] === changed[key])
+            const restored = { ...current.data }
+            for (const key of mine) restored[key] = before[key]
+            current.data = restored
+            await save(current)
+          }
           throw error
-        }
+        })
+        // The save after a failure counts too: a quit waits for it.
+        saves = Promise.all([saves, saving.catch(() => undefined)]).then(() => undefined)
+        await saving
         return snapshot()
       }
 

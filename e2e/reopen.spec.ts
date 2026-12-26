@@ -28,6 +28,7 @@ import {
   startWatch,
   watchEmptyStateFromStart
 } from './helpers/reopen'
+import { doubleClickAt } from './helpers/record'
 import { libraryHeading, recentCards, recentSection } from './helpers/library'
 import { expectBlocked, writeStorageFile } from './helpers/saved'
 import type { OpenBookSnapshot } from '../src/shared/e2e'
@@ -37,7 +38,7 @@ const BUDDHA = 'Dr_Walpola_Rahula_What_the_Buddha_Taught.pdf'
 const JAVA = 'java precisely.pdf'
 const SPRING = 'Build+Your+API+with+Spring.pdf'
 
-const HEADING = 'Pick a book to start reading'
+const HEADING = 'Your shelf is empty.'
 const UNREADABLE = (name: string) =>
   `"${name}" couldn't be read. It may have been moved, deleted or opened by another program.`
 const CHANGED = (name: string) =>
@@ -98,7 +99,7 @@ test.describe('reopen the last book', () => {
     await expect(recentCards(window).first()).toHaveAttribute('data-file-stem', titleOf(expected.fileName))
     expect(await getOpenBook(window)).toBeNull()
     await expect(window.getByTestId('toast')).toHaveCount(0)
-    await recentCards(window).first().click()
+    await doubleClickAt(window, recentCards(window).first())
     await expectOpenBook(launched.window, expected)
     await expectShown(launched.window, shown)
     await expectNativeTitle(launched.app, await expectedWindowTitle(expected.path))
@@ -239,7 +240,7 @@ test.describe('reopen the last book', () => {
     expect(watch.loadingSeen).toEqual([])
 
     // Opening from Recent is slow here, so its indicator shows, then the saved page.
-    await recentCards(window).first().click()
+    await doubleClickAt(window, recentCards(window).first())
     await expect(window.getByTestId('loading-indicator')).toBeVisible({ timeout: 5000 })
     await expectOpenBook(window, { ...snapshot, currentPage: 30 })
     await setReadDelay(app, 0)
@@ -266,11 +267,11 @@ test.describe('reopen the last book', () => {
     await expect(recentSection(second.window)).toBeVisible()
     await expect(recentSection(second.window).getByText('Missing', { exact: true })).toBeVisible()
     await expect(second.window.getByText(HEADING)).toHaveCount(0)
-    // A normal start opens nothing, so there is no message until the reader clicks the card.
+    // A normal start opens nothing, so there is no message until the reader opens the card.
     await expect(second.window.getByTestId('toast')).toHaveCount(0)
     expect(await getOpenBook(second.window)).toBeNull()
-    // Clicking the Missing card tries the file and says so.
-    await recentCards(second.window).first().click()
+    // Opening the Missing card tries the file and says so.
+    await doubleClickAt(second.window, recentCards(second.window).first())
     await expect(second.window.getByTestId('toast')).toHaveCount(1)
     expect(await toastTexts(second.window)).toEqual([UNREADABLE('Missing Soon.pdf')])
     expect(await getOpenBook(second.window)).toBeNull()
@@ -306,7 +307,7 @@ test.describe('reopen the last book', () => {
 
     const second = await relaunch(first)
     await expect(recentCards(second.window).first()).toBeVisible()
-    await recentCards(second.window).first().click()
+    await doubleClickAt(second.window, recentCards(second.window).first())
     await expectOpenBook(second.window, {
       path: opened.path,
       fileName: 'Changing Book.pdf',

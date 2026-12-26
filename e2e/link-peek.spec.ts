@@ -45,7 +45,7 @@ import { getOpenBook, setCurrentPage } from './helpers/open-book'
 import { getHighlightSelection, domSelectionText, waitTextLayers } from './helpers/text-highlighter'
 import { selectByDrag } from './helpers/meaning'
 import { chooseTheme, computed, THEME_NAMES, tokenValue } from './helpers/themes'
-import { setModalOpen, zoomButton, zoomToPercent } from './helpers/zoom'
+import { setModalOpen, zoomToPercent, clickZoom } from './helpers/zoom'
 
 const URL_EXAMPLE = 'https://example.com/'
 const TO_3 = 0
@@ -177,7 +177,7 @@ test.describe('link peek', () => {
     await openPeek(window, await linkPoint(window, 1, TO_3))
     await window.keyboard.press('Control+=')
     await expectClosed(window, 'Ctrl+=')
-    await zoomButton(window, 'Fit spread').click()
+    await clickZoom(window, 'Fit spread')
     await blur(window)
 
     await openPeek(window, await linkPoint(window, 1, TO_3))
@@ -322,7 +322,7 @@ test.describe('link peek', () => {
     expect(Math.abs(zoomed.pixelWidth - fit.pixelWidth)).toBeLessThanOrEqual(2)
     await window.keyboard.press('Escape')
     await expectClosed(window)
-    await zoomButton(window, 'Fit spread').click()
+    await clickZoom(window, 'Fit spread')
     await blur(window)
 
     // leaving before the drawing finishes cancels it

@@ -46,6 +46,9 @@ export function normalizeWindowsPath(path: string): string | null {
   return (root + parts.join('\\')).toLowerCase()
 }
 
+/** A network share path: it starts with two slashes, as main's own rule says. */
+export const isSharePath = (path: string): boolean => /^[\\/]{2}/.test(path)
+
 /** Both paths are absolute and equal after normalizeWindowsPath (the F-001 "same book" rule). */
 export function isSameBookPath(a: string, b: string | null): boolean {
   if (b === null) return false

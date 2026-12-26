@@ -17,6 +17,9 @@ import {
   recentCard,
   recentCards,
   recentSection,
+  expectRecentPage,
+  openRecentBook,
+  selectBook,
   snapshotTree
 } from './helpers/library'
 import { getOpenBook, openPath, toastTexts } from './helpers/open-book'
@@ -38,6 +41,7 @@ import {
   relocatedName,
   replacedName,
   savedHighlights,
+  selectMissing,
   setRelocateFailure,
   tabFromCardTo,
   type MovedBook
@@ -59,13 +63,13 @@ async function launchMoved(book: MovedBook): Promise<LaunchedApp> {
   const launched = await scope.launch({ userDataDir: book.userDataDir })
   await expect(recentSection(launched.window)).toBeVisible()
   await expect(oldWrapper(launched.window).getByText('Missing', { exact: true })).toBeVisible({ timeout: 15_000 })
-  await expect(relocateButton(oldWrapper(launched.window))).toBeVisible({ timeout: 5_000 })
+  await expect(await selectMissing(launched.window)).toBeVisible({ timeout: 5_000 })
   return launched
 }
 
-/** The reader reaches the Missing card's button with Tab and presses Enter. */
+/** The reader reaches the Missing book's button in the record with Tab and presses Enter. */
 async function pressRelocate(window: Page): Promise<void> {
-  const button = relocateButton(oldWrapper(window))
+  const button = await selectMissing(window)
   await tabFromCardTo(window, recentCard(window, 'book'), button)
   await window.keyboard.press('Enter')
 }
@@ -83,6 +87,29 @@ async function savedState(userDataDir: string): Promise<{ highlights: Record<str
     books: await snapshotTree(booksFolder(userDataDir)),
     session: await readFile(join(storageFolder(userDataDir), 'session.json'), 'utf8')
   }
+}
+
+/** The saved files once session.json holds the window's place (saved 500 ms late) and nothing changes. */
+async function settledState(userDataDir: string): ReturnType<typeof savedState> {
+  await expect
+    .poll(async () => (JSON.parse((await savedState(userDataDir)).session) as { window?: unknown }).window !== undefined, {
+      timeout: 15_000
+    })
+    .toBe(true)
+  let last = await savedState(userDataDir)
+  await expect
+    .poll(
+      async () => {
+        await pause(700)
+        const next = await savedState(userDataDir)
+        const same = JSON.stringify(next) === JSON.stringify(last)
+        last = next
+        return same
+      },
+      { timeout: 15_000 }
+    )
+    .toBe(true)
+  return last
 }
 
 /** AC-1's files on disk once the relocate is done (`extraRecent`: other Recent paths that stay). */
@@ -124,9 +151,9 @@ test.describe('F-030 relocate book', () => {
     const book = await makeMovedBook({ extraRecent: [{ path: two, openedAt: '2026-11-19T10:00:00.000Z' }] })
     const { app, window, userDataDir } = await launchMoved(book)
 
-    // the button is on the Missing card only
-    await expect(relocateButton(oldWrapper(window))).toBeVisible()
-    await expect(relocateButton(window.locator('[data-recent-card]').filter({ has: window.locator('[data-file-stem="two-pages"]') }))).toHaveCount(0)
+    // the button is in the Missing book's record only
+    await expect(await selectMissing(window)).toBeVisible()
+    await expect(relocateButton(await selectBook(window, recentCard(window, 'two-pages')))).toHaveCount(0)
 
     await stubOpenDialog(app, book.newPath)
     await pressRelocate(window)
@@ -140,7 +167,7 @@ test.describe('F-030 relocate book', () => {
     await expect(oldWrapper(window)).toHaveCount(0)
     await expect(newWrapper(window)).toBeVisible()
     await expect(newWrapper(window).getByText('Missing', { exact: true })).toHaveCount(0)
-    await expect(newWrapper(window)).toContainText('Page 3 of 4')
+    await expectRecentPage(window, 'renamed book', 3, 4)
 
     await expectAc1Disk(book, [two])
     const session = JSON.parse(await readFile(join(storageFolder(userDataDir), 'session.json'), 'utf8')) as {
@@ -149,7 +176,7 @@ test.describe('F-030 relocate book', () => {
     expect(session.recentBooks.find((e) => e.path === book.newPath)?.openedAt).toBe(OLD_OPENED_AT)
 
     // opening it shows page 3, both highlights and the note
-    await recentCard(window, 'renamed book').click()
+    await openRecentBook(window, 'renamed book')
     await expectCurrentPage(window, 3)
     const state = await settledHighlights(window)
     expect(state.highlights.map((h) => h.id)).toEqual((savedHighlights() as Array<{ id: string }>).map((h) => h.id))
@@ -163,8 +190,7 @@ test.describe('F-030 relocate book', () => {
     test.setTimeout(180_000)
     const book = await makeMovedBook()
     const { app, window, userDataDir } = await launchMoved(book)
-    await pause(500)
-    const before = await savedState(userDataDir)
+    const before = await settledState(userDataDir)
 
     await stubOpenDialog(app, generated('one-page.pdf'))
     await pressRelocate(window)
@@ -178,7 +204,7 @@ test.describe('F-030 relocate book', () => {
     // cancel: the dialog is shown again, nothing changes and no new toast appears
     const toasts = await toastTexts(window)
     await stubOpenDialog(app, null)
-    await relocateButton(oldWrapper(window)).click()
+    await (await selectMissing(window)).click()
     await expect.poll(async () => (await dialogCalls(app)).length, { timeout: 10_000 }).toBe(1)
     await pause(700)
     expect(await toastTexts(window)).toEqual(toasts)
@@ -221,7 +247,7 @@ test.describe('F-030 relocate book', () => {
     expect(await readFile(join(booksFolder(userDataDir), replaced[0] ?? ''), 'utf8')).toBe(earlier)
     await expect(recentCards(window)).toHaveCount(1)
     await expect(oldWrapper(window)).toHaveCount(0)
-    await expect(newWrapper(window)).toContainText('Page 3 of 4')
+    await expectRecentPage(window, 'renamed book', 3, 4)
     await expectAc1Disk(book)
     await expectBlocked(app, 0)
   })
@@ -279,7 +305,7 @@ test.describe('F-030 relocate book', () => {
     await expect(oldWrapper(window).getByText('Missing', { exact: true })).toBeVisible()
 
     // a second try works
-    await relocateButton(oldWrapper(window)).click()
+    await (await selectMissing(window)).click()
     await expect.poll(() => toastTexts(window), { timeout: 20_000 }).toContain(SUCCESS_TOAST(NEW_NAME))
     await expectAc1Disk(book)
     await expectBlocked(app, 0)
@@ -306,9 +332,9 @@ test.describe('F-030 relocate book', () => {
     expect(await recentPaths(userDataDir)).toEqual([book.oldPath])
     await expect(oldWrapper(window).getByText('Missing', { exact: true })).toBeVisible()
 
-    await relocateButton(oldWrapper(window)).click()
+    await (await selectMissing(window)).click()
     await expect.poll(() => toastTexts(window), { timeout: 20_000 }).toContain(SUCCESS_TOAST(NEW_NAME))
-    await expect(newWrapper(window)).toContainText('Page 3 of 4')
+    await expectRecentPage(window, 'renamed book', 3, 4)
     await expect(oldWrapper(window)).toHaveCount(0)
     await expectAc1Disk(book)
     await expectBlocked(app, 0)

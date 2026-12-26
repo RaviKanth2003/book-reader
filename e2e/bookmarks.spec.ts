@@ -16,7 +16,6 @@ import {
   writeBookState
 } from './helpers/book-state'
 import {
-  BOOKMARKS_BUTTON_LABEL,
   EMPTY_SENTENCE,
   PANEL_SHORTCUT,
   READ_ONLY_TITLE,
@@ -57,12 +56,13 @@ import {
 } from './helpers/links'
 import { arrow, blur, goToInput, indicator, setDirection } from './helpers/navigation'
 import { openPath, setCurrentPage, toastTexts } from './helpers/open-book'
-import { SUCCESS_TOAST, NEW_NAME, makeMovedBook, oldWrapper, relocateButton, tabFromCardTo } from './helpers/relocate'
+import { SUCCESS_TOAST, NEW_NAME, makeMovedBook, oldWrapper, selectMissing, tabFromCardTo } from './helpers/relocate'
 import { drawnBar, hoverBar, markPages, readyScrubber, scrubber } from './helpers/scrubber'
-import { openSettingsWithButton, openSettingsWithKey, settingsButton, settingsClose, toolbarLayout } from './helpers/settings'
+import { openSettingsWithButton, openSettingsWithKey, settingsButton, settingsClose } from './helpers/settings'
 import { firstAppearance, recordFirstAppearance } from './helpers/shimmer'
 import { centerOf, dragAcross, getHighlightSelection, highlightBoxes, waitTextBoxes } from './helpers/text-highlighter'
 import { tokenValue } from './helpers/themes'
+import { inViewMenu, viewGroup } from './helpers/view-menu'
 import { getZoom } from './helpers/zoom'
 
 const AT = '2026-11-20T10:00:00.000Z'
@@ -207,7 +207,7 @@ test('F039_AC1_rtlSinglePageAndScanned', async () => {
   await expectRibbon(window, false)
   const pill = (await indicator(window).boundingBox())!
   const button = (await ribbon(window).boundingBox())!
-  expect(button.x + button.width, 'RTL: the ribbon is left of the pill').toBeLessThanOrEqual(pill.x + 0.5)
+  expect(button.x, 'RTL: the ribbon is right of the page numbers').toBeGreaterThanOrEqual(pill.x + pill.width - 0.5)
   await pressB(window)
   await expectSavedWithin1s(userDataDir, generated('rtl.pdf'), [6])
 
@@ -224,7 +224,7 @@ test('F039_AC1_rtlSinglePageAndScanned', async () => {
   await expectRibbon(window, true)
   const ltrPill = (await indicator(window).boundingBox())!
   const ltrButton = (await ribbon(window).boundingBox())!
-  expect(ltrButton.x, 'LTR: the ribbon is right of the pill').toBeGreaterThanOrEqual(ltrPill.x + ltrPill.width - 0.5)
+  expect(ltrButton.x + ltrButton.width, 'LTR: the ribbon is left of the page numbers').toBeLessThanOrEqual(ltrPill.x + 0.5)
   await pressB(window)
   await expectSavedWithin1s(userDataDir, outline, [])
   await expectRibbon(window, false)
@@ -263,9 +263,9 @@ test('F039_AC2_panelRowsJumpAndBack', async () => {
   await expect
     .poll(async () => {
       const box = (await bookmarksPanel(window).boundingBox())!
-      return [Math.round(box.width), Math.round(box.x + box.width)]
-    }, { message: '320 px at the right edge' })
-    .toEqual([320, 1600])
+      return [Math.round(box.width), Math.round(box.x)]
+    }, { message: '320 px, beside the rail' })
+    .toEqual([320, 56])
 
   // one panel at a time
   await highlightsButton(window).click()
@@ -373,29 +373,26 @@ test('F039_AC2_oneRowAt640x480', async () => {
   await expect(ribbon(window)).toHaveCount(1)
   await expect(bookmarksButton(window)).toHaveCount(1)
 
-  const { header, items } = await toolbarLayout(window)
-  expect(header.scrollWidth, 'nothing overflows').toBeLessThanOrEqual(header.clientWidth + 1)
-  for (const item of items) {
-    expect(item.left, `${item.label}: left`).toBeGreaterThanOrEqual(header.left - 1)
-    expect(item.right, `${item.label}: right`).toBeLessThanOrEqual(header.right + 1)
-  }
-  const centers = items.map((item) => item.centerY)
-  expect(Math.max(...centers) - Math.min(...centers), 'one row').toBeLessThanOrEqual(1)
-  const own = items.find((item) => item.label === BOOKMARKS_BUTTON_LABEL)!
-  expect(own.right - own.left, '32 px below 800 px').toBeCloseTo(32, 0)
-
   const back = (await backButton(window).boundingBox())!
   const pill = (await indicator(window).boundingBox())!
   const flag = (await ribbon(window).boundingBox())!
-  expect(flag.width).toBeCloseTo(32, 0)
-  expect(flag.height).toBeCloseTo(32, 0)
+  expect(flag.width).toBeCloseTo(36, 0)
+  expect(flag.height).toBeCloseTo(36, 0)
   for (const [name, box] of [['Back', back], ['ribbon', flag]] as const) {
     expect(Math.abs(box.y + box.height / 2 - (pill.y + pill.height / 2)), `${name} on the pill's line`).toBeLessThanOrEqual(4)
   }
-  expect(back.x + back.width, 'Back ends before the pill').toBeLessThanOrEqual(pill.x + 0.5)
-  expect(pill.x + pill.width, 'the pill ends before the ribbon').toBeLessThanOrEqual(flag.x + 0.5)
+  expect(back.x + back.width, 'Back ends before the ribbon').toBeLessThanOrEqual(flag.x + 0.5)
+  expect(flag.x + flag.width, 'the ribbon ends before the page numbers').toBeLessThanOrEqual(pill.x + 0.5)
   const next = (await arrow(window, 'Next spread').boundingBox())!
-  expect(flag.x + flag.width, 'the ribbon ends before the next strip').toBeLessThanOrEqual(next.x + 0.5)
+  expect(pill.x + pill.width, 'the page numbers end before the next arrow').toBeLessThanOrEqual(next.x + 0.5)
+  const previous = (await arrow(window, 'Previous spread').boundingBox())!
+  expect(previous.x + previous.width, 'the previous arrow ends before Back').toBeLessThanOrEqual(back.x + 0.5)
+  for (const [name, box] of [['previous', previous], ['Back', back], ['ribbon', flag], ['next', next]] as const) {
+    expect(box.x, `${name}: left`).toBeGreaterThanOrEqual(-1)
+    expect(box.x + box.width, `${name}: right`).toBeLessThanOrEqual(640 + 1)
+    expect(box.y + box.height, `${name}: bottom`).toBeLessThanOrEqual(480 + 1)
+    expect(Math.abs(box.y + box.height / 2 - (pill.y + pill.height / 2)), `${name} on one line`).toBeLessThanOrEqual(4)
+  }
 })
 
 // ---- AC-3 ------------------------------------------------------------------------------------
@@ -530,9 +527,11 @@ test('F039_AC5_savedFileCases', async () => {
   const first = await start(path, old)
   await expectPages(first.window, [])
   await expectCurrentPage(first.window, 2)
-  await expect(
-    first.window.getByRole('group', { name: 'Reading direction' }).getByRole('button', { name: 'Right to left', exact: true })
-  ).toHaveAttribute('aria-pressed', 'true')
+  await inViewMenu(first.window, () =>
+    expect(
+      viewGroup(first.window, 'Reading direction').getByRole('button', { name: 'Right to left', exact: true })
+    ).toHaveAttribute('aria-pressed', 'true')
+  )
   await pressB(first.window)
   await expectSavedWithin1s(old, path, [2])
   expect(await readBookState(old, path)).toMatchObject({ schemaVersion: 1, page: 2, direction: 'rtl' })
@@ -621,13 +620,14 @@ test('F039_AC6_relocateAndRestore', async () => {
   const first = await scope.launch({ userDataDir: moved.userDataDir })
   await expect(recentSection(first.window)).toBeVisible()
   await stubOpenDialog(first.app, moved.newPath)
-  const button = relocateButton(oldWrapper(first.window))
-  await expect(button).toBeVisible({ timeout: 15_000 })
+  await expect(oldWrapper(first.window).getByText('Missing', { exact: true })).toBeVisible({ timeout: 15_000 })
+  const button = await selectMissing(first.window)
+  await expect(button).toBeVisible()
   await tabFromCardTo(first.window, recentCard(first.window, 'book'), button)
   await first.window.keyboard.press('Enter')
   await expect.poll(() => toastTexts(first.window), { timeout: 20_000 }).toEqual([SUCCESS_TOAST(NEW_NAME)])
   await expect.poll(async () => (await readBookState(moved.userDataDir, moved.newPath))?.bookmarks).toEqual(marks(2, 4))
-  await recentCard(first.window, 'renamed book').click()
+  await recentCard(first.window, 'renamed book').dblclick()
   await expectPages(first.window, [2, 4])
 
   // back up, delete in the app, restore
@@ -653,6 +653,8 @@ test('F039_AC6_relocateAndRestore', async () => {
   await expectPages(window, [2, 4])
 
   const files = [`books/${keyOf(two())}.json`, `books/${keyOf(text)}.json`]
+  // the page is saved 300 ms after the last turn: wait for it before the picture
+  await expect.poll(async () => (await readBookState(userDataDir, text))?.page, { timeout: 15_000 }).toBe(4)
   const snapshot = await stableSnapshot(userDataDir)
   await libraryButton(window).click()
   await openSettingsWithButton(window)

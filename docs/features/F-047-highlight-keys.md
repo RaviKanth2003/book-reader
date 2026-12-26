@@ -232,3 +232,9 @@ Decided by the product-owner agent (`docs/reviews/po-decisions-v0.11.md`, "F-047
 
 ## Open questions
 None.
+
+## Changed by F-065 (2026-12-26)
+In the Margin look while note margins show (F-065), the highlight that `J` or `K` selects has a 2 px ink ring round its slip; if that slip was folded into a `+n` button it is brought out and another is folded. The order (page order, not mirrored) and the toasts are unchanged.
+
+## Changed by F-066 (2026-12-26)
+In the Margin look while note margins show, `N` on the selected highlight turns its slip into the note editor (F-066) instead of opening the popover; if another editor is open, its text is saved first, and while that save fails `N` does nothing. In the editor's box `J`, `K`, `N`, `M`, `H`, the digits and `Delete` type or do nothing else, as in the popover.

@@ -41,7 +41,7 @@ working migrating the UI."
 4. **The drawings win over words** for sizes and colours (`README.md` order). A drawing shows the end
    state: anything in it that belongs to v0.13 (tabs, shelves, shift, filter box) is left out.
 
-## The features: 11, and F-069, F-070 and F-057 added on 2026-12-25 (14)
+## The features: 11, and F-069, F-070 and F-057 added on 2026-12-25 (14), and F-051 on 2026-12-26 (15)
 
 Paths are under `src/renderer/src/`, `f/` = `features/`. Sizes are estimates from reading the code.
 
@@ -186,7 +186,7 @@ Paths are under `src/renderer/src/`, `f/` = `features/`. Sizes are estimates fro
 - **Needs:** F-061; F-060 (the spine colour of a title).
 - **Specs that change:** F-022, F-031, F-033, F-043, F-050.
 
-### F-065 Margin notes · L · outline · the riskiest
+### F-065 Margin notes · L · spec: ready (2026-12-26) · the riskiest
 - **Reader sees:** a rail button `Margin notes` (`M`). On, a spread with highlights opens two 180 px
   margins at Fit spread in a wide enough window; each highlight has a slip level with its first line:
   the note, or one line of the excerpt. Crowded slips fold into `+3`. Pointing at a slip outlines its
@@ -197,20 +197,38 @@ Paths are under `src/renderer/src/`, `f/` = `features/`. Sizes are estimates fro
 - **Step 0, before the build:** a trial on a crowded spread at 1280 x 800 (pages jump between 469 and
   404 px). If the jump reads badly, the margin space stays reserved while margins are on. The product
   owner decides with the advisor.
+  **Decided 2026-12-26, without the trial:** the margins stay on every spread while Margin notes is
+  on (the spec's decision 1); no Step 0 run. Accepted by the learner on 2026-12-26.
 - **Files:** `f/book-spread/book-view.tsx`, `lib/spread-layout.ts`, `lib/spreads.ts`, new
   `lib/margin-slips.ts`, `f/highlights/*`, the settings store.
-- **Needs:** F-059, F-061, F-063.
+- **Needs:** F-059, F-061, F-063, and F-064 merged (`rail.tsx`, `app-events.ts`). May run beside F-057.
 - **Specs that change:** F-003, F-006, F-009, F-016, F-029, F-047.
 
-### F-066 Write in the margin · M · outline
+### F-051 Notebook: filter box, a row opens its book · M · spec: ready (added 2026-12-26)
+- **Why:** learner, 2026-12-26, on the product owner's recommendation: "yes to all three, go with
+  your recommendations". In Margin the Notebook is a screen of its own; rows that cannot be
+  clicked read as broken there.
+- **Reader sees:** a filter box in the Notebook's column; a row is a button that opens its book at
+  that highlight, the page I was reading one Back away. Margin only.
+- **Files:** `f/notebook/*`, `stores/notebook-store.ts`, new `lib/notebook-filter.ts`,
+  `f/open-book/book-opener.ts`, `src/main/library/allow-list.ts`, `library.ts`, `app-events.ts`.
+- **Needs:** F-064 (its column and rows), F-063 (`Ctrl+F`), and F-057 merged (same team,
+  `src/main/library/`). Team C, beside F-065 or F-066.
+- **Condition:** not merged when F-066 merges: back to v0.13; F-067 does not wait.
+- **Specs that change:** F-011, F-014, F-037, F-050, F-064.
+
+### F-066 Write in the margin · M · spec: ready (2026-12-26)
 - **Reader sees:** a click on a slip, `Add note` or `N` turns the slip into the editor, in place. It
   grows downward over the slips below, never over the page. Emptying a note leaves an excerpt slip.
   `Highlight deleted.` with Undo sits centred above the bar.
 - **In:** `reading.md`, "Editing", "Delete and undo", the `Tab` order. **Out:** anything new in notes.
-- **Files:** `f/highlights/note-editor.tsx`, `floating-buttons.tsx`, `note-badge.tsx`, `lib/margin-slips.ts`.
+- **Files:** `f/highlights/margin-slips.tsx`, `note-editor.tsx`, `floating-buttons.tsx`, `lib/margin-slips.ts`,
+  `stores/margin-notes-store.ts`, the toast stack's Margin rule; `note-draft.ts` is not changed.
+- **Decided at Gate 1:** changing form (margins start or stop showing) closes the editor and saves; while
+  the margins show the whole toast stack is centred above the bar.
 - **Needs:** F-065. **Specs that change:** F-009, F-016.
 
-### F-067 Margin for everyone · L · outline
+### F-067 Margin for everyone · L · spec: ready (2026-12-26)
 - **Reader sees:** Margin without choosing it. The Look group is gone from Settings. Someone who had
   Classic or Japanese chosen gets Margin, without a message or an error.
 - **In:** the default; the whole test suite starts in Margin: a test of behaviour is moved, a test
@@ -218,18 +236,25 @@ Paths are under `src/renderer/src/`, `f/` = `features/`. Sizes are estimates fro
   protected (the product owner signs the list); the new D14, D18, D20 lines; one full e2e, the slow
   run and the release gate, when the learner says.
 - **Out:** deleting the old code (F-068).
+- **Decided at Gate 1:** the `look` field stays in `settings.json` and only `margin` is valid, so a
+  saved Classic or Japanese reads as Margin by F-023's field rule: no schema step. Tests have four
+  fates (runs as it is, moved, replaced, removed); the plan's move table is signed before the build;
+  the regression suite moves first. 92 spec files: 1 goes, 5 Margin files lose a Classic half, about
+  55 are moved, about 24 should run as they are. Full e2e, slow run and release gate after the merge.
 - **Files:** `src/shared/themes.ts`, `f/settings/`, `e2e/helpers/launch.ts`, `e2e/helpers/look.ts`,
   the e2e specs (the builder expected 20 to 30 of 76 to need edits).
 - **Needs:** F-058 to F-066, and the learner's yes to question 1.
 - **Specs that change:** F-033 (retired), and one pass over every spec's UI part by the product owner.
 
-### F-068 Old looks removed · M · outline
+### F-068 Old looks removed · M · spec: ready (2026-12-26)
 - **Reader sees:** nothing new. The app is smaller.
 - **In:** deleting the toolbar, the page pill, the card grid, the floating search box, the settings
   dialog, `components/art/` (Japanese art, seal), the Classic and Japanese CSS, the Nunito package; the
   saved `look` field is dropped by the storage rules (a schema step if it is removed).
 - **Out:** any change of behaviour. **Files:** as listed. **Needs:** F-067. **Specs:** F-033, F-034 (dropped).
-- If F-067 turns out small, this is done inside it (then 10 features).
+- If F-067 turns out small, this is done inside it (then 10 features). **Decided 2026-12-26: F-067 is
+  large, so F-068 stays a feature of its own.** It changes no saved data (the `look` field stays, no
+  schema step in v0.12) and edits no e2e test; only proven-unreachable code and CSS is deleted.
 
 ## Order and pairs
 
@@ -243,8 +268,8 @@ Paths are under `src/renderer/src/`, `f/` = `features/`. Sizes are estimates fro
 | 3c | | F-057 | Moved here from v0.13 on 2026-12-25; revised for Piles (`PilesDrag`). After F-070, same team; **needs F-061 merged** (the header holds `New shelf` and the drop place). Writes saved data: no accepted gaps there |
 | 4 | F-063 | F-064 | Panels and search; Notebook and Settings. Both touch `app.tsx` in different places: the plans confirm, else one after the other |
 | | | | **Changed 2026-12-25:** one after the other in Team B, F-063 then F-064: both change `app.tsx` and `rail.tsx`. Team C builds F-070 and F-057 beside them (shared: `styles.css` only) |
-| 5 | F-065 | | Changes page size and `book-view.tsx`; nothing beside it |
-| 6 | F-066 | | Stands on F-065 |
+| 5 | F-065 | F-051 (Team C, after F-057 and F-064) | F-065 changes page size and `book-view.tsx`; F-051 the Notebook, the opener and `src/main/library/`. Shared: `app-events.ts` (own lines), `styles.css` |
+| 6 | F-066 | F-051, if still building | Stands on F-065. F-051 not merged at F-066's merge: back to v0.13 |
 | 7 | F-067 | | Touches the whole test suite |
 | 8 | F-068 | | Deletes shared files |
 
@@ -267,9 +292,12 @@ Paths are under `src/renderer/src/`, `f/` = `features/`. Sizes are estimates fro
 
 ## After the migration: what each v0.13 spec must change
 
+> **No longer applies (learner, 2026-12-26).** v0.13 and every spec in this table were dropped unbuilt
+> (`ROADMAP.md`, "Dropped"). Kept as history.
+
 | Spec | Margin revision |
 |---|---|
-| F-051 | The filter box and row buttons sit in F-064's Notebook column; the record's `All 14 highlights` line may open the Notebook at that book |
+| F-051 | Moved into v0.12 on 2026-12-26 and revised (above); the record's `All 14 highlights` line stays as it is |
 | F-042 | The switch is the View menu item `Shift pages by one`, not a toolbar button |
 | F-055 | Export menu in the panel header of F-063; uses F-061's menu component instead of building one |
 | F-056 | Status tabs with counts, the Finished spine (full band, check), the record's status button, the 220 px title search and the "nothing left" sentences; no card More menu |

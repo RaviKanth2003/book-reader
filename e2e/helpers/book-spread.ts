@@ -2,6 +2,7 @@ import { expect, type ElectronApplication, type Page } from '@playwright/test'
 import { mkdir } from 'node:fs/promises'
 import { dirname } from 'node:path'
 import type { LaunchedApp } from './launch'
+import { inViewMenu, viewGroup } from './view-menu'
 
 // e2e code has no DOM types: the page-side code is a string (or reads through globalThis).
 
@@ -153,19 +154,30 @@ export async function expectNoPageErrors(launched: LaunchedApp) {
   expect(launched.messages.filter((m) => m.type === 'error')).toEqual([])
 }
 
-/** The reading-direction buttons. */
-export const directionButton = (window: Page, name: 'Left to right' | 'Right to left') =>
-  window.getByRole('group', { name: 'Reading direction' }).getByRole('button', {
-    name,
-    exact: true
-  })
+export type DirectionName = 'Left to right' | 'Right to left'
 
-/** Clicks "Right to left" and checks it is now the pressed one. */
-export async function chooseRightToLeft(window: Page) {
-  await directionButton(window, 'Right to left').click()
-  await expect(directionButton(window, 'Right to left')).toHaveAttribute('aria-pressed', 'true')
-  await expect(directionButton(window, 'Left to right')).toHaveAttribute('aria-pressed', 'false')
+/** The View menu's reading-direction buttons. Only in the page while it is open: see `inViewMenu`. */
+export const directionButton = (window: Page, name: DirectionName) =>
+  viewGroup(window, 'Reading direction').getByRole('button', { name, exact: true })
+
+/** Checks that `name` is the pressed direction and the other one is not. */
+export function expectDirectionPressed(window: Page, name: DirectionName): Promise<void> {
+  return inViewMenu(window, async () => {
+    for (const other of ['Left to right', 'Right to left'] as const) {
+      await expect(directionButton(window, other)).toHaveAttribute('aria-pressed', String(other === name))
+    }
+  })
 }
+
+/** Clicks the direction in the View menu and checks it is now the pressed one. */
+export function chooseDirection(window: Page, name: DirectionName): Promise<void> {
+  return inViewMenu(window, async () => {
+    await directionButton(window, name).click()
+    await expectDirectionPressed(window, name)
+  })
+}
+
+export const chooseRightToLeft = (window: Page): Promise<void> => chooseDirection(window, 'Right to left')
 
 /** Saves a screenshot of the window, creating the folder. */
 export async function screenshot(window: Page, path: string) {

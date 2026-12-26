@@ -869,7 +869,7 @@ describe('highlights module: cross-page pairs (F-029)', () => {
     const added = (await room.highlights.add(KEY, halves())) as unknown as Highlight[]
     expect(added).toHaveLength(2)
     expect((await parsed()).highlights).toHaveLength(5000)
-  })
+  }, 30_000) // 5,000 highlights on a real disk: over 5 s when the PC is busy
 
   it('F029_AC3_pairUpdateRemoveRestoreOnePatch', async () => {
     const [a, b] = pairOf()

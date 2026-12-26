@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { BookTitle, LibraryScan, RecentBook } from '../../../shared/ipc'
+import { shelfKey } from '../lib/shelf-rows'
 import { createLibraryStore } from './library-store'
 
 const scan = (names: string[]): LibraryScan => ({
@@ -176,5 +177,65 @@ describe('library store: titles (F-027)', () => {
     store.getState().setTab('notebook')
     store.getState().setTab('books')
     expect(store.getState().tab).toBe('books')
+  })
+})
+
+describe('library store: shelves (F-057)', () => {
+  const J = { id: '00000000-0000-4000-8000-000000000001', name: 'Java' }
+  const R = { id: '00000000-0000-4000-8000-000000000002', name: 'Reference' }
+  const A = 'D:\\Books\\a.pdf'
+  const withShelves = (shelfIds: string[], shelves = [J, R]): LibraryScan => {
+    const base = scan(['a'])
+    return { ...base, books: base.books.map((b) => ({ ...b, shelfIds })), shelves } as LibraryScan
+  }
+  interface Shelving {
+    shelves: unknown[]
+    bookShelves: Record<string, string[]>
+    selected: { path: string; place: string } | null
+    select(selection: { path: string; place: string }): void
+    setShelves(shelves: unknown[]): void
+    setBookShelves(path: string, shelfIds: string[]): void
+  }
+  const state = (store: ReturnType<typeof createLibraryStore>): Shelving => store.getState() as unknown as Shelving
+
+  // Catches: the ring lost or left on a copy that is gone, a slow scan showing the state from before
+  // a change (the book jumps back), the change held over a scan that started after it.
+  it('F057_AC3_selectionAndLateScan', () => {
+    const store = createLibraryStore()
+    const ids = (): string[] | undefined => state(store).bookShelves[shelfKey(A)]
+    store.getState().setScan(withShelves([J.id, R.id]))
+    expect(state(store).shelves).toEqual([J, R])
+    expect(ids()).toEqual([J.id, R.id])
+
+    // the ring stays on the clicked copy while the book stands there
+    state(store).select({ path: A, place: `shelf ${R.id}` })
+    state(store).setBookShelves(A, [R.id])
+    expect(state(store).selected).toEqual({ path: A, place: `shelf ${R.id}` })
+    // it falls back to the first place the book still stands: a shelf of mine, then its folder
+    state(store).setBookShelves(A, [J.id])
+    expect(state(store).selected).toEqual({ path: A, place: `shelf ${J.id}` })
+    state(store).setBookShelves(A, [])
+    expect(state(store).selected).toEqual({ path: A, place: 'folder' })
+    // Recent stands first
+    store.getState().setRecent([{ path: A, fileName: 'a.pdf', exists: true }])
+    state(store).select({ path: A, place: `shelf ${J.id}` })
+    state(store).setBookShelves(A, [])
+    expect(state(store).selected).toEqual({ path: A, place: 'recent' })
+
+    // answered while a scan runs: it wins over that scan's older result
+    store.getState().setScan(withShelves([J.id], [J]))
+    store.getState().setScanning(true)
+    state(store).setShelves([J, R])
+    state(store).setBookShelves(A, [R.id])
+    store.getState().setScan(withShelves([J.id], [J]))
+    store.getState().setScanning(false)
+    expect(state(store).shelves).toEqual([J, R])
+    expect(ids()).toEqual([R.id])
+    // a scan that starts afterwards is the truth again
+    store.getState().setScanning(true)
+    store.getState().setScan(withShelves([J.id], [J]))
+    store.getState().setScanning(false)
+    expect(state(store).shelves).toEqual([J])
+    expect(ids()).toEqual([J.id])
   })
 })

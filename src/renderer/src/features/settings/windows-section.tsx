@@ -66,17 +66,17 @@ export function WindowsSection(): React.JSX.Element {
   }
 
   return (
-    <section aria-labelledby="settings-windows" className="flex flex-col gap-2">
+    <section data-setting="windows" aria-labelledby="settings-windows" className="flex flex-col gap-2">
       <h3 id="settings-windows" className="m-0 mb-1 text-base font-extrabold text-text">
         Windows
       </h3>
       {view === null ? (
-        <div aria-hidden="true" className="h-6 w-2/3 animate-pulse rounded-md bg-accent-soft motion-reduce:animate-none" />
+        <div data-part="text" aria-hidden="true" className="h-6 w-2/3 animate-pulse rounded-md bg-accent-soft motion-reduce:animate-none" />
       ) : (
         <>
-          <p className="m-0 text-base text-text">{view.text}</p>
+          <p data-part="text" className="m-0 text-base text-text">{view.text}</p>
           {view.button !== null && (
-            <div>
+            <div data-part="action">
               <Button
                 variant="secondary"
                 size="md"
@@ -93,7 +93,7 @@ export function WindowsSection(): React.JSX.Element {
           )}
         </>
       )}
-      <p className="m-0 text-xs text-muted">{DEFAULT_APP_HINT}</p>
+      <p data-part="hint" className="m-0 text-xs text-muted">{DEFAULT_APP_HINT}</p>
     </section>
   )
 }

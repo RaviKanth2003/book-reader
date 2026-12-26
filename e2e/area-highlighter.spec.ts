@@ -47,7 +47,7 @@ import {
   waitTextLayers,
   withoutOverlays
 } from './helpers/text-highlighter'
-import { expectZoomText, getZoom, nextFrames, zoomButton, zoomToPercent } from './helpers/zoom'
+import { expectZoomText, getZoom, nextFrames, clickZoom, zoomToPercent } from './helpers/zoom'
 
 const meanOf = (values: Float64Array): number => values.reduce((sum, v) => sum + v, 0) / values.length
 const hasText = (item: Record<string, unknown>): boolean => Object.prototype.hasOwnProperty.call(item, 'text')
@@ -236,11 +236,11 @@ test.describe('area highlighter', () => {
       await expectZoomText(window, `${percent}%`)
       await expectSame(`at ${percent}%`)
     }
-    await zoomButton(window, 'Fit width').click()
+    await clickZoom(window, 'Fit width')
     await expect.poll(async () => (await getZoom(window)).mode).toBe('fit-width')
     await expectSame('at fit width')
 
-    await zoomButton(window, 'Fit spread').click()
+    await clickZoom(window, 'Fit spread')
     await setContentSize(app, 800, 900)
     await expectInnerSize(window, 800, 900)
     await expect.poll(async () => (await shownPages(window)).length, { message: 'single-page mode' }).toBe(1)

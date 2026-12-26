@@ -13,7 +13,7 @@ import { useSettingsPanel } from '../settings'
 import { settingsStore } from '../themes'
 import { THEME_OPTIONS, useThemeChoice } from '../themes/theme-control'
 import { modalStore, zoomStore } from '../zoom'
-import { useZoomState } from '../zoom/zoom-control'
+import { percentTitle, useZoomState } from '../zoom/zoom-control'
 import { RailButton } from './rail-button'
 
 function Choices({
@@ -23,7 +23,7 @@ function Choices({
 }: {
   label: string
   note?: string
-  options: ReadonlyArray<{ name: string; pressed: boolean; disabled?: boolean; choose(): void }>
+  options: ReadonlyArray<{ name: string; pressed: boolean; disabled?: boolean; title?: string; choose(): void }>
 }): React.JSX.Element {
   return (
     <div data-menu-section="">
@@ -32,8 +32,8 @@ function Choices({
         {note !== undefined && <span data-numbers="">{` · ${note}`}</span>}
       </span>
       <div role="group" aria-label={label} data-menu-segments="">
-        {options.map(({ name, pressed, disabled, choose }) => (
-          <button key={name} type="button" aria-pressed={pressed} disabled={disabled} onClick={choose}>
+        {options.map(({ name, pressed, disabled, title, choose }) => (
+          <button key={name} type="button" aria-pressed={pressed} disabled={disabled} title={title} onClick={choose}>
             {name}
           </button>
         ))}
@@ -53,11 +53,13 @@ function ViewControls({ onClose }: { onClose(): void }): React.JSX.Element {
     <>
       <div role="group" aria-label="Zoom" data-menu-zoom="">
         <span>Zoom</span>
-        <button type="button" aria-label="Zoom out" disabled={!canStep('out')} onClick={() => zoomStore.getState().zoomStep('out')}>
+        <button type="button" aria-label="Zoom out" title="Zoom out (Ctrl+-)" disabled={!canStep('out')} onClick={() => zoomStore.getState().zoomStep('out')}>
           <Minus aria-hidden="true" className="size-5" />
         </button>
-        <span data-numbers="">{enabled ? `${percent}%` : ''}</span>
-        <button type="button" aria-label="Zoom in" disabled={!canStep('in')} onClick={() => zoomStore.getState().zoomStep('in')}>
+        <span data-numbers="" title={percentTitle(mode, percent)}>
+          {enabled ? `${percent}%` : ''}
+        </span>
+        <button type="button" aria-label="Zoom in" title="Zoom in (Ctrl+=)" disabled={!canStep('in')} onClick={() => zoomStore.getState().zoomStep('in')}>
           <Plus aria-hidden="true" className="size-5" />
         </button>
       </div>
@@ -67,6 +69,7 @@ function ViewControls({ onClose }: { onClose(): void }): React.JSX.Element {
           name: fit === 'fit-spread' ? 'Fit spread' : 'Fit width',
           pressed: enabled && mode === fit,
           disabled: !enabled,
+          title: fit === 'fit-spread' ? 'Fit spread (Ctrl+0)' : 'Fit width',
           choose: () => zoomStore.getState().setZoom({ mode: fit })
         }))}
       />
@@ -84,6 +87,7 @@ function ViewControls({ onClose }: { onClose(): void }): React.JSX.Element {
         options={(['ltr', 'rtl'] as const).map((value) => ({
           name: value === 'ltr' ? 'Left to right' : 'Right to left',
           pressed: value === direction,
+          title: 'Reading direction (remembered for this book)',
           choose: () => setBookDirection(value)
         }))}
       />

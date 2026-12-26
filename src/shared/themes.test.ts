@@ -31,19 +31,19 @@ describe('themes (F-005)', () => {
   })
 
   it('F005_AC2_backgroundsMatchStylesCss', () => {
-    // Spec AC-2: Sepia's --bg is #F4ECD8; the constant is lower-case #rrggbb.
-    expect(LOOK_BACKGROUNDS.classic.sepia).toBe('#f4ecd8')
-    for (const theme of THEMES) expect(LOOK_BACKGROUNDS.classic[theme]).toMatch(/^#[0-9a-f]{6}$/)
+    // F-067: the window shows Margin's --bg (Sepia #D8CDB4); the constant is lower-case #rrggbb.
+    expect(LOOK_BACKGROUNDS.margin.sepia).toBe('#d8cdb4')
+    for (const theme of THEMES) expect(LOOK_BACKGROUNDS.margin[theme]).toMatch(/^#[0-9a-f]{6}$/)
 
     const css = readFileSync(resolve(__dirname, '..', 'renderer', 'src', 'styles.css'), 'utf8')
     const found = new Map<string, string>()
-    for (const block of css.matchAll(/html\[data-theme='(\w+)'\]\s*\{([^}]*)\}/g)) {
+    for (const block of css.matchAll(/html\[data-look='margin'\]\[data-theme='(\w+)'\]\s*\{([^}]*)\}/g)) {
       const bg = /--bg:\s*(#[0-9a-fA-F]{6})\s*;/.exec(block[2] ?? '')
       if (block[1] !== undefined && bg?.[1] !== undefined) found.set(block[1], bg[1].toLowerCase())
     }
     expect([...found.keys()].sort()).toEqual([...THEMES].sort())
     for (const theme of THEMES as readonly Theme[]) {
-      expect(found.get(theme), `--bg of ${theme}`).toBe(LOOK_BACKGROUNDS.classic[theme].toLowerCase())
+      expect(found.get(theme), `--bg of ${theme}`).toBe(LOOK_BACKGROUNDS.margin[theme].toLowerCase())
     }
   })
 })
@@ -51,41 +51,60 @@ describe('themes (F-005)', () => {
 describe('looks (F-033)', () => {
   // Catches: windowBackground ignoring the look (always Classic), or ignoring the theme.
   it('F033_AC1_windowBackgroundFollowsLookAndTheme', () => {
-    expect([...LOOKS]).toEqual(['classic', 'japanese', 'margin'])
-    expect(DEFAULT_LOOK).toBe('classic')
-    for (const look of ['classic', 'japanese', 'margin']) expect(isLook(look), look).toBe(true)
-    for (const bad of ['zen', 'Japanese', 'CLASSIC', ' classic', '', null, undefined, 1, {}, ['japanese'], true]) {
+    // F-067: Margin is the only look left; the two old strings are invalid values now.
+    expect([...LOOKS]).toEqual(['margin'])
+    expect(DEFAULT_LOOK).toBe('margin')
+    expect(isLook('margin')).toBe(true)
+    for (const bad of ['zen', 'classic', 'japanese', 'Japanese', 'CLASSIC', ' margin', '', null, undefined, 1, {}, ['margin'], true]) {
       expect(isLook(bad), String(bad)).toBe(false)
     }
 
-    // The spec's Japanese --bg values, and the F-005 Classic ones.
-    expect(LOOK_BACKGROUNDS.japanese).toEqual({ light: '#f3efe4', sepia: '#f3e8e1', dark: '#000000' })
-    expect(LOOK_BACKGROUNDS.classic).toEqual({ light: '#f7f5ff', sepia: '#f4ecd8', dark: '#000000' })
+    // F-058's --bg values, and no row for a look that is gone.
+    expect(LOOK_BACKGROUNDS).toEqual({ margin: { light: '#d5d7d3', sepia: '#d8cdb4', dark: '#000000' } })
 
     for (const look of LOOKS as readonly Look[]) {
       for (const theme of THEMES as readonly Theme[]) {
         expect(windowBackground({ look, theme }, 12 * 60), `${look} ${theme}`).toBe(LOOK_BACKGROUNDS[look][theme])
       }
     }
-    // Seven distinct colours (F-052, F-058: the three Darks are the same black): a function that drops one of the
-    // two inputs can't pass.
+    // Three distinct colours: a function that drops the theme can't pass.
     const all = new Set(LOOKS.flatMap((look) => THEMES.map((theme) => windowBackground({ look, theme }, 12 * 60))))
-    expect(all.size).toBe(7)
+    expect(all.size).toBe(3)
 
-    // An invalid or missing look counts as Classic, an invalid or missing theme as Light.
-    expect(windowBackground({ look: 'zen', theme: 'dark' }, 12 * 60)).toBe(LOOK_BACKGROUNDS.classic.dark)
-    expect(windowBackground({ look: 5, theme: 'sepia' }, 12 * 60)).toBe(LOOK_BACKGROUNDS.classic.sepia)
-    expect(windowBackground({ theme: 'sepia' }, 12 * 60)).toBe(LOOK_BACKGROUNDS.classic.sepia)
-    expect(windowBackground({ look: 'japanese', theme: 'neon' }, 12 * 60)).toBe(LOOK_BACKGROUNDS.japanese.light)
-    expect(windowBackground({ look: 'japanese' }, 12 * 60)).toBe(LOOK_BACKGROUNDS.japanese.light)
-    expect(windowBackground({}, 12 * 60)).toBe(LOOK_BACKGROUNDS.classic.light)
+    // An invalid or missing look counts as Margin, an invalid or missing theme as Light.
+    expect(windowBackground({ look: 'zen', theme: 'dark' }, 12 * 60)).toBe(LOOK_BACKGROUNDS.margin.dark)
+    expect(windowBackground({ look: 5, theme: 'sepia' }, 12 * 60)).toBe(LOOK_BACKGROUNDS.margin.sepia)
+    expect(windowBackground({ theme: 'sepia' }, 12 * 60)).toBe(LOOK_BACKGROUNDS.margin.sepia)
+    expect(windowBackground({ look: 'margin', theme: 'neon' }, 12 * 60)).toBe(LOOK_BACKGROUNDS.margin.light)
+    expect(windowBackground({ look: 'margin' }, 12 * 60)).toBe(LOOK_BACKGROUNDS.margin.light)
+    expect(windowBackground({}, 12 * 60)).toBe(LOOK_BACKGROUNDS.margin.light)
+  })
+
+  // Catches: an old look still valid (it would be read, saved or patched again), a default that is
+  // not Margin, and a window that starts in an old look's colour because the file still names it.
+  it('F067_AC1_marginIsTheOnlyLook', () => {
+    expect([...LOOKS]).toEqual(['margin'])
+    expect(DEFAULT_LOOK).toBe('margin')
+    for (const old of ['classic', 'japanese', 'Classic', 'MARGIN', '', null, undefined, 1]) {
+      expect(isLook(old), String(old)).toBe(false)
+    }
+    const table: Record<Theme, string> = { light: '#d5d7d3', sepia: '#d8cdb4', dark: '#000000' }
+    for (const saved of [{}, { look: 'classic' }, { look: 'japanese' }, { look: null }, { look: 5 }]) {
+      const label = JSON.stringify(saved)
+      for (const theme of THEMES as readonly Theme[]) {
+        expect(windowBackground({ ...saved, theme }, 12 * 60), `${label} ${theme}`).toBe(table[theme])
+      }
+      const night = { ...saved, theme: 'light', eveningTheme: 'sepia', eveningFrom: '20:00', eveningTo: '07:00' }
+      expect(windowBackground(night, 21 * 60), `${label} in the evening`).toBe(table.sepia)
+      expect(windowBackground(night, 12 * 60), `${label} by day`).toBe(table.light)
+    }
   })
 
   // Catches: a Margin value that isLook refuses (the saved choice reads back as Classic), a wrong
   // first-paint colour for a theme, and an evening theme ignored inside Margin.
   it('F058_AC1_marginLookValueAndBackgrounds', () => {
-    expect([...LOOKS]).toEqual(['classic', 'japanese', 'margin'])
-    expect(DEFAULT_LOOK).toBe('classic')
+    expect([...LOOKS]).toEqual(['margin'])
+    expect(DEFAULT_LOOK).toBe('margin')
     expect(isLook('margin')).toBe(true)
     for (const bad of ['Margin', 'MARGIN', ' margin', 'Margin (preview)']) expect(isLook(bad), bad).toBe(false)
     const table: Record<Theme, string> = { light: '#d5d7d3', sepia: '#d8cdb4', dark: '#000000' }
@@ -95,20 +114,16 @@ describe('looks (F-033)', () => {
     const night = { look: 'margin', theme: 'light', eveningTheme: 'sepia', eveningFrom: '20:00', eveningTo: '07:00' }
     expect(windowBackground(night, 21 * 60)).toBe(table.sepia)
     expect(windowBackground(night, 12 * 60)).toBe(table.light)
-    expect(windowBackground({ look: 'Margin', theme: 'sepia' }, 12 * 60)).toBe(LOOK_BACKGROUNDS.classic.sepia)
+    expect(windowBackground({ look: 'Margin', theme: 'sepia' }, 12 * 60)).toBe(LOOK_BACKGROUNDS.margin.sepia)
   })
 
-  // Catches: a Japanese --bg in styles.css that differs from the constant (a Classic frame or a
-  // wrong-colour frame before first paint), or a Japanese block missing for one theme.
+  // Catches: a Margin --bg in styles.css that differs from the constant (a wrong-colour frame
+  // before first paint), or a Margin block missing for one theme.
   it('F033_AC1_lookBackgroundsMatchStylesCss', () => {
     for (const look of LOOKS) for (const theme of THEMES) expect(LOOK_BACKGROUNDS[look][theme]).toMatch(/^#[0-9a-f]{6}$/)
     const css = readFileSync(resolve(__dirname, '..', 'renderer', 'src', 'styles.css'), 'utf8')
     const found = new Map<string, string>()
-    for (const block of css.matchAll(/html\[data-theme='(\w+)'\]\s*\{([^}]*)\}/g)) {
-      const bg = /--bg:\s*(#[0-9a-fA-F]{6})\s*;/.exec(block[2] ?? '')
-      if (block[1] !== undefined && bg?.[1] !== undefined) found.set(`classic ${block[1]}`, bg[1].toLowerCase())
-    }
-    for (const block of css.matchAll(/html\[data-look='(japanese|margin)'\]\[data-theme='(\w+)'\]\s*\{([^}]*)\}/g)) {
+    for (const block of css.matchAll(/html\[data-look='(margin)'\]\[data-theme='(\w+)'\]\s*\{([^}]*)\}/g)) {
       const bg = /--bg:\s*(#[0-9a-fA-F]{6})\s*;/.exec(block[3] ?? '')
       if (bg?.[1] !== undefined) found.set(`${block[1]} ${block[2]}`, bg[1].toLowerCase())
     }
@@ -198,7 +213,7 @@ describe('evening theme (F-043)', () => {
       )
     }
     // Fields missing (an older settings object): evening Off.
-    expect(windowBackground({ look: 'classic', theme: 'sepia' }, at('21:00'))).toBe(LOOK_BACKGROUNDS.classic.sepia)
+    expect(windowBackground({ look: 'margin', theme: 'sepia' }, at('21:00'))).toBe(LOOK_BACKGROUNDS.margin.sepia)
 
     // localMinutesOfDay reads the local wall clock of a Date.
     expect(localMinutesOfDay(new Date(2026, 11, 20, 21, 5, 59))).toBe(21 * 60 + 5)
@@ -226,8 +241,7 @@ describe('black Dark (F-052)', () => {
   it('F052_AC2_windowBackgroundBlack', () => {
     const css = readFileSync(resolve(__dirname, '..', 'renderer', 'src', 'styles.css'), 'utf8')
     for (const look of LOOKS as readonly Look[]) {
-      const selector = look === 'classic' ? '' : `\\[data-look='${look}'\\]`
-      const block = new RegExp(`html${selector}\\[data-theme='dark'\\]\\s*\\{([^}]*)\\}`).exec(css)?.[1] ?? ''
+      const block = new RegExp(`html\\[data-look='${look}'\\]\\[data-theme='dark'\\]\\s*\\{([^}]*)\\}`).exec(css)?.[1] ?? ''
       expect(LOOK_BACKGROUNDS[look].dark, `${look}: LOOK_BACKGROUNDS`).toBe('#000000')
       expect(/--bg:\s*(#[0-9a-fA-F]{6})\s*;/.exec(block)?.[1], `${look}: --bg`).toBe('#000000')
       const saved = { look, theme: 'light', eveningTheme: 'dark', eveningFrom: '20:00', eveningTo: '07:00' }

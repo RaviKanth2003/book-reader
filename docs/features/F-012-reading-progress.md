@@ -44,6 +44,9 @@ Out (goes to docs/backlog.md):
   100%, 63% and 50%; opening A moves it to the front; after 13 different books, 12 are listed and
   the oldest is gone, and opening that oldest book again still shows its saved page; clicking a
   Recent card opens the book at its page.
+  (Changed by F-067, 2026-12-26: in Margin the Recent shelf shows progress as a line on the spine
+  and as `Page n of m` in the record (F-069 AC-3, F-062); there are no cards and no progress bar
+  role.)
 - AC-3: Given a Recent book whose file was deleted, then its card shows a "Missing" badge and
   clicking it shows F-001's message `"<file name>" couldn't be read. It may have been moved,
   deleted or opened by another program.`; its "Remove from recent" button removes the card and
@@ -53,6 +56,9 @@ Out (goes to docs/backlog.md):
   it opened at the first page.`; after the first page save the old file is kept as
   `<key>.changed-<YYYYMMDD-HHmmss>.json` with its content unchanged and `<key>.json` holds the new
   identity; on F-026's reopen of such a file only F-026's toast appears.
+  (Changed by F-067, 2026-12-26: the book is a spine on the Recent shelf; "can't be found" and
+  `Remove from recent` are in its record (F-062, F-069 AC-5). A cached cover that cannot be drawn
+  is made again once by the record.)
 - AC-4: Given a damaged `books\<key>.json` (`{broken`), when its book opens, then it opens at
   page 1, the file is kept as `<key>.corrupt-<YYYYMMDD-HHmmss>.json`, the toast says `Couldn't
   read the reading position and bookmarks for "<file name>". They were kept aside and the book opens at the first
@@ -171,3 +177,9 @@ F-026 and F-007). Relaunches reuse the same `--user-data-dir`.
 
 ## Open questions
 (none; release doc open question 2 decides the Recent count)
+
+## Changed by F-057 (2026-12-26)
+A book file has one more field, `shelfIds` (default `[]`, no `schemaVersion` bump). A never-opened book
+put on a shelf gets a book file without an identity; opening it adds the identity and the page and keeps
+its shelves. The first shelf change of a `changed` book keeps the old book file aside first, as a saved
+page does. A damaged, newer or read-only book file is never written by a shelf change.

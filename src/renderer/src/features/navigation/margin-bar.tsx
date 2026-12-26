@@ -8,7 +8,7 @@ import { PageArrows, type PageArrowsProps } from './page-arrows'
 
 export interface MarginBarProps {
   direction: ReadingDirection
-  arrows: Omit<PageArrowsProps, 'direction' | 'children' | 'bar'>
+  arrows: Omit<PageArrowsProps, 'direction' | 'children'>
   back: React.ReactNode
   /** F-061: the book's title, the page's heading. */
   title: string
@@ -47,9 +47,9 @@ export function MarginBar({
       data-shown={shown}
       data-margin-bar=""
       data-testid="margin-bar"
-      className={`absolute inset-x-0 bottom-0 flex h-12 items-center gap-3 border-t border-border bg-surface px-2 ${direction === 'rtl' ? 'flex-row-reverse' : ''} ${hidden ? 'invisible' : ''}`}
+      className={`absolute inset-x-0 bottom-0 flex h-12 items-center gap-2 min-[900px]:gap-3 border-t border-border bg-surface px-2 ${direction === 'rtl' ? 'flex-row-reverse' : ''} ${hidden ? 'invisible' : ''}`}
     >
-      <PageArrows direction={direction} {...arrows} bar>
+      <PageArrows direction={direction} {...arrows}>
         {pages !== null && back}
         {/* F-061 AC-4: the first to shorten, so it gives up width long before the chapter line. */}
         <h1 data-testid="bar-title" title={title} className="min-w-8 shrink-[9999] truncate text-[15px] font-semibold text-text">

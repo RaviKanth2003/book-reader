@@ -79,7 +79,9 @@ async function pastRateLimit(launched: LaunchedApp): Promise<void> {
 /** The spec's text rule, written out here on purpose (the tests must not import the code they test). */
 const normalize = (text: string): string => text.replace(/­/g, '').replace(/\s+/g, ' ').trim()
 
-const searchButton = (window: Page): Locator => window.getByRole('button', { name: 'Search', exact: true })
+/** The pill's button, not the rail's "Search". */
+const searchButton = (window: Page): Locator =>
+  window.locator('[data-ui="float"]').getByRole('button', { name: 'Search', exact: true })
 const searchSiteSelect = (window: Page): Locator => settingsDialog(window).getByLabel('Search site', { exact: true })
 
 /** Drags across `words` on `page` and returns what the page selected (normalized: the text searched). */

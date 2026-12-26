@@ -29,6 +29,8 @@ import { isAbsoluteBookPath, MAX_LAST_BOOK_PATH_LENGTH } from '../saved/last-boo
 import { dropRecent, pushRecent } from '../saved/recent-books'
 import { createSavedFile, type SavedFile } from '../saved/saved-file'
 import { mergeStored, type FieldSpecs } from '../saved/saved-fields'
+import { changeShelfIds, isShelfId, type ShelfChange } from '../shelves/shelf-rules'
+import { StorageReadOnlyError } from '../storage/errors'
 import type { Storage } from '../storage/storage'
 
 /** `books\<key>.json` (schemaVersion 1). F-021 adds `direction`. */
@@ -40,7 +42,25 @@ export interface BookStateFile {
   pageOffset: number
   /** F-039: kept as stored; bookmark-rules picks the items that count. */
   bookmarks: unknown[]
+  /** F-057: the ids of the reader's shelves the book is on; kept as stored. */
+  shelfIds: unknown[]
 }
+
+/**
+ * F-060: a book's saved page and page count (both or neither); F-070: its saved direction, when it
+ * has one; F-057: the shelf ids in its file, when it has any (also of a book never opened).
+ */
+export interface SavedPosition {
+  page?: number
+  pageCount?: number
+  direction?: BookDirection
+  shelfIds?: string[]
+}
+type ReadPosition = SavedPosition & { page: number; pageCount: number }
+
+export type SetShelvesResult =
+  | { ok: true; stored: unknown[]; changed: boolean }
+  | { ok: false; reason: 'read-only' | 'save-failed' }
 
 export interface BookStateDeps {
   storage: Pick<Storage, 'load' | 'save' | 'keepAside' | 'peek'>
@@ -56,14 +76,17 @@ export interface BookStateDeps {
   realpath?: Realpath
   /** F-060: the keys that have a books file. Left out: `positions` peeks every key it is given. */
   storedKeys?(): Promise<readonly string[]>
+  /** F-057: false only when the book surely has no file; tells a damaged file from none. */
+  hasFile?(key: string): Promise<boolean>
 }
 
 export interface BookStates {
   /**
    * F-060: the saved positions of these book keys, for the library scan: the loaded entry, else a
-   * read-only peek. Books without one are absent. Never loads, writes, renames or notifies.
+   * read-only peek. A book with shelves but no page (never opened, F-057) has only
+   * `shelfIds`; books with neither are absent. Never loads, writes, renames or notifies.
    */
-  positions(keys: readonly string[]): Promise<Map<string, { page: number; pageCount: number }>>
+  positions(keys: readonly string[]): Promise<Map<string, SavedPosition>>
   /**
    * Checks the identity and that the path was chosen, else rejects (one log line). Loads the
    * book file on first use and compares the identity (a null stored `book` is ok); the page is
@@ -94,7 +117,22 @@ export interface BookStates {
    * change or a read-only file writes nothing.
    */
   setBookmarks(bookKey: unknown, pages: unknown, on: unknown): Promise<BookmarksResult>
-  /** The Recent entries in order, with page and page count from each book file. */
+  /**
+   * F-057: whether the book's file can take a shelf change. False for a file of a newer version and
+   * for a damaged one, which is left as it is (opening the book recovers it, F-012).
+   */
+  canSetShelves(path: string, key: string): Promise<boolean>
+  /**
+   * F-057: puts the book on `change.on` and takes it off `change.off` in one save. The caller has
+   * checked the path, the key and the ids. `known`: the ids to keep (changeShelfIds). No change
+   * writes nothing; a refused or failed one leaves the file and memory as they were. A `changed`
+   * book starts from no shelf and keeps its old file aside first. Never rejects.
+   */
+  setShelves(path: string, key: string, change: ShelfChange, known: ReadonlySet<string>): Promise<SetShelvesResult>
+  /**
+   * The Recent entries in order, with page and page count from each book file. A share path the
+   * reader did not open in this session is never touched: it counts as there (`exists: true`).
+   */
   recent(): Promise<RecentBook[]>
   /**
    * Drops a book from Recent (files untouched); returns `recent()`. Rejects (one log line) unless
@@ -115,6 +153,13 @@ export interface BookStates {
    * the key's queue; null when the book isn't loaded. Reads nothing from disk, writes nothing.
    */
   offsetOf(key: string): Promise<number | null>
+  /**
+   * The reader asked to open this path (library:open accepted it): from now on it may be checked, also
+   * when its file is gone and `load` never comes. No disk access.
+   */
+  markOpened(path: string): void
+  /** Whether the reader opened this path (any spelling), or asked to, in this session. No disk access. */
+  openedThisSession(path: string): boolean
   /** For the library allow-list. */
   recentPaths(): string[]
   /** One entry per loaded file, keyed `books\<key>.json`: settles after its pending work. */
@@ -158,6 +203,10 @@ const FIELDS: FieldSpecs<BookStateFile> = {
   bookmarks: {
     default: [],
     isValid: (value: unknown): value is unknown[] => Array.isArray(value)
+  },
+  shelfIds: {
+    default: [],
+    isValid: (value: unknown): value is unknown[] => Array.isArray(value)
   }
 }
 
@@ -174,13 +223,25 @@ const BOOK_KEY = /^[0-9a-f]{32}$/
  */
 const spellingOf = (path: string): string => normalizeBookPath(path, (resolved) => resolved)
 
+/** A network share: the first two characters are each `\` or `/`. */
+export const isSharePath = (path: string): boolean => /^[\\/]{2}/.test(path)
+
 /** The stored page when it fits the book, else 1. */
 const usablePage = (page: number, pageCount: number): number => (page >= 1 && page <= pageCount ? page : 1)
 
 export function createBookStates(deps: BookStateDeps): BookStates {
   const { storage, access, session, log, bookNames } = deps
   const now = deps.now ?? ((): Date => new Date())
-  const keyOf = (path: string): string => bookKey(path, deps.realpath)
+  /** The spellings of the paths the reader opened, or asked to open, in this session. */
+  const openedPaths = new Set<string>()
+  const markOpened = (path: string): void => {
+    openedPaths.add(spellingOf(path))
+  }
+  const openedThisSession = (path: string): boolean => openedPaths.has(spellingOf(path))
+  /** session.json can hold any path (planted, restored): a share waits until the reader opens it. */
+  const mustNotTouch = (path: string): boolean => isSharePath(path) && !openedThisSession(path)
+  const keyOf = (path: string): string =>
+    mustNotTouch(path) ? bookKey(path, (resolved) => resolved) : bookKey(path, deps.realpath)
 
   const entries = new Map<string, Entry>()
   /** One promise chain per book key: its calls run one after another. */
@@ -242,6 +303,7 @@ export function createBookStates(deps: BookStateDeps): BookStates {
     if (!access.isAllowed(opened.path)) {
       return Promise.reject(refusal('book-state:load', 'book.path', 'not-chosen'))
     }
+    markOpened(opened.path)
     const key = keyOf(opened.path)
     bookNames.set(key, win32.basename(opened.path))
     deps.onLoaded?.(key, opened)
@@ -410,6 +472,45 @@ export function createBookStates(deps: BookStateDeps): BookStates {
     })
   }
 
+  /** The book's entry when its file can be written, else null and nothing changes. Call inside the queue. */
+  async function writableEntry(path: string, key: string): Promise<Entry | null> {
+    bookNames.set(key, win32.basename(path))
+    // `load` would rename a damaged file aside, so a file that can't be read is refused before it.
+    if (!entries.has(key) && (await storage.peek(key, CURRENT_VERSION)) === null) {
+      const present = deps.hasFile === undefined || (await deps.hasFile(key).catch(() => true))
+      if (present) return null
+    }
+    const entry = await entryOf(key)
+    return entry.file.get().readOnly ? null : entry
+  }
+
+  const canSetShelves = (path: string, key: string): Promise<boolean> =>
+    enqueue(key, async () => (await writableEntry(path, key)) !== null).catch(() => false)
+
+  function setShelves(
+    path: string,
+    key: string,
+    change: ShelfChange,
+    known: ReadonlySet<string>
+  ): Promise<SetShelvesResult> {
+    return enqueue(key, async (): Promise<SetShelvesResult> => {
+      const entry = await writableEntry(path, key)
+      if (entry === null) return { ok: false, reason: 'read-only' }
+      // A changed book's stored shelves are another file's: not used, and not carried over.
+      const stored = entry.status === 'changed' ? [] : entry.file.get().data.shelfIds
+      const next = changeShelfIds(stored, change, known)
+      if (next === null) return { ok: true, stored, changed: false }
+      if (!(await startFreshIfChanged(key, entry))) return { ok: false, reason: 'save-failed' }
+      // Only a book opened in this session has an identity to save; none is made up.
+      const book = entry.opened === null ? {} : { book: entry.opened }
+      await entry.file.patch({ ...book, shelfIds: next }, { rejectOnSaveFailure: true })
+      return { ok: true, stored: next, changed: true }
+    }).catch((error: unknown) => ({
+      ok: false,
+      reason: error instanceof StorageReadOnlyError ? 'read-only' : 'save-failed'
+    }))
+  }
+
   function offsetOf(key: string): Promise<number | null> {
     return enqueue(key, () => {
       const entry = entries.get(key)
@@ -418,8 +519,15 @@ export function createBookStates(deps: BookStateDeps): BookStates {
     })
   }
 
+  const directionOf = (direction: BookDirection | null): { direction?: BookDirection } =>
+    direction === null ? {} : { direction }
+  const shelfIdsOf = (stored: readonly unknown[]): { shelfIds?: string[] } => {
+    const shelfIds = stored.filter(isShelfId)
+    return shelfIds.length === 0 ? {} : { shelfIds }
+  }
+
   /** A book's saved page and page count (0 when unknown); only reads. Call inside the book queue. */
-  async function positionOf(key: string): Promise<{ page: number; pageCount: number }> {
+  async function positionOf(key: string): Promise<ReadPosition> {
     const entry = entries.get(key)
     if (entry === undefined) {
       // Only drawing the library (gap-report-v0.3 finding 6): a read-only peek, so a damaged file
@@ -428,25 +536,30 @@ export function createBookStates(deps: BookStateDeps): BookStates {
       const stored = await storage.peek(key, CURRENT_VERSION)
       const data = mergeStored<BookStateFile>(stored ?? {}, FIELDS).data
       const pageCount = data.book?.pageCount ?? 0
-      return { page: usablePage(data.page, pageCount), pageCount }
+      return { page: usablePage(data.page, pageCount), pageCount, ...directionOf(data.direction), ...shelfIdsOf(data.shelfIds) }
     }
     const { data } = entry.file.get()
     const changed = entry.status === 'changed'
     const pageCount = changed ? (entry.opened?.pageCount ?? 0) : (data.book?.pageCount ?? 0)
-    return { page: changed ? 1 : usablePage(data.page, pageCount), pageCount }
+    // Another file at the same path: the page, the direction and the shelves aren't this book's.
+    return changed
+      ? { page: 1, pageCount }
+      : { page: usablePage(data.page, pageCount), pageCount, ...directionOf(data.direction), ...shelfIdsOf(data.shelfIds) }
   }
 
   /** F-060: the positions of those books that have one, 32 at a time. */
-  async function positions(keys: readonly string[]): Promise<Map<string, { page: number; pageCount: number }>> {
+  async function positions(keys: readonly string[]): Promise<Map<string, SavedPosition>> {
     let stored: Set<string> | null = null
     if (deps.storedKeys !== undefined) stored = new Set(await deps.storedKeys().catch(() => []))
     const wanted = keys.filter((key) => stored === null || stored.has(key) || entries.has(key))
-    const found = new Map<string, { page: number; pageCount: number }>()
+    const found = new Map<string, SavedPosition>()
     for (let start = 0; start < wanted.length; start += 32) {
       await Promise.all(
         wanted.slice(start, start + 32).map(async (key) => {
           const position = await enqueue(key, () => positionOf(key))
+          // F-057: a book put on a shelf before it was ever opened has no page to hand on.
           if (position.pageCount > 0) found.set(key, position)
+          else if (position.shelfIds !== undefined) found.set(key, { shelfIds: position.shelfIds })
         })
       )
     }
@@ -457,11 +570,11 @@ export function createBookStates(deps: BookStateDeps): BookStates {
     const key = keyOf(path)
     bookNames.set(key, win32.basename(path))
     const stored = enqueue(key, () => positionOf(key))
-    return Promise.all([stored, deps.exists(path).catch(() => false)]).then(([position, exists]) => ({
+    const there = mustNotTouch(path) ? Promise.resolve(true) : deps.exists(path).catch(() => false)
+    return Promise.all([stored, there]).then(([position, exists]) => ({
       path,
       fileName: win32.basename(path),
-      page: position.page,
-      pageCount: position.pageCount,
+      ...position,
       exists
     }))
   }
@@ -531,5 +644,5 @@ export function createBookStates(deps: BookStateDeps): BookStates {
     }).catch(() => undefined)
   }
 
-  return { load, setPage, setDirection, setPageOffset, setBookmarks, offsetOf, recent, remove, keepLastBookPage, recentPaths, flushAll, forget, positions }
+  return { load, setPage, setDirection, setPageOffset, setBookmarks, canSetShelves, setShelves, offsetOf, recent, remove, keepLastBookPage, markOpened, openedThisSession, recentPaths, flushAll, forget, positions }
 }

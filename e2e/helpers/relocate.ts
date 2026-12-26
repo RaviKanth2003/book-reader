@@ -8,7 +8,7 @@ import { booksFolder, bookStatePath, writeBookState } from './book-state'
 import { generated } from './fixtures'
 import { highlightsFilePath, highlightsFolder, sampleHighlight, writeHighlightsFile } from './highlights-file'
 import { makeUserDataDir } from './launch'
-import { recentWrapper } from './library'
+import { recentCard, recentWrapper, selectBook } from './library'
 import { readSession } from './reopen'
 import { writeStorageFile } from './saved'
 
@@ -95,12 +95,17 @@ export async function makeMovedBook(options: MovedBookOptions = {}): Promise<Mov
   return book
 }
 
-/** The "Relocate book…" button inside a Recent card's wrapper. */
+/** The "Relocate book…" button: `wrapper` is the book record (F-062), see `selectMissing`. */
 export const relocateButton = (wrapper: Locator): Locator =>
   wrapper.getByRole('button', { name: 'Relocate book…', exact: true })
 
 export const oldWrapper = (window: Page): Locator => recentWrapper(window, 'book')
 export const newWrapper = (window: Page): Locator => recentWrapper(window, 'renamed book')
+
+/** Selects the moved book in Recent; returns its "Relocate book…" button. */
+export async function selectMissing(window: Page): Promise<Locator> {
+  return relocateButton(await selectBook(window, recentCard(window, 'book')))
+}
 
 /** Presses Tab from the card (at most 3 times) until `button` has focus. */
 export async function tabFromCardTo(window: Page, card: Locator, button: Locator): Promise<void> {

@@ -1,4 +1,4 @@
-// Navigation (F-004): the arrows, the page indicator and go-to-page for the open book, plus the
+// Navigation (F-004): the bottom bar (arrows and page indicator) and go-to-page for the open book, plus the
 // keyboard and wheel input. The only state it changes is the open-book store's `currentPage`
 // (F-001); the spread shown is derived from it (F-003, D16). BookView keys it on the document,
 // so every book gets fresh labels and a closed go-to-page.
@@ -16,13 +16,10 @@ import { useReadingDirection } from '../../stores/reading-direction-store'
 import { RibbonButton } from '../bookmarks/ribbon-button'
 import { contentsStore, requestOutline, useContents } from '../contents-panel'
 import { useLibrary } from '../library'
-import { useSettings } from '../themes'
 import { BackButton } from './back-button'
 import { goBack, jumpToPage, setShownSpreads, useBackTarget } from './jump-app'
 import { GoToPage } from './go-to-page'
 import { MarginBar } from './margin-bar'
-import { PageArrows } from './page-arrows'
-import { PageIndicator } from './page-indicator'
 import { Scrubber } from './scrubber'
 import { setPageOffsetFlow } from './set-page-offset'
 import { useOffsetLabels, usePdfLabels } from './use-page-labels'
@@ -61,7 +58,6 @@ export function Navigation({
 }: NavigationProps): React.JSX.Element | null {
   const loading = useOpenBook((state) => state.loading !== null)
   const direction = useReadingDirection((state) => state.direction)
-  const margin = useSettings((state) => state.settings.look) === 'margin'
   // F-040: the PDF's own labels, then the saved offset applied. undefined = still loading.
   const pdfLabels = usePdfLabels(doc)
   const shownLabels = useOffsetLabels(doc, pdfLabels)
@@ -94,8 +90,6 @@ export function Navigation({
     state.document === doc && state.status === 'ok' ? state.entries : NO_ENTRIES
   )
   const chapters = useMemo(() => chapterList(entries, doc.pageCount), [entries, doc])
-  const [rowHovered, setRowHovered] = useState(false)
-  if (!shown && rowHovered) setRowHovered(false)
   // F-041: the hidden row takes no pointer, so the bottom edge stands in for hovering it.
   const bottomEdge = useControls((state) => state.reading && state.bottomZone)
   useLayoutEffect(() => controlsStore.setState({ goToOpen }), [goToOpen])
@@ -146,7 +140,7 @@ export function Navigation({
   const scrubber = spreads.length > 1 && !libraryShown && labels !== 'pending' && (
     <Scrubber
       doc={doc}
-      bar={margin}
+      bar
       chapters={chapters}
       pageCount={doc.pageCount}
       currentPage={currentPage}
@@ -154,53 +148,33 @@ export function Navigation({
       labels={labels}
       direction={direction}
       valueText={chapterProgressText(chapters, spreads[index], doc.pageCount, labels)}
-      rowHovered={rowHovered || bottomEdge}
+      rowHovered={bottomEdge}
     />
   )
-  const ribbon = !libraryShown && <RibbonButton bar={margin} shownPages={spreads[index].pages} />
+  const ribbon = !libraryShown && <RibbonButton bar shownPages={spreads[index].pages} />
   const back = backTarget !== null && !libraryShown && (
     <BackButton
-      variant={margin ? 'secondary' : 'ghost'}
+      variant="secondary"
       label={labels === 'pending' ? String(backTarget) : (labels?.[backTarget - 1] ?? String(backTarget))}
       onBack={() => goBack()}
     />
   )
   return (
     <>
-      {margin ? (
-        <MarginBar
-          ref={indicatorRef}
-          direction={direction}
-          arrows={arrows}
-          back={back}
-          title={bookTitle}
-          hidden={libraryShown}
-          chapter={parts.title}
-          progress={parts.progress}
-          pages={labels === 'pending' ? null : parts.pages}
-          track={scrubber}
-          ribbon={ribbon}
-          onOpenGoTo={openGoTo}
-        />
-      ) : (
-        <>
-          <PageArrows direction={direction} {...arrows} />
-          {labels !== 'pending' && (
-            <PageIndicator
-              ref={indicatorRef}
-              chapter={parts.title}
-              progress={parts.progress}
-              pages={parts.pages}
-              onRowHover={setRowHovered}
-              scrubber={scrubber}
-              onOpenGoTo={openGoTo}
-              direction={direction}
-              ribbon={ribbon}
-              back={back}
-            />
-          )}
-        </>
-      )}
+      <MarginBar
+        ref={indicatorRef}
+        direction={direction}
+        arrows={arrows}
+        back={back}
+        title={bookTitle}
+        hidden={libraryShown}
+        chapter={parts.title}
+        progress={parts.progress}
+        pages={labels === 'pending' ? null : parts.pages}
+        track={scrubber}
+        ribbon={ribbon}
+        onOpenGoTo={openGoTo}
+      />
       {goToOpen && labels !== 'pending' && (
         <GoToPage
           pageCount={doc.pageCount}
@@ -216,7 +190,7 @@ export function Navigation({
           }}
           onClose={closeGoTo}
           // F-059: its edge lines up with the page numbers' (8 padding + 44 arrow + 12 gap).
-          className={margin ? `bottom-[54px] ${direction === 'rtl' ? 'left-16' : 'right-16'}` : undefined}
+          className={`bottom-[54px] z-[60] ${direction === 'rtl' ? 'left-16' : 'right-16'}`}
         />
       )}
     </>

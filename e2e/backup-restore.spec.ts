@@ -74,6 +74,20 @@ test.describe('backup and restore', () => {
     return userDataDir
   }
 
+  /**
+   * The Library reads the titles one book at a time, so on a busy PC the files can rest long enough to look
+   * stable with a title still to come: wait until `count` books are in titles.json before a "before" snapshot.
+   */
+  async function waitForTitles(userDataDir: string, count: number): Promise<void> {
+    const savedTitles = async (): Promise<number> => {
+      const bytes = (await snapshotSaved(userDataDir))['titles/titles.json']
+      if (bytes === undefined) return 0
+      const file = JSON.parse(Buffer.from(bytes, 'base64').toString('utf8')) as { titles: Record<string, unknown> }
+      return Object.keys(file.titles).length
+    }
+    await expect.poll(savedTitles, { timeout: 30_000 }).toBe(count)
+  }
+
   /** Launches, opens both books through the test hook, and ends on the Library. */
   async function launchAndOpenBoth(userDataDir: string, options: Parameters<typeof scope.launch>[0] = {}): Promise<LaunchedApp> {
     const launched = await scope.launch({ userDataDir, ...options })
@@ -81,6 +95,8 @@ test.describe('backup and restore', () => {
     expect(['opened', 'unchanged']).toContain(await openPath(window, TWO))
     expect(['opened', 'unchanged']).toContain(await openPath(window, HIGHLIGHT_TEXT))
     await toLibrary(window)
+    // a.pdf in the library folder and the two Recent books
+    await waitForTitles(userDataDir, 3)
     return launched
   }
 
@@ -129,16 +145,8 @@ test.describe('backup and restore', () => {
     const name = todayBackupName()
     const target = join(out, name)
 
-    // wait for the real state first: the Library reads the titles one book at a time, so wait until all three
-    // (a.pdf in the library folder, the two Recent books) are in titles.json, then for the files to stop
-    // changing, so no write lands after the backup
-    const savedTitles = async (): Promise<number> => {
-      const bytes = (await snapshotSaved(userDataDir))['titles/titles.json']
-      if (bytes === undefined) return 0
-      const file = JSON.parse(Buffer.from(bytes, 'base64').toString('utf8')) as { titles: Record<string, unknown> }
-      return Object.keys(file.titles).length
-    }
-    await expect.poll(savedTitles, { timeout: 30_000 }).toBe(3)
+    // all three titles are saved (launchAndOpenBoth); then wait for the files to stop changing, so no write
+    // lands after the backup
     await stableSnapshot(userDataDir)
     await backUpTo(launched, target)
 
@@ -181,6 +189,8 @@ test.describe('backup and restore', () => {
     expect(await openPath(window, ONE)).toMatch(/opened|unchanged/)
     await settingsClose(window).click()
     await toLibrary(window)
+    // and the third book's
+    await waitForTitles(userDataDir, 4)
     return launched
   }
 
@@ -400,6 +410,7 @@ test.describe('backup and restore', () => {
     const userDataDir = await seededUserData()
     const launched = await scope.launch({ userDataDir })
     const { app, window } = launched
+    await waitForTitles(userDataDir, 1)
     const before = await stableSnapshot(userDataDir)
 
     expect(await callBridge(window, 'dataRestoreConfirm', [])).toBe('rejected')

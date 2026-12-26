@@ -1,37 +1,22 @@
 import { useState } from 'react'
-import { BookmarksButton } from './features/bookmarks/bookmarks-button'
 import { BookmarksPanel } from './features/bookmarks/bookmarks-panel'
 import { BookView } from './features/book-spread/book-view'
-import { DirectionToggle } from './features/book-spread/direction-toggle'
 import { NoticeStack } from './features/notices/notice-stack'
 import { bookOpener } from './features/open-book'
 import { DropOverlay } from './features/open-book/drop-overlay'
-import { ContentsButton } from './features/contents-panel/contents-button'
 import { ContentsPanel } from './features/contents-panel/contents-panel'
-import { HighlightsButton } from './features/highlights-panel/highlights-button'
 import { HighlightsPanel } from './features/highlights-panel/highlights-panel'
 import { ResultsPanel } from './features/search/results-panel'
-import { BackToBookButton } from './features/library/back-to-book-button'
-import { LibraryButton } from './features/library/library-button'
 import { LibraryOver, LibraryScreen } from './features/library/library-screen'
 import { LoadingIndicator } from './features/open-book/loading-indicator'
-import { Toolbar } from './features/open-book/toolbar'
-import { SearchBox } from './features/search/search-box'
-import { SearchButton } from './features/search/search-button'
-import { SettingsButton } from './features/settings/settings-button'
-import { SettingsDialog } from './features/settings/settings-dialog'
-import { ThemeControl } from './features/themes/theme-control'
-import { ZoomControl } from './features/zoom/zoom-control'
+import { useSettingsScreen } from './features/settings/screen'
+import { SettingsScreen } from './features/settings/settings-screen'
 import { useFileDrop } from './features/open-book/use-file-drop'
-import { displayTitle } from './lib/book-title'
 import type { DropEntry } from './lib/drop'
-import { useLibrary } from './features/library'
-import { FullscreenButton } from './features/fullscreen/fullscreen-button'
 import { useFullscreenControls } from './features/fullscreen/use-controls'
 import { useControls } from './stores/fullscreen-store'
 import { useOpenBook } from './stores/open-book-store'
 import { Rail } from './features/rail/rail'
-import { useSettings } from './features/themes'
 
 const openWithDialog = (): void => {
   void bookOpener.openWithDialog()
@@ -56,19 +41,15 @@ function openDropped(data: DataTransfer): void {
 
 export function App(): React.JSX.Element {
   const book = useOpenBook((state) => state.book)
-  const metaTitle = useOpenBook((state) => state.metaTitle)
-  // F-027: the PDF's own title when sensible, else the cleaned file name.
-  const shownTitle = book === null ? '' : displayTitle(metaTitle, book.fileName)
   const doc = useOpenBook((state) => state.document)
   const loading = useOpenBook((state) => state.loading)
   const starting = useOpenBook((state) => state.starting)
-  const libraryShown = useLibrary((state) => state.shown)
   const dragging = useFileDrop(openDropped)
   // F-041: fullscreen with a book shown: the controls are overlays that step back.
   useFullscreenControls()
   const reading = useControls((state) => state.reading)
-  // F-061: the Margin look has a rail at the left in the toolbar's place.
-  const margin = useSettings((state) => state.settings.look) === 'margin'
+  // F-064: Settings is a screen over the reading row.
+  const settingsScreen = useSettingsScreen()
 
   // F-026: while the start flow may still reopen a book, the reading area stays plain (AC-2).
   const showEmpty = doc === null && loading === null && !starting
@@ -85,37 +66,23 @@ export function App(): React.JSX.Element {
     setPrevious({ showEmpty, indicatorInstead })
   }
 
+  const panels = (
+    <>
+      <HighlightsPanel />
+      <ContentsPanel />
+      <BookmarksPanel />
+      <ResultsPanel />
+    </>
+  )
+
   return (
-    <div className={`relative flex h-full ${margin ? 'flex-row' : 'flex-col'}`} data-reading={reading || undefined}>
-      {margin ? (
-        <Rail />
-      ) : (
-      <Toolbar
-        // The book's name hides while the library is shown: it would read as if that book were open.
-        title={book === null || libraryShown ? 'Book Reader' : shownTitle}
-        onOpen={openWithDialog}
-        afterOpen={<LibraryButton />}
-        back={book !== null && libraryShown ? <BackToBookButton title={shownTitle} /> : undefined}
-      >
-        {/* The reading tools show only with the reading area; the theme buttons also style the library. */}
-        {!libraryShown && (
-          <>
-            <SearchButton />
-            <ContentsButton />
-            <HighlightsButton />
-            <BookmarksButton />
-            <ZoomControl />
-          </>
-        )}
-        <ThemeControl />
-        {!libraryShown && <DirectionToggle />}
-        <FullscreenButton />
-        <SettingsButton />
-      </Toolbar>
-      )}
-      {/* F-010: the reading area and the highlights panel side by side; the panel stays on the
-          right in both reading directions (app chrome, not reading order). */}
-      <div data-testid="reading-row" className="relative flex min-h-0 min-w-0 flex-1">
+    <div className="relative flex h-full flex-row" data-reading={reading || undefined}>
+      {/* F-061: the rail stands at the left edge of every screen. */}
+      <Rail />
+      {/* F-063: the reading area and the side panels side by side; the panels stand on the left,
+          between the rail and the pages, in both reading directions. */}
+      <div data-testid="reading-row" data-screen={settingsScreen ? 'settings' : undefined} className="relative flex min-h-0 min-w-0 flex-1">
+        {panels}
         <main aria-label="Reading area" className="relative min-w-0 flex-1 overflow-hidden bg-reading-bg">
           {/* With no book open, the indicator takes the empty state's place rather than
               covering its heading; with a book open, it sits over the page. While the start flow
@@ -130,17 +97,11 @@ export function App(): React.JSX.Element {
             showEmpty && <LibraryScreen onOpen={openWithDialog} focusOpenButton={focusOpenButton} />
           )}
           {loading !== null && <LoadingIndicator fileName={loading.fileName} />}
-          {/* F-014: the search box floats over the reading area. */}
-          <SearchBox />
         </main>
-        <HighlightsPanel />
-        <ContentsPanel />
-        <BookmarksPanel />
-        <ResultsPanel />
+        {settingsScreen && <SettingsScreen />}
       </div>
       {dragging && <DropOverlay />}
       <NoticeStack />
-      <SettingsDialog />
     </div>
   )
 }

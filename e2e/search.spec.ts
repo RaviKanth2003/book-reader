@@ -11,7 +11,7 @@ import {
 } from './helpers/book-spread'
 import { BOOK_PAGES, book, generated } from './helpers/fixtures'
 import { launchApp, logText, requests, type LaunchedApp } from './helpers/launch'
-import { arrow, blur, setDirection } from './helpers/navigation'
+import { blur, setDirection } from './helpers/navigation'
 import { getOpenBook, openPath, setCurrentPage } from './helpers/open-book'
 import {
   canvasLog,
@@ -25,14 +25,10 @@ import {
 import {
   SCANNED_ONLY_OFF_SENTENCE,
   offNote,
-  SEARCH_BUTTON_LABEL,
-  closeSearchButton,
   countText,
   currentMarkPage,
-  nextButton,
   openSearch,
   pageTextRequests,
-  previousButton,
   searchBox,
   searchButton,
   searchInput,
@@ -43,8 +39,7 @@ import {
   typeQuery,
   waitSearchDone
 } from './helpers/search'
-import { toolbarLayout } from './helpers/settings'
-import { THEME_NAMES, chooseTheme, tokenValue, readingArea as readingAreaLocator } from './helpers/themes'
+import { THEME_NAMES, chooseTheme, tokenValue } from './helpers/themes'
 import {
   expectBoxClose,
   highlightTextSpec,
@@ -138,19 +133,6 @@ test.describe('search in book', () => {
     await expectNoPageErrors(launched)
   })
 
-  test('F014_AC1_closingReturnsFocusToSearchButton', async () => {
-    const { window } = launched
-    await openBookAt(launched, generated(HIGHLIGHT_TEXT_PDF), { page: 2 })
-    for (const how of ['button', 'escape'] as const) {
-      await openSearch(window)
-      if (how === 'button') await closeSearchButton(window).click()
-      else await window.keyboard.press('Escape')
-      await expect(searchBox(window)).toHaveCount(0)
-      await expect(searchButton(window), `closed by ${how}: the Search button has the focus`).toBeFocused()
-    }
-    await expectNoPageErrors(launched)
-  })
-
   test('F014_AC1_mixedScannedNoteAndRtlEveryPage', async () => {
     test.setTimeout(180_000)
     const { window } = launched
@@ -240,26 +222,24 @@ test.describe('search in book', () => {
     expect(marks.some((box) => box.current), 'one current match').toBe(true)
     for (const box of marks) expect([2, 3], 'marks only on the shown spread').toContain(box.page)
 
-    // Themes: the fill is the theme's token, and nothing between the mark and the page filters it.
+    // Themes: an outline in the theme's ink and no fill (F-063), and nothing between the mark and
+    // the page filters it.
     for (const theme of THEME_NAMES) {
       await chooseTheme(window, theme)
-      const soft = await tokenValue(window, 'backgroundColor', '--search-hit')
-      const strong = await tokenValue(window, 'backgroundColor', '--search-hit-current')
-      expect(soft, `${theme}: --search-hit is defined`).not.toBe('rgba(0, 0, 0, 0)')
-      expect(strong, `${theme}: --search-hit-current is defined`).not.toBe('rgba(0, 0, 0, 0)')
-      for (const [current, want] of [
-        ['false', soft],
-        ['true', strong]
+      const ink = await tokenValue(window, 'color', '--text')
+      for (const [current, width] of [
+        ['false', '1px'],
+        ['true', '2px']
       ] as const) {
         await expect
           .poll(
             () =>
               window.evaluate(
-                `(() => { const el = document.querySelector('[data-testid="search-mark"][data-current="${current}"]'); return el ? getComputedStyle(el).backgroundColor : null })()`
+                `(() => { const el = document.querySelector('[data-testid="search-mark"][data-current="${current}"]'); if (!el) return null; const cs = getComputedStyle(el); return [cs.backgroundColor, cs.outlineStyle, cs.outlineWidth, cs.outlineColor] })()`
               ),
-            { message: `${theme}: fill of the ${current === 'true' ? 'current' : 'other'} marks` }
+            { message: `${theme}: outline of the ${current === 'true' ? 'current' : 'other'} marks` }
           )
-          .toBe(want)
+          .toEqual(['rgba(0, 0, 0, 0)', 'solid', width, ink])
       }
       const filters = (await window.evaluate(`(() => {
         const out = []
@@ -390,55 +370,6 @@ test.describe('search in book', () => {
     expect(done.offSkipped).toBe(6)
     await expect(searchBox(window).getByText(SCANNED_ONLY_OFF_SENTENCE, { exact: true })).toBeVisible()
     await expect(searchBox(window).getByText("so it can't be searched yet")).toHaveCount(0)
-    await expectNoPageErrors(launched)
-  })
-
-  test('F014_AC3_boxFitsAt640x480', async () => {
-    test.setTimeout(120_000)
-    const { app, window } = launched
-    await openBookAt(launched, generated(HIGHLIGHT_TEXT_PDF), { page: 2, width: 640, height: 480 })
-    await expectInnerSize(window, 640, 480)
-    await openSearch(window)
-    await typeQuery(window, 'the')
-    await waitSearchDone(window)
-
-    const { header, items } = await toolbarLayout(window)
-    expect(items.map((item) => item.label), 'the toolbar has the Search button').toContain(SEARCH_BUTTON_LABEL)
-    expect(header.scrollWidth, 'nothing in the toolbar overflows sideways').toBeLessThanOrEqual(header.clientWidth + 1)
-    for (const item of items) {
-      const what = `${item.tag} "${item.label}"`
-      expect(item.left, `${what}: left edge inside the window`).toBeGreaterThanOrEqual(-1)
-      expect(item.right, `${what}: right edge inside the window`).toBeLessThanOrEqual(641)
-      expect(item.left, `${what}: left edge inside the toolbar`).toBeGreaterThanOrEqual(header.left - 1)
-      expect(item.right, `${what}: right edge inside the toolbar`).toBeLessThanOrEqual(header.right + 1)
-      expect(item.top, `${what}: top inside the toolbar`).toBeGreaterThanOrEqual(header.top - 1)
-      expect(item.bottom, `${what}: bottom inside the toolbar`).toBeLessThanOrEqual(header.bottom + 1)
-    }
-    const centers = items.map((item) => item.centerY)
-    expect(Math.max(...centers) - Math.min(...centers), 'all controls on one row').toBeLessThanOrEqual(1)
-
-    const area = await readingAreaLocator(window).boundingBox()
-    const box = await searchBox(window).boundingBox()
-    expect(area, 'the reading area is on screen').not.toBeNull()
-    expect(box, 'the search box is on screen').not.toBeNull()
-    expect(box!.width, 'the box is at most the reading area minus 16 px').toBeLessThanOrEqual(area!.width - 16 + 0.5)
-    expect(box!.x).toBeGreaterThanOrEqual(area!.x - 0.5)
-    expect(box!.x + box!.width).toBeLessThanOrEqual(area!.x + area!.width + 0.5)
-    for (const name of ['Previous spread', 'Next spread'] as const) {
-      const rect = await arrow(window, name).boundingBox()
-      if (rect === null) continue
-      const overlaps =
-        box!.x < rect.x + rect.width && rect.x < box!.x + box!.width && box!.y < rect.y + rect.height && rect.y < box!.y + box!.height
-      expect(overlaps, `the box does not cover "${name}"`).toBe(false)
-    }
-    // Every control of the box is inside the window, and still usable.
-    for (const control of [previousButton(window), nextButton(window), closeSearchButton(window), searchInput(window)]) {
-      const rect = await control.boundingBox()
-      expect(rect).not.toBeNull()
-      expect(rect!.x).toBeGreaterThanOrEqual(-0.5)
-      expect(rect!.x + rect!.width).toBeLessThanOrEqual(640.5)
-    }
-    await setContentSize(app, 1600, 900)
     await expectNoPageErrors(launched)
   })
 

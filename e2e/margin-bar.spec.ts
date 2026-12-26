@@ -274,6 +274,9 @@ test('F059_AC4_goToAndBack', async () => {
     await rowButton(window, 'Chapter 2 Orchid').click()
     await expectPage(window, 6)
     await closeContents(window).click()
+    // The panel slides out before it goes: until then the bar is 320 px further right, and boxes taken
+    // on both sides of that moment can't be compared.
+    await expect(window.getByTestId('contents-panel')).toHaveCount(0)
     await expectBackButton(window, 'Back to page i')
     await expect(marginBar(window).locator(backButton(window)), 'Back is on the bar').toHaveCount(1)
     const back = await boxOf(backButton(window), 'Back')
