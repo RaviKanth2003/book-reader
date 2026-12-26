@@ -4,7 +4,7 @@ import { rm } from 'node:fs/promises'
 import { basename, dirname } from 'node:path'
 import { generated } from './helpers/fixtures'
 import { launchApp, logLines, makeUserDataDir, secondLaunch, type LaunchedApp } from './helpers/launch'
-import { libraryHeading, recentCards } from './helpers/library'
+import { libraryHeading, openRecentBook, recentCards } from './helpers/library'
 import {
   expectNativeTitle,
   expectOpenBook,
@@ -118,7 +118,7 @@ test.describe('first launch with a PDF argument', () => {
     await expect(launched.window.getByTestId('toast')).toHaveCount(0)
     expect(await readLastBook(userDataDir)).toEqual(before)
 
-    await recentCards(launched.window).first().click()
+    await openRecentBook(launched.window, 'two-pages')
     await expectOpenBook(launched.window, {
       path: twoPages,
       fileName: 'two-pages.pdf',

@@ -41,7 +41,8 @@ Out (goes to docs/backlog.md):
 | Click on a link area | Follow the link (F-025); a click outside every link area does nothing | Same |
 | Pointer rests 500 ms on a link to another page (it moved onto the link; no button down) | Shows a preview of that page beside the link (F-045; not for a web link or a link to a page now shown; nothing while `modalOpen` or the link question is open) (changed by F-045, 2026-12-23: new row) | Same; the preview's placement mirrors |
 | `Alt` + click on such a link | Shows the preview at once without jumping (F-045; with `Ctrl`, `Shift` or `Meta` also held: nothing; on a link that cannot preview: a plain click) (changed by F-045, 2026-12-23: new row) | Same |
-| `Ctrl+,` | Open settings (F-022), any state, also in a text input | Same |
+| `Ctrl+,` | Open settings (F-022), any state, also in a text input. In the Margin look Settings is a screen and the same key also leaves it, back to where I was; nothing while the restore question is open (changed by F-064, 2026-12-26) | Same |
+| `Escape` (Margin, the Settings screen showing) | Leaves the Settings screen and gives the focus to the rail's `Settings` (F-064): after every step that closes something on the screen (the restore question), before "leaves fullscreen"; nothing under the screen takes the press (changed by F-064, 2026-12-26: new row) | Same |
 | `Ctrl+G` | Open go-to-page | Open go-to-page |
 | `Alt+Left` | Back to the page you came from (F-037; nothing without a Back target; works in a text input and on a button; nothing while `modalOpen`, the link question or the library is open; not with `Shift`, `Ctrl` or `Meta`; a repeat does nothing; the browser default is always prevented, also for `Alt+Right`, also with no book open) (changed by F-037, 2026-12-21: new row) | Same key, same result (not mirrored) |
 | `B` | Bookmarks the shown spread's first page in reading order (the lower page number), or removes the shown pages' bookmarks (F-039; no `Ctrl`, `Alt` or `Meta`; `Shift+B` acts as `B`; typing in a text input keeps `B`; works on a focused button or panel row; one toggle per press, a repeat does nothing; nothing with no book open, while the book's saved state loads, while `modalOpen` or the link question is open) (changed by F-039, 2026-12-25: new row) | Same key; the first page is the right-hand page of the spread |
@@ -53,14 +54,20 @@ Out (goes to docs/backlog.md):
 | `Escape` (fullscreen, nothing else for `Escape` to do) | Leaves fullscreen (F-041): the last `Escape` step, after every step in `docs/releases/v0.2.md` and after "closes the library"; a press that another step used does not leave. In a normal window `Escape` is unchanged (changed by F-041, 2026-12-25: new row) | Same |
 | `Escape` (Library in Margin, a book's record open) | Closes the record only and gives the focus back to its spine (F-062): before "closes the library" and before "leaves fullscreen"; the next `Escape` returns to the book (changed by F-062, 2026-12-25: new row) | Same |
 | Click, or `Enter`, on a spine (Library in Margin) | Selects the book and opens its record (F-062); the book is not opened. On the selected spine a single click keeps the record and `Enter` opens the book. Classic and Japanese: a click or `Enter` on a card opens the book, as before (changed by F-062, 2026-12-25: new row) | Same |
-| `Tab` in the Library (Margin) | Stops once at each shelf, on the book last focused there (else its first), then at the shelf name's buttons; before the shelves: the header, `Continue reading`, the open book, the pile beside it (F-069) (changed by F-069, 2026-12-25: new row) | Same |
+| `Tab` in the Library (Margin) | Stops once at each shelf, on the book last focused there (else its first), then at the shelf name's buttons; before the shelves: the header, `Continue reading`, the open book, the pile beside it (F-069). With a record open, `Tab` after the last shelf control goes on to the rail and the header (F-057) (changed by F-069, 2026-12-25: new row; by F-057, 2026-12-26) | Same |
 | `↑` `↓` `←` `→` `Home` `End` on a book in the Library (Margin) | `↑` / `↓` along the pile and on into the pile before or after; `←` / `→` to the next pile at about the same height; `Home` / `End` the first / last book shown of the shelf; nothing at the ends. They turn no page and scroll no book behind the Library (F-069) (changed by F-069, 2026-12-25: new row) | Same: piles run left to right in both directions |
+| Press on a book in the Library and move more than 6 px (Margin) | Drags the book (F-057): let go on a shelf of mine to put it there (from another shelf of mine it moves; with `Ctrl` held it is added), on a folder's shelf to take it off the shelf it came from, on `Drop here for a new shelf` to name a new one. `Escape`, a drop elsewhere, or leaving the window ends the drag with nothing changed; that `Escape` does nothing else. Within 48 px of the top or bottom the Library scrolls; the wheel scrolls too. A press and release within 6 px is still a click (changed by F-057, 2026-12-26: new row) | Same |
 | Double-click on a spine (Library in Margin) | Opens the book at its saved page (F-062); the second click counts wherever it lands (changed by F-062, 2026-12-25: new row) | Same |
 | `Enter` or a click on the rail's `View` (Margin, a book shown) | Opens the View menu with focus on its first control; `Tab` and the arrow keys move inside it; `Escape`, a click outside or `View` again closes it and gives the focus back to `View` (while reading in fullscreen: to the page). While it is open no key turns a page and the other app shortcuts wait (F-061) (changed by F-061, 2026-12-25: new row) | Same; the rail stays at the left |
 | Pointer within 48 px of the left edge (fullscreen, Margin, a book shown) | Shows the rail (F-061; in Classic and Japanese the top 48 px show the toolbar, F-041) (changed by F-061, 2026-12-25: new row) | Same |
 | `Escape` (link preview open) | Closes the link preview only (F-045): after "closes go-to-page" and "closes the meaning popup", before every later `Escape` step (`docs/releases/v0.2.md`) (changed by F-045, 2026-12-23: new row) | Same |
 | Pointer on the scrubber track (F-038): press, drag, release | Jumps once, on release, to the page under the pointer (one F-037 jump; nothing when that page is already shown); the page does not move during the drag; `Escape` during a drag cancels it and is consumed; a click is a press and release in one place (changed by F-038, 2026-12-25: new row) | Same; the track runs right to left (page 1 at the right) |
 | Focused scrubber (F-038; reached with `Tab` after the page indicator): `←` / `→`, `Home` / `End`, `Enter`, `Escape` | `→` / `←` move a preview to the next / previous chapter start (a book without chapters: 5% of the pages, at least 1); with no further chapter start the preview stays; `Home` / `End` preview the first / last page; `Enter` jumps to the preview (one F-037 jump); `Escape` drops the preview, a second `Escape` acts as everywhere. Every other key acts as in this table. Nothing while `modalOpen` or the link question is open (changed by F-038, 2026-12-25: new row) | `←` moves the preview forward, `→` back; the rest is the same |
+| `Enter` / `Shift+Enter` (Margin, the Search panel open, focus on the page) | Next / previous search match, as in the field (F-063; not on a focused button, link, field or slider) (changed by F-063, 2026-12-26: new row) | Same |
+| `M` | Turns Margin notes on or off and saves the choice (F-065; Margin look only, a book shown; no `Ctrl`, `Alt` or `Meta`; `Shift+M` acts as `M`; typing in a text input keeps `M`; works on a focused button; a repeat does nothing; nothing while `modalOpen`, over the Library, or on the Notebook or Settings screen; nothing in Classic or Japanese) (changed by F-065, 2026-12-26: new row) | Same, not mirrored |
+| `Escape` (Margin, a `+n` list of folded margin notes open) | Closes the list only and gives the focus back to its `+n` button (F-065): after the note editor, the link preview and the meaning popup, before "clears the selection" and "deselects the highlight" (`docs/releases/v0.2.md`); nothing with the focus in a text input (changed by F-065, 2026-12-26: new row) | Same |
+| Click on a margin slip; `Enter` / `Space` on a focused slip; `N` (Margin, note margins showing) | A mouse click selects the slip's highlight and turns the slip into its note editor; `Enter` or `Space` only selects; `N` on the selected highlight opens the editor in its slip, not the popover (F-066). In the editor `Escape` and `Done` save and close it and give the focus back to the slip, a second `Escape` deselects; `Tab` goes from the box to `Done`; every other key types (changed by F-066, 2026-12-26: new row) | Same; each editor is in its own page's margin |
+| `Tab` on a book (Margin, note margins showing) | The rail, then the slips of the lower-numbered page from top to bottom (a `+n` button at its place), then what takes focus on the pages and the selection's buttons, then the other page's slips, then the bottom bar; `Shift+Tab` the same way back (F-066) (changed by F-066, 2026-12-26: new row) | The right page's margin comes first (it holds the lower page number) |
 | `Ctrl+O` | Open a book (F-001) | Open a book |
 | `Tab` / `Enter` / `Space` on a button | Focus / press that button only (other keys still work) | Same |
 | "Next spread" button | Right edge, arrow points right | Left edge, arrow points left |
@@ -83,7 +90,7 @@ Out (goes to docs/backlog.md):
   F-009, F-010). The side panel is not modal: it doesn't set `modalOpen`.
 - "Fits" = the shown spread is no larger than the reading area; "overflows" = it is wider or
   taller (F-006 has the full rules). With no book open, loading, or while a dialog or panel is
-  open (`modalOpen`), page keys, the wheel and zoom keys do nothing; `Ctrl+,` still opens
+  open (`modalOpen`; the Margin Settings screen counts, F-064), page keys, the wheel and zoom keys do nothing; `Ctrl+,` still opens
   settings, except while the link question is open (F-028 AC-5): then `Ctrl+,` and `Ctrl+O` are
   blocked too. Accumulated wheel paging: `|deltaY|` adds up while the sign stays the same, the
   spread turns at 100, the total restarts after 300 ms idle or on a sign change.
@@ -114,15 +121,20 @@ Out (goes to docs/backlog.md):
 - AC-1: Given left-to-right `DeepWork.pdf` showing [2, 3], when I press `→`, `PageDown` or
   `Space`, then [4, 5] is shown; when I then press `←`, `PageUp` or `Shift+Space`, then [2, 3] is
   shown again.
+  (Changed by F-067, 2026-12-26: the arrows are 44 x 44 px buttons at the two ends of the bottom
+  bar (F-059 AC-1), not 56 px strips beside the pages. They cover no page.)
 - AC-2: Given `rtl.pdf` with the toolbar's reading direction set to Right to left (the file's own
   `/ViewerPreferences` is ignored in v0.1a) showing [2, 3], when I press `←`, then [4, 5] is
   shown, and
   `→` goes back; `PageDown` and `Space` move forward; the "Next spread" button is on the left edge
   and "Previous spread" on the right.
+  (Changed by F-067, 2026-12-26: the direction is set in the View menu; in a right-to-left book
+  `Next spread` is at the bar's left end (F-059 AC-2).)
 - AC-3: Given the first spread, when I go back by any input, then nothing changes and "Previous
   spread" is disabled; given the last spread, going forward changes nothing and "Next spread" is
   disabled; `Home` and `End` show the first and last spread; with no book open, the keys do
   nothing and the arrows are hidden. In both directions.
+  (Changed by F-067, 2026-12-26: with no book open the screen is the Library with `Open a file`.)
 - AC-4: Given fit zoom, when a wheel event with `deltaY` 100 arrives, then the next spread is
   shown; when 10 such events arrive within 150 ms, then exactly one spread change happens, and an
   event 200 ms after the first moves one more; held-down `→` follows the same limit, while two
@@ -142,6 +154,9 @@ Out (goes to docs/backlog.md):
   single-page mode), then the indicator matches the pages shown; with `Tab` I can reach "Previous
   spread" and "Next spread", and `Enter` or `Space` on a focused button moves exactly one spread;
   when the focused button becomes disabled, focus moves to the other arrow.
+  (Changed by F-067, 2026-12-26: single-page mode starts when the reading area is under 900 px,
+  which is a window under 956 px wide (the rail takes 56 px). The focus ring is 2 px dashed (F-058
+  AC-5).)
 
 ## Indicator format
 - With labels, when any label shown differs from its page number:

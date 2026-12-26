@@ -51,7 +51,7 @@ export interface SettingsState {
   load(): Promise<void>
   /** Sets the theme at once, then patchSaved('settings', { theme }). */
   setTheme(theme: Theme): void
-  /** F-033: the look (classic or japanese). */
+  /** F-033: the look (F-067: only Margin is left). */
   setLook(look: Look): void
   /** Same for `defaultZoom` (F-022). */
   setDefaultZoom(zoom: DefaultZoom): void
@@ -63,11 +63,16 @@ export interface SettingsState {
   setOcr(ocr: OcrSetting): void
   /** F-035: the site "Search" opens. */
   setSearchSite(site: SearchSite): void
+  /** F-065: notes beside the pages (Margin look). */
+  setMarginNotes(on: boolean): void
 }
 
 /** F-035: the `searchSite` setting; missing or unknown means Google. */
 export const searchSiteOf = (settings: Settings): SearchSite =>
   isSearchSite(settings.searchSite) ? settings.searchSite : DEFAULT_SEARCH_SITE
+
+/** F-065: the `marginNotes` setting; missing means off. */
+export const marginNotesOf = (settings: Settings): boolean => settings.marginNotes === true
 
 /**
  * F-019: the `ocr` setting; a view without it (the store's defaults, before load) or with an unknown
@@ -189,7 +194,8 @@ export function createSettingsStore(deps: SettingsStoreDeps): SettingsStore {
     setSearchSite: (searchSite) => change({ searchSite }, 'search site'),
     setEveningTheme: (eveningTheme) => change({ eveningTheme }, 'evening theme'),
     setEveningFrom: (eveningFrom) => change({ eveningFrom }, 'evening start time'),
-    setEveningTo: (eveningTo) => change({ eveningTo }, 'evening end time')
+    setEveningTo: (eveningTo) => change({ eveningTo }, 'evening end time'),
+    setMarginNotes: (marginNotes) => change({ marginNotes }, 'margin notes choice')
   }
 })
 }

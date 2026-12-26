@@ -39,6 +39,7 @@ import {
   windowSpreadIndexes,
   type PageReport
 } from '../../lib/render-window'
+import { layoutBesideNotes, noteBounds, noteMarginsState } from '../../lib/note-margins'
 import { layoutSpread, SPREAD_LAYOUT, type PlacedPage } from '../../lib/spread-layout'
 import { computeSpreads, spreadIndexForPage, spreadModeFor, type Spread } from '../../lib/spreads'
 import {
@@ -58,9 +59,11 @@ import {
 import { releasePage, type PdfDocument, type Size } from '../../pdf'
 import { useControls } from '../../stores/fullscreen-store'
 import { useSettings } from '../themes'
+import { marginNotesStore } from '../../stores/margin-notes-store'
+import { marginNotesOf } from '../../stores/settings-store'
 import { useReadingDirection } from '../../stores/reading-direction-store'
 import { renderWindowStore } from '../../stores/render-window-store'
-import { AreaTool, FloatingButtons, HighlightLayer, TextLayer } from '../highlights'
+import { AreaTool, FloatingButtons, HighlightLayer, MarginSlips, TextLayer, useNoteForm } from '../highlights'
 import { LinkLayer } from '../links'
 import { OcrChip } from '../ocr/ocr-chip'
 import { OcrTextLayer } from '../ocr/ocr-text-layer'
@@ -121,11 +124,20 @@ interface ZoomedLayout {
   percent: number | null
 }
 
-/** One spread at the current zoom (F-006): F-003's layout in fit spread, else at a fixed scale. */
-function layoutAtZoom(spread: Spread, sizes: readonly Size[], area: Size, zoom: Zoom): ZoomedLayout {
+/**
+ * One spread at the current zoom (F-006): F-003's layout in fit spread, else at a fixed scale.
+ * `noteMargins` (F-065, only in fit spread): the pages leave 180 px of the area free on each side.
+ */
+function layoutAtZoom(
+  spread: Spread,
+  sizes: readonly Size[],
+  area: Size,
+  zoom: Zoom,
+  noteMargins = false
+): ZoomedLayout {
   const reference = referenceHeight(spread, sizes)
   if (zoom.mode === 'fit-spread') {
-    const pages = layoutSpread(spread, sizes, area, SPREAD_LAYOUT)
+    const pages = (noteMargins ? layoutBesideNotes : layoutSpread)(spread, sizes, area, SPREAD_LAYOUT)
     const height = pages[0]?.height ?? 0
     const percent = height > 0 && reference > 0 ? Math.round(scaleToPercent(height / reference)) : null
     return { pages, content: area, percent }
@@ -143,8 +155,8 @@ export function BookView({ doc, currentPage }: { doc: PdfDocument; currentPage: 
   const zoom = useZoom((state) => state.zoom)
   // F-041: fullscreen reading gives the spread the whole window.
   const reading = useControls((state) => state.reading)
-  // F-059: Margin has no arrow strips; its bottom bar takes the 48 px under the pages.
-  const margin = useSettings((state) => state.settings.look) === 'margin'
+  const look = useSettings((state) => state.settings.look)
+  const notesOn = useSettings((state) => marginNotesOf(state.settings))
   const [state, setState] = useState<SizesState>(() => ({ doc, view: 0, sizes: 'pending' }))
 
   // A new document: forget the old sizes during render ("adjust state when props change"), so a
@@ -169,6 +181,12 @@ export function BookView({ doc, currentPage }: { doc: PdfDocument; currentPage: 
   const labels = usePageLabels(doc) ?? null
 
   const mode = spreadModeFor(area.width)
+  // F-065: slips beside the pages. The rail's hint and an open list follow this state.
+  const notesState = noteMarginsState({ look, on: notesOn, zoom: zoom.mode, mode, areaWidth: area.width })
+  const noteMargins = notesState === 'shown'
+  // F-066: the note editor is the slip while the margins show.
+  const { changing } = useNoteForm(notesState)
+  useLayoutEffect(() => () => marginNotesStore.getState().setState('off'), [])
   const sizes = Array.isArray(current.sizes) ? current.sizes : NO_SIZES
   const spreads = useMemo(() => computeSpreads(sizes, direction, mode), [sizes, direction, mode])
   // The sizes have exactly one entry per page (loadPageSizes), so every page drawn is in range.
@@ -222,7 +240,7 @@ export function BookView({ doc, currentPage }: { doc: PdfDocument; currentPage: 
   // own spread at the current area size and zoom, so a neighbour that becomes shown keeps its size.
   const windowLayouts = windowSpreadIndexes(spreads.length, index, radius).map((spreadIndex) => ({
     spreadIndex,
-    layout: layoutAtZoom(spreads[spreadIndex], sizes, area, zoom)
+    layout: layoutAtZoom(spreads[spreadIndex], sizes, area, zoom, noteMargins)
   }))
   const windowPages = windowLayouts.flatMap(({ spreadIndex, layout }) =>
     layout.pages.map((placed, i) => ({
@@ -371,9 +389,9 @@ export function BookView({ doc, currentPage }: { doc: PdfDocument; currentPage: 
         ref={areaRef}
         data-testid="book-view"
         data-mode={mode}
-        className={
-          reading ? 'absolute inset-0' : `absolute top-0 bottom-12 ${margin ? 'right-0 left-0' : 'right-20 left-20'}`
-        }
+        data-note-margins={noteMargins ? '' : undefined}
+        // F-059: the bottom bar takes the 48 px under the pages.
+        className={reading ? 'absolute inset-0' : 'absolute top-0 bottom-12 right-0 left-0'}
         onScroll={onScroll}
         style={
           fitSpread
@@ -403,6 +421,18 @@ export function BookView({ doc, currentPage }: { doc: PdfDocument; currentPage: 
             className="relative"
             style={{ width: `${contentWidth}px`, height: `${contentHeight}px`, overflow: 'clip' }}
           >
+            {/* F-066: the first page's margin before the pages and the second's after, for Tab. */}
+            {noteMargins && (
+              <MarginSlips
+                key={`first:${view}:${index}`}
+                which="first"
+                editor={!changing}
+                doc={doc}
+                pages={windowPages.filter((p) => p.shown)}
+                direction={direction}
+                labels={labels}
+              />
+            )}
             {windowPages.map((p) => (
               <div
                 key={`${view}:${p.page}`}
@@ -449,6 +479,7 @@ export function BookView({ doc, currentPage }: { doc: PdfDocument; currentPage: 
                   page={p.page}
                   shown={{ width: p.width, height: p.height }}
                   shownPages={shownPageNumbers}
+                  slips={noteMargins}
                 />
                 {/* F-014: the search marks of the shown pages, between the highlights and the text. */}
                 {p.shown && <SearchLayer page={p.page} width={p.width} height={p.height} />}
@@ -484,7 +515,20 @@ export function BookView({ doc, currentPage }: { doc: PdfDocument; currentPage: 
               doc={doc}
               pages={windowPages.filter((p) => p.shown)}
               content={{ width: contentWidth, height: contentHeight }}
+              bounds={noteMargins && shownLayout !== undefined ? noteBounds(shownLayout.pages, area.width) : undefined}
+              popover={!noteMargins && !changing}
             />
+            {noteMargins && (
+              <MarginSlips
+                key={`second:${view}:${index}`}
+                which="second"
+                editor={!changing}
+                doc={doc}
+                pages={windowPages.filter((p) => p.shown)}
+                direction={direction}
+                labels={labels}
+              />
+            )}
           </div>
         )}
       </div>

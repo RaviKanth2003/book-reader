@@ -3,8 +3,8 @@
 //
 //   click on a spine ─► selected ─► record        Escape / Close ─► closed, focus on the spine
 //   second click of a double-click (anywhere) ─► opens the first click's book
-//   Tab, beside the rows:  spine ─► main button … Close ─► what follows the spine in the rows
-import { FileWarning, FolderSearch, LoaderCircle, Trash2, TriangleAlert, X } from 'lucide-react'
+//   Tab, beside the rows:  spine ─► main button … Close ─► what follows the spine in the rows ─► header
+import { FileWarning, FolderSearch, LoaderCircle, TriangleAlert, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import type { BookNotesResult, LibraryScan } from '../../../../shared/ipc'
 import { Button } from '../../components/ui/button'
@@ -27,6 +27,7 @@ import {
   useLibrary
 } from './index'
 import { LIBRARY_HEADING_ID } from './recent-section'
+import { RecordShelves } from './record-shelves'
 import { relocateBook } from './relocate-book'
 
 const narrowQuery = (): MediaQueryList => window.matchMedia('(max-width: 899.98px)')
@@ -44,7 +45,8 @@ export const narrowWindow = {
 /** The book of the last single click on a spine; set before the record is mounted. */
 let pendingOpen: string | null = null
 
-export function setPendingOpen(path: string): void {
+/** null: a drag began (F-057), so no click opens anything. */
+export function setPendingOpen(path: string | null): void {
   pendingOpen = path
 }
 
@@ -57,29 +59,39 @@ function recentNeighbour(): HTMLElement | undefined {
   return spines[index + 1] ?? spines[index - 1]
 }
 
+/** F-069: the columns change as books move, so a book may be drawn anew: found by its key. */
+const byKey = (key: string | undefined): HTMLElement | null =>
+  key === undefined ? null : document.querySelector<HTMLElement>(`[data-key="${CSS.escape(key)}"]`)
+
 function closeRecord(): void {
   const spine = selectedSpine()
   libraryStore.getState().closeRecord()
   // After the render: in a narrow window the rows are inert until then.
   const key = spine?.dataset.key
-  // F-069: the columns change as the record goes, so the book may be drawn anew: found by its key.
-  window.setTimeout(() => {
-    const now = key === undefined ? null : document.querySelector<HTMLElement>(`[data-key="${CSS.escape(key)}"]`)
-    now?.focus({ preventScroll: true })
-  }, 0)
+  window.setTimeout(() => byKey(key)?.focus({ preventScroll: true }), 0)
 }
 
-/** The cover's object URL: the queue's fresh bytes, else the saved one, else asked from the queue. */
-function useRecordCover(path: string, missing: boolean, failed: boolean, scan: LibraryScan | null): string | null {
+interface RecordCover {
+  url: string | null
+  /** A second picture that can't be drawn: the plain cover, with nothing on its way. */
+  broken: boolean
+  onError(): void
+}
+
+/**
+ * The cover's object URL: the queue's fresh bytes, else the saved one, else asked from the queue.
+ * A picture that can't be drawn (a damaged cache file) is made again, once for each run of the effect.
+ */
+function useRecordCover(path: string, missing: boolean, failed: boolean, scan: LibraryScan | null): RecordCover {
   const [url, setUrl] = useState<string | null>(null)
+  const [broken, setBroken] = useState(false)
+  const remade = useRef(false)
   useEffect(() => {
+    remade.current = false
     if (failed) return
     let alive = true
-    let made: string | null = null
     const show = (bytes: Uint8Array): void => {
-      if (made !== null) URL.revokeObjectURL(made)
-      made = URL.createObjectURL(new Blob([bytes as BlobPart], { type: 'image/webp' }))
-      setUrl(made)
+      setUrl(URL.createObjectURL(new Blob([bytes as BlobPart], { type: 'image/webp' })))
     }
     const takeMade = (): boolean => {
       const bytes = madeCover(path)
@@ -96,17 +108,30 @@ function useRecordCover(path: string, missing: boolean, failed: boolean, scan: L
         .then((bytes) => {
           if (!alive) return
           if (bytes !== null) show(bytes)
-          else if (!missing) requestCover(path)
+          else {
+            setUrl(null)
+            if (!missing) requestCover(path)
+          }
         })
     }
     return () => {
       alive = false
       unsubscribe()
-      if (made !== null) URL.revokeObjectURL(made)
-      setUrl(null)
+      setBroken(false)
     }
   }, [path, missing, failed, scan])
-  return url
+  // A new scan keeps the picture on show until another one is in; each URL goes when its img has left it.
+  useEffect(() => {
+    if (url === null) return
+    return () => URL.revokeObjectURL(url)
+  }, [url])
+  const onError = (): void => {
+    setUrl(null)
+    if (remade.current || missing) return setBroken(true)
+    remade.current = true
+    requestCover(path)
+  }
+  return { url, broken, onError }
 }
 
 /** The book's latest highlights; null while they load. Read again after a new scan. */
@@ -182,7 +207,9 @@ function RecordContent({ book, scan }: { book: RecordBook; scan: LibraryScan | n
   const [relocating, setRelocating] = useState(false)
   const title = cardTitle(readNow ?? book.title, book.fileName)
   const error = !book.missing && typeof cover === 'object' ? cover.error : null
-  const url = useRecordCover(book.path, book.missing, error !== null, scan)
+  const { url, broken, onError } = useRecordCover(book.path, book.missing, error !== null, scan)
+  /** No cover is on its way: the plain one doesn't shimmer. */
+  const still = book.missing || cover === 'plain' || broken
   const notes = useBookNotes(book.path, scan)
   const position = positionTexts(book.page, book.pageCount, notes?.status === 'ok' ? notes.pageOffset : 0)
   const recent = book.recent
@@ -194,16 +221,14 @@ function RecordContent({ book, scan }: { book: RecordBook; scan: LibraryScan | n
   }
 
   const remove = async (): Promise<void> => {
-    const neighbour = recentNeighbour()
+    const neighbourKey = recentNeighbour()?.dataset.key
     await removeFromRecent(book.path)
     window.setTimeout(() => {
       // The record stays for a book on a folder's shelf; else focus goes to the next Recent spine.
       const target =
         libraryStore.getState().selected !== null
           ? document.querySelector<HTMLElement>('[data-record-main]')
-          : neighbour?.isConnected
-            ? neighbour
-            : document.getElementById(LIBRARY_HEADING_ID)
+          : (byKey(neighbourKey) ?? document.getElementById(LIBRARY_HEADING_ID))
       target?.focus()
     }, 0)
   }
@@ -217,60 +242,83 @@ function RecordContent({ book, scan }: { book: RecordBook; scan: LibraryScan | n
       </div>
     )
   } else if (url !== null) {
-    image = <img src={url} alt="" className="h-34 w-24 rounded-sm border border-(--hairline) object-cover" />
+    image = <img src={url} alt="" onError={onError} className="h-34 w-24 rounded-sm border border-(--hairline) object-cover" />
   } else {
     image = (
       <div
-        data-record-shimmer={book.missing ? undefined : 'cover'}
+        data-record-shimmer={still ? undefined : 'cover'}
         aria-hidden="true"
-        className={`h-34 w-24 rounded-sm bg-(--hairline)${book.missing ? '' : ' animate-pulse motion-reduce:animate-none'}`}
+        className={`h-34 w-24 rounded-sm bg-(--hairline)${still ? '' : ' animate-pulse motion-reduce:animate-none'}`}
       />
     )
   }
 
   return (
-    <div className="flex flex-col items-start gap-3">
-      <div className="shrink-0">{image}</div>
-      <h3 data-record-title="" dir="auto" title={title} className="line-clamp-3 text-base font-semibold break-words">
-        {title}
-      </h3>
-      <p dir="auto" className="max-w-full text-sm break-words text-muted">
-        {book.fileName}
-      </p>
+    <div data-record-body="">
+      <div data-record-head="" className="flex gap-4">
+        <div className="shrink-0">{image}</div>
+        <div className="flex min-w-0 flex-col items-start gap-1.5">
+          <h3 data-record-title="" dir="auto" title={title} className="line-clamp-3 max-w-full font-semibold break-words">
+            {title}
+          </h3>
+          <p dir="auto" data-record-file="" className="max-w-full break-words text-muted">
+            {book.fileName}
+          </p>
+          {book.missing ? (
+            <p className="flex items-center gap-2 text-sm font-semibold">
+              <TriangleAlert aria-hidden="true" className="size-4 text-warning" />
+              Missing
+            </p>
+          ) : (
+            <p data-numbers="" className="text-muted">
+              {position.line}
+            </p>
+          )}
+        </div>
+      </div>
       {book.missing ? (
-        <>
-          <p className="flex items-center gap-2 text-sm font-semibold">
-            <TriangleAlert aria-hidden="true" className="size-4 text-warning" />
-            Missing
-          </p>
-          <Button data-record-main="" variant="primary" size="lg" disabled={relocating} aria-busy={relocating} onClick={relocate}>
-            {relocating ? (
-              <LoaderCircle aria-hidden="true" className="size-4 shrink-0 motion-safe:animate-spin" />
-            ) : (
-              <FolderSearch aria-hidden="true" className="size-4 shrink-0" />
-            )}
-            Relocate book…
-          </Button>
-        </>
+        <Button
+          data-record-main=""
+          variant="primary"
+          size="lg"
+          className="w-full"
+          disabled={relocating}
+          aria-busy={relocating}
+          onClick={relocate}
+        >
+          {relocating ? (
+            <LoaderCircle aria-hidden="true" className="size-4 shrink-0 motion-safe:animate-spin" />
+          ) : (
+            <FolderSearch aria-hidden="true" className="size-4 shrink-0" />
+          )}
+          Relocate book…
+        </Button>
       ) : (
-        <>
-          <p data-numbers="" className="text-sm text-muted">
-            {position.line}
-          </p>
-          <Button data-record-main="" variant="primary" size="lg" onClick={() => void openFromLibrary(book.path)}>
-            {position.button}
-          </Button>
-        </>
+        <Button
+          data-record-main=""
+          variant="primary"
+          size="lg"
+          className="w-full"
+          onClick={() => void openFromLibrary(book.path)}
+        >
+          {position.button}
+        </Button>
       )}
+      {!book.missing && error === null && <RecordShelves path={book.path} />}
       <Highlights notes={notes} pageCount={book.pageCount} />
       {notes?.status === 'ok' && notes.count > notes.latest.length && (
-        <Button variant="ghost" size="sm" onClick={() => libraryStore.getState().showNotebook()}>
+        <Button variant="ghost" size="sm" className="self-start" onClick={() => libraryStore.getState().showNotebook()}>
           All {notes.count} highlights in the Notebook
         </Button>
       )}
+      <div data-record-path="">
+        <h4 className="text-muted">File</h4>
+        <p dir="auto" className="text-muted">
+          {book.path}
+        </p>
+      </div>
       {recent !== undefined && (
-        <Button variant="ghost" size="sm" onClick={() => void remove()}>
-          <Trash2 aria-hidden="true" className="size-4" />
+        <Button variant="ghost" size="sm" data-record-remove="" onClick={() => void remove()}>
           Remove from recent
         </Button>
       )}
@@ -350,10 +398,20 @@ export function BookRecordPanel({
       const first = controls[0]
       const last = controls[controls.length - 1]
       const rows = rowControls()
-      const after = rows[rows.indexOf(spine) + 1]
+      // F-057: a book can come to a shelf whose Tab stop is another book: that one stands in for it.
+      const stop = rows.includes(spine)
+        ? spine
+        : (spine.closest('[data-now-pile], [data-shelf-row]')?.querySelector<HTMLElement>('[data-spine][tabindex="0"]') ?? spine)
+      const after = rows[rows.indexOf(stop) + 1]
       const active = document.activeElement
+      // F-057: the record had its turn after the spine: from the last shelf control Tab goes on past it
+      // (from its last button, by the browser), else the header is never reached.
+      if (!event.shiftKey && active !== spine && active !== stop && active === rows[rows.length - 1]) {
+        last?.focus({ preventScroll: true })
+        return
+      }
       let target: HTMLElement | undefined
-      if (!event.shiftKey && active === spine) target = first
+      if (!event.shiftKey && (active === spine || active === stop)) target = first
       else if (event.shiftKey && active === first) target = spine
       else if (!event.shiftKey && active === last) target = after
       else if (event.shiftKey && active === after) target = last
@@ -376,7 +434,7 @@ export function BookRecordPanel({
     >
       <RecordContent key={book.path} book={book} scan={scan} />
       {/* Last in Tab order, drawn at the top right. */}
-      <IconButton label="Close" className="absolute top-6 right-6" onClick={closeRecord}>
+      <IconButton label="Close" className="absolute top-3 right-3" onClick={closeRecord}>
         <X aria-hidden="true" className="size-5" />
       </IconButton>
     </aside>

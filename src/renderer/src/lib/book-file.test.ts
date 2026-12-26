@@ -4,6 +4,7 @@ import {
   bookTitle,
   fileNameOf,
   isSameBookPath,
+  isSharePath,
   normalizeWindowsPath,
   windowTitle
 } from './book-file'
@@ -71,4 +72,9 @@ describe('same book', () => {
     expect(isSameBookPath('C:\\Books\\A.pdf', 'a.pdf')).toBe(false)
     expect(isSameBookPath('C:\\Books\\A.pdf', null)).toBe(false)
   })
+})
+
+it('F012_backlog_sharePathStartsWithTwoSlashes', () => {
+  for (const path of ['\\\\nas\\books\\a.pdf', '//nas/books/a.pdf', '\\/nas/a.pdf']) expect(isSharePath(path), path).toBe(true)
+  for (const path of ['D:\\Books\\a.pdf', '\\rooted.pdf', 'a\\\\b.pdf', '']) expect(isSharePath(path), path).toBe(false)
 })

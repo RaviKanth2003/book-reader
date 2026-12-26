@@ -32,6 +32,8 @@ Out (goes to docs/backlog.md):
   open `java precisely.pdf`, then it opens left to right; when I open `DeepWork.pdf` again (file
   dialog or library card), then it opens right to left and `←` moves forward (criterion 5); after a
   restart where F-026 reopens `DeepWork.pdf`, it is right to left.
+  (Changed by F-067, 2026-12-26: the direction buttons are in the View menu; each carries the
+  tooltip `Reading direction (remembered for this book)`.)
 - AC-2: Given `rtl.pdf` (hint `/R2L`) opened right to left, when I switch it to "Left to right" and
   open it again, then it opens left to right (the saved choice beats the hint); given
   `defaultDirection` "Right to left" and `DeepWork.pdf` saved as `ltr`, then it opens left to right;
@@ -86,3 +88,7 @@ Out (goes to docs/backlog.md):
 
 ## Open questions
 (none; release doc open question 3 decides that the toggle saves)
+
+## Changed by F-070 (2026-12-26)
+The saved `direction` has a second, read-only reader: the Library scan (F-060's `positions`), for the
+open book in the Margin Library. Nothing here is written by it.

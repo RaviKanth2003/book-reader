@@ -126,12 +126,12 @@ export function DataSection(): React.JSX.Element {
   const disabled = busy !== null || confirming
 
   return (
-    <div role="group" aria-labelledby="settings-data" className="flex flex-col gap-2">
+    <div data-setting="data" role="group" aria-labelledby="settings-data" className="flex flex-col gap-2">
       <h3 id="settings-data" className="m-0 mb-1 text-base font-extrabold text-text">
         Your data
       </h3>
-      <p className="m-0 text-sm text-muted">{HELP}</p>
-      <div className="flex flex-wrap gap-2">
+      <p data-part="help" className="m-0 text-sm text-muted">{HELP}</p>
+      <div data-part="actions" className="flex flex-wrap gap-2">
         <Button variant="secondary" size="md" disabled={disabled} aria-busy={busy === 'backup' && spinner} onClick={() => void backUp()}>
           {busy === 'backup' && spinner && (
             <LoaderCircle aria-hidden="true" className="size-4 animate-spin motion-reduce:animate-none" />

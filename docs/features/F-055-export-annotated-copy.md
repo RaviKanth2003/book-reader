@@ -1,10 +1,15 @@
 ---
 id: F-055
 title: Export an annotated copy of the PDF
-release: v0.13
-status: ready
+release: none
+status: dropped
 depends_on: [F-007, F-009, F-016, F-017, F-020, F-029, F-048]
 ---
+
+> **Dropped (learner, 2026-12-26).** "Okay after this version 12. whatever features you have I think you
+> can remove I don't require. Rather than adding new ideas or feature." Not built and no longer planned.
+> The file is kept as history; nothing below is a plan. What follows v0.12 is the closing version,
+> `docs/releases/v1.0-closing.md`.
 
 ## User story
 As a reader, I want to save a copy of my book with my highlights and notes inside it as ordinary
@@ -14,8 +19,17 @@ file stays exactly as it is (learner's scope 2026-12-10, `docs/backlog.md` compe
 2026-12-25: "I am good with Annoted PDF Export"; product spec principle 4: the file goes only
 where I put it; §6 as amended 2026-12-25).
 
+**Revised for Margin on 2026-12-26** (product-owner agent; learner the same day: "Also for the
+already existing features in the v13 you can do margin revision"). Margin is the only look
+(F-067). What the export does, and every rule that protects the book file, is unchanged. Changed:
+the `Export` control is a menu button in the header of the Highlights panel on the left (F-063),
+built from **F-061's menu component, which this spec no longer builds**; the annotation colours
+come from the Margin style sheet; "both looks" is gone. Touched: Build order, AC-1's first
+sentence, the colour line in Data and interfaces, UI, Decision 8's note. `status` is back to
+`draft`: **Gate 1 again before the build**, and the measuring spike stays its first step.
+
 ## Build order / shared files
-- **After F-048** (it changes the highlights panel's header, where the button lives).
+- **After F-048 and F-063** (they shape the highlights panel's header, where the button lives).
 - Files: new `src/main/export/annotated-copy.ts` (+ pure rules) and the utility-process entry it
   starts, `electron.vite.config` (one more build entry), `src/main/ipc/export-ipc.ts`,
   `src/main/highlights/highlights.ts` (the snapshot also says whether the book is `ok` or
@@ -24,11 +38,10 @@ where I put it; §6 as amended 2026-12-25).
   (own block), `features/highlights/export.ts`, `features/highlights-panel/highlights-panel.tsx`,
   `lib/export-messages.ts`, `docs/stack.md`, `package.json` (the library moves from a dev-only
   tool to one the app bundles).
-- **This spec owns the new shared menu component** (`components/ui/menu.tsx`), which F-056 and
-  F-057 use. It must offer: plain action items, a quiet header line, checkbox items that keep the
-  menu open, a radio group, disabled items with a hint, and key capture (UI). F-056 therefore
-  builds after this spec is merged.
-- No other v0.12 spec runs beside it (F-056 and F-057 wait for the menu component).
+- **The menu is F-061's shared menu component** (the View menu's; plain action items, a quiet
+  header line, key capture). This spec uses it and adds only what it lacks; it builds no second
+  menu. F-056 no longer waits for a menu from this spec.
+- Never beside a feature that changes the Highlights panel's header.
 - **Changes F-017:** its "Export" button becomes a menu; F-017's e2e tests gain the menu step
   (the Markdown export itself is unchanged).
 
@@ -96,8 +109,8 @@ product owner loosens one.
 ## Acceptance criteria
 - AC-1 (text highlights and notes): Given a copy of `highlight-text.pdf` with, written by the
   test before launch, a Sunny text highlight on S1 and a Sky text highlight on S2 with a two-line
-  note (both page 2), when I open the highlights panel and choose "Export" → "PDF copy with
-  highlights", then main's save dialog opens with the name `highlight-text - with highlights.pdf`
+  note (both page 2), when I open the Highlights panel (on the left, F-063) and choose `Export` → "PDF copy with
+  highlights" in its header, then main's save dialog opens with the name `highlight-text - with highlights.pdf`
   in my Documents folder (F-017's test hooks). When the test answers it with a path in its temp
   folder, then the file there opens with PDF.js: it has 4 pages; page 2 has exactly two
   annotations of subtype Highlight whose quad points cover the saved rects within 0.5 PDF units;
@@ -196,7 +209,7 @@ product owner loosens one.
   | `text`, one item | `/Highlight`; `/QuadPoints` one quad per rect; `/Rect` their union |
   | `text`, linked pair (F-029) | one `/Highlight` per page; the note on the first page's only |
   | `area` | `/Square`, no border, filled (`/IC`), 35% opacity (`/CA`) (decision 4) |
-  | colour (`displayColor`) | `/C` (and `/IC`): the Light theme's `--highlight-<name>` value in the Classic look, as RGB; one constant table in `src/shared/`, with a unit test that it equals the style sheet's values |
+  | colour (`displayColor`) | `/C` (and `/IC`): the Light theme's `--highlight-<name>` value in the Margin style sheet, as RGB; one constant table in `src/shared/`, with a unit test that it equals the style sheet's values |
   | note (`displayNote`) | `/Contents` |
   | `id`, `createdAt` | `/NM` = the id; `/M` = the date; `/T` = `Book Reader` |
 
@@ -216,7 +229,8 @@ product owner loosens one.
   injected, as in F-017.
 
 ## UI
-- Highlights panel header (F-010, F-048): the Download icon button's label and tooltip become
+- Highlights panel header (F-010, F-048, in Margin the panel on the left of F-063, drawn in
+  `DetailTools`): the Download icon button's label and tooltip become
   "Export highlights"; it opens a small menu. First a quiet line "All 5 highlights" ("1
   highlight" for one; the panel's count for the whole book, a pair counting once, whatever
   F-048's filter shows), then two items: "Text list (Markdown)" (F-017,
@@ -231,7 +245,9 @@ product owner loosens one.
   "Saving a copy…"; no spinner motion under reduced motion); empty (disabled, tooltip "No
   highlights to export"); error (the toasts above, `--danger` icon, stay until dismissed);
   success (the toast with "Show in folder").
-- Three themes, both looks, focus ring, reduced motion. Follows the `ui-design` skill.
+- The menu is F-061's menu component in the ink style (`docs/design/margin/buttons.md`); it opens
+  inside the window, also at 640 × 480. Light, Sepia and Dark, focus ring, reduced motion.
+  Follows the `ui-design` skill.
 
 ## Edge cases
 - 5,000 highlights (F-007's limit): all are written; no AC on time beyond AC-6.
@@ -289,4 +305,5 @@ Product owner, 2026-12-25 (reasons and whose advice: `docs/reviews/po-decisions-
    (advisor): a reader need not know the word "annotation".
 7. Every highlight is exported, whatever F-048's colour filter shows.
 8. This spec owns the shared menu component and F-056 builds after it (spec review): two teams
-   must not both invent it.
+   must not both invent it. (2026-12-26, Margin revision: the component exists since F-061; this
+   spec uses it and F-056 no longer waits for it.)

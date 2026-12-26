@@ -72,7 +72,7 @@ describe('fullscreen rules', () => {
     expect(pointerZones(null, 800, area)).toEqual(NONE)
   })
 
-  // Catches: another edge size, a left zone that leaks into Classic (no `railZone`), and the top
+  // Catches: another edge size, a left zone counted without `railZone`, and the top
   // edge still bringing the rail in Margin.
   it('F061_AC6_leftZoneInMargin', () => {
     expect([47, 48].map((x) => railZone({ x, y: 300 }))).toEqual([true, false])

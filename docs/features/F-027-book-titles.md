@@ -6,6 +6,9 @@ status: done (gate v0.4 passed 2026-11-28; Fable for the learner)
 depends_on: [F-011, F-012, F-026, F-023, F-001]
 ---
 
+(Changed by F-067, 2026-12-26: the book's title stands on the bottom bar (F-061 AC-4) and on
+spines and the record in the Library; there are no cards and no toolbar title.)
+
 ## User story
 As a reader looking for a book on my shelf, I want each card to show the book's real title (or a
 cleaned-up file name), so that I can find a book by name instead of reading codes, plus signs and

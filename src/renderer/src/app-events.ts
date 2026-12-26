@@ -9,8 +9,9 @@ import { focusKindOf } from './features/navigation/use-navigation-input'
 import type { BookOpener } from './features/open-book/book-opener'
 import { windowTitle } from './lib/book-file'
 import { displayTitle } from './lib/book-title'
-import { decideBookmarkKey, isContentsKey, isFullscreenKey, isPanelKey, isSearchKey, isSettingsKey, searchStepKey } from './lib/input-map'
+import { decideBookmarkKey, isContentsKey, isFullscreenKey, isMarginNotesKey, isPanelKey, isSearchKey, isSettingsKey, searchStepKey } from './lib/input-map'
 import { keyToAction } from './lib/navigation'
+import { pageEnterStep } from './lib/search-dock'
 import { isLibraryKey } from './lib/library-keys'
 import type { LibraryState } from './stores/library-store'
 import type { ModalStore } from './stores/modal-store'
@@ -24,8 +25,10 @@ export interface AppEventsDeps {
   notices: NoticesStore
   target: Pick<Window, 'addEventListener'>
   doc: { title: string }
-  /** F-022: opens the settings panel. */
+  /** F-022: opens the settings panel. F-064: on the Margin screen, the same key leaves it. */
   openSettings(): void
+  /** F-064: the Margin Settings screen, which Escape leaves. */
+  settingsScreen?: { shown(): boolean; questionOpen(): boolean; leave(): void }
   /** F-022: while `modalOpen`, Ctrl+O does nothing. F-011: the library's own flag doesn't count. */
   modal: ModalStore
   /** F-011: Ctrl+L toggles the library over a book; Escape closes it. */
@@ -36,11 +39,21 @@ export interface AppEventsDeps {
   toggleContents?(): void
   /** F-039: B and Ctrl+Shift+B (lib/input-map decideBookmarkKey). */
   bookmarks?: { loading(): boolean; toggle(): void; togglePanel(): void }
+  /** F-065: M turns Margin notes on or off, in the look that has them. */
+  marginNotes?: { available(): boolean; toggle(): void }
   /** F-014: Ctrl+F opens the search box (same guards as the panel keys); F3 / Shift+F3 step while it is open. */
-  search?: { open(): void; isOpen(): boolean; step(dir: 1 | -1): void }
+  search?: { open(): void; isOpen(): boolean; step(dir: 1 | -1): void; panelShown?(): boolean }
+  /** F-051: `focus()` answers true when the Margin Notebook's filter box took Ctrl+F. */
+  notebookFilter?: { focus(): boolean }
   /** F-041: F11 toggles; Escape, as its last step, leaves. */
   fullscreen?: { toggle(): void; leave(): void; isOn(): boolean; linkQuestionOpen(): boolean }
 }
+
+/** A control that has its own use for Enter. */
+const isOnControl = (target: EventTarget | null): boolean =>
+  typeof Element !== 'undefined' &&
+  target instanceof Element &&
+  target.closest('button, a, input, textarea, select, dialog, [contenteditable], [role="slider"], [role^="menu"]') !== null
 
 /** The api objects already started: a second call with the same one does nothing. */
 const started = new WeakSet<object>()
@@ -56,6 +69,7 @@ const started = new WeakSet<object>()
  */
 export function startAppEvents(deps: AppEventsDeps): void {
   const { api, opener, books, notices, target, doc, openSettings, modal, library, togglePanel, toggleContents, bookmarks, search, fullscreen } = deps
+  const { settingsScreen, marginNotes, notebookFilter } = deps
   if (started.has(api)) return
   started.add(api)
 
@@ -69,6 +83,22 @@ export function startAppEvents(deps: AppEventsDeps): void {
   api.onOpenPath((path) => {
     void opener.open(path)
   })
+
+  if (settingsScreen !== undefined) {
+    // F-064: Escape leaves the Settings screen. Capture, so that nothing hidden under the screen
+    // spends the press first. With a question open, the question takes it.
+    target.addEventListener(
+      'keydown',
+      (event: KeyboardEvent) => {
+        if (event.key !== 'Escape' || event.defaultPrevented) return
+        if (!settingsScreen.shown() || settingsScreen.questionOpen()) return
+        event.preventDefault()
+        event.stopImmediatePropagation()
+        settingsScreen.leave()
+      },
+      true
+    )
+  }
 
   target.addEventListener('keydown', (event: KeyboardEvent) => {
     // F-022: Ctrl+, opens the settings panel from any focus and in any state.
@@ -119,12 +149,22 @@ export function startAppEvents(deps: AppEventsDeps): void {
         return
       }
     }
+    // F-065: M. `modalOpen` also covers the Library, Settings, the View menu and the link question.
+    if (marginNotes?.available() === true && isMarginNotesKey(event, focusKindOf(event.target))) {
+      const { book, document } = books.getState()
+      if (book === null || document === null || modal.getState().modalOpen) return
+      event.preventDefault()
+      marginNotes.toggle()
+      return
+    }
     // F-014: Ctrl+F from any focus (also inside a text input) opens the search box; nothing with
     // no book, a dialog other than the library, or the library shown over the book.
     if (isSearchKey(event)) {
       event.preventDefault()
-      if (books.getState().book === null || modal.getState().isModalOpenExcept('library')) return
-      if (library.getState().shown) return
+      if (modal.getState().isModalOpenExcept('library')) return
+      // F-051: on the Notebook the key goes to its filter box, with or without a book.
+      if (notebookFilter?.focus() === true) return
+      if (books.getState().book === null || library.getState().shown) return
       search?.open()
       return
     }
@@ -135,6 +175,15 @@ export function startAppEvents(deps: AppEventsDeps): void {
       if (books.getState().book === null || modal.getState().isModalOpenExcept('library')) return
       if (library.getState().shown) return // the library covers the book: F3 does nothing (v0.3)
       search.step(searchDir)
+      return
+    }
+    // F-063: with the Margin Search panel open, Enter and Shift+Enter step from the page too.
+    if (event.key === 'Enter' && !event.defaultPrevented && search?.panelShown?.() === true) {
+      const dir = pageEnterStep(event, isOnControl(event.target))
+      if (dir === null || books.getState().book === null || modal.getState().isModalOpenExcept('library')) return
+      if (library.getState().shown) return
+      event.preventDefault()
+      search.step(dir)
       return
     }
     if (event.key === 'Escape') {

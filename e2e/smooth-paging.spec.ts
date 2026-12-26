@@ -126,6 +126,34 @@ test.describe('smooth paging and memory', SERIAL, () => {
     await expectCleanFinish(launched)
   })
 
+  // Every text measurement lays the document out again if the page changed since the last one. A
+  // layer built in the page froze the app for seconds on a busy PC (one layout per piece of text).
+  test('F024_textLayerIsMeasuredOffThePage', async () => {
+    test.setTimeout(120_000)
+    const { window } = launched
+    expect(await openPath(window, book(DEEPWORK))).toBe('opened')
+    await waitRendered(window, 1)
+    await window.evaluate(`(() => {
+      const counts = (window.__measured = { calls: 0, halfBuilt: 0 })
+      const measureText = CanvasRenderingContext2D.prototype.measureText
+      CanvasRenderingContext2D.prototype.measureText = function (text) {
+        counts.calls += 1
+        // A finished layer ends with .endOfContent.
+        for (const layer of document.querySelectorAll('.textLayer')) {
+          if (layer.childElementCount > 0 && layer.querySelector('.endOfContent') === null) counts.halfBuilt += 1
+        }
+        return measureText.call(this, text)
+      }
+    })()`)
+    await setCurrentPage(window, 20)
+    await expectShown(window, [20, 21])
+    await expect(window.locator('.textLayer .endOfContent')).toHaveCount(2)
+    const measured = (await window.evaluate('window.__measured')) as { calls: number; halfBuilt: number }
+    expect(measured.calls).toBeGreaterThan(10)
+    expect(measured.halfBuilt).toBe(0)
+    await expectCleanFinish(launched)
+  })
+
   test('F024_AC2_atMostSixRenderedShownFirstAndFreed', async () => {
     test.setTimeout(120_000)
     const { window } = launched

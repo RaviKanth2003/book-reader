@@ -118,83 +118,6 @@ html[data-theme='dark'] {
   --scrim: #00000099;
 }
 
-/*
- * F-033: the Japanese look. Each block redefines only the palette-table tokens of the theme's Classic
- * block (page filters, highlight and search tokens are inherited); --art-opacity is the Library art's
- * opacity (Japanese only). Values: .claude/skills/ui-design/tokens.md.
- */
-/* Washi & Sumi */
-html[data-look='japanese'][data-theme='light'] {
-  --bg: #f3efe4;
-  --surface: #faf7ef;
-  --surface-raised: #fffdf8;
-  --reading-bg: #e7e1d2;
-  --text: #26252a;
-  --text-muted: #5f5a50;
-  --border: #d9d2c1;
-  --accent: #165e83;
-  --accent-hover: #0f4a69;
-  --accent-contrast: #ffffff;
-  --accent-soft: #dce8ee;
-  --coral: #d9482b;
-  --success: #2f7a4d;
-  --warning: #b26a00;
-  --warning-text: #855000;
-  --danger: #b3243a;
-  --focus-ring: #165e83;
-  --scrim: #26252a66;
-  --page-shadow: 0 2px 6px #26252a1a, 0 12px 28px #165e831a;
-  --art-opacity: 0.08;
-}
-
-/* Sakura Dusk */
-html[data-look='japanese'][data-theme='sepia'] {
-  --bg: #f3e8e1;
-  --surface: #faf1eb;
-  --surface-raised: #fff8f3;
-  --reading-bg: #e9dad1;
-  --text: #3b2a2e;
-  --text-muted: #645052;
-  --border: #e0ccc5;
-  --accent: #8e3b5c;
-  --accent-hover: #732a48;
-  --accent-contrast: #ffffff;
-  --accent-soft: #f3dde3;
-  --coral: #cc4a70;
-  --success: #3f7a50;
-  --warning: #a8660a;
-  --warning-text: #825006;
-  --danger: #b02a3b;
-  --focus-ring: #8e3b5c;
-  --scrim: #3b2a2e66;
-  --page-shadow: 0 2px 6px #3b2a2e1a, 0 12px 28px #8e3b5c1a;
-  --art-opacity: 0.1;
-}
-
-/* Aizome Night */
-html[data-look='japanese'][data-theme='dark'] {
-  --bg: #000000;
-  --surface: #000000;
-  --surface-raised: #0e1420;
-  --reading-bg: #000000;
-  --text: #e9e6dc;
-  --text-muted: #9fa9bc;
-  --border: #33405a;
-  --accent: #86b6dc;
-  --accent-hover: #a8cdeb;
-  --accent-contrast: #0c111b;
-  --accent-soft: #22344f;
-  --coral: #f2906f;
-  --success: #6fcf9b;
-  --warning: #f0b955;
-  --warning-text: #f0b955;
-  --danger: #ff8a93;
-  --focus-ring: #a8cdeb;
-  --scrim: #00000099;
-  --page-shadow: 0 0 0 1px var(--border);
-  --art-opacity: 0.15;
-}
-
 /* Map the tokens into Tailwind. `--color-*: initial` drops Tailwind's default palette so only
    token colors exist (bg-surface, text-muted, ...), never raw ones like gray-500. */
 @theme inline {
@@ -222,7 +145,7 @@ html[data-look='japanese'][data-theme='dark'] {
 }
 
 @theme {
-  --font-sans: 'Nunito Variable', system-ui, sans-serif;
+  --font-sans: 'Atkinson Hyperlegible Next Variable', system-ui, sans-serif;
 
   --text-xs: 12px;
   --text-xs--line-height: 1.5;
@@ -554,54 +477,22 @@ html[data-theme='dark'] .textLayer br::selection {
 }
 
 /*
- * F-033: the Library art layer (components/art/library-art.tsx): one decorative inline SVG; each
- * theme shows its own motifs. Hidden under forced colours. After F-005's fade rule: the art never
- * transitions, so `transition-duration` is 0s at any moment.
- */
-[data-art-layer] [data-art] {
-  display: none;
-}
-html[data-theme='light'] [data-art-layer] :is([data-art='fibres'], [data-art='hills'], [data-art='ring']),
-html[data-theme='dark'] [data-art-layer] :is([data-art='waves'], [data-art='moon'], [data-art='asanoha']),
-html[data-theme='sepia'] [data-art-layer] :is([data-art='dusk'], [data-art='branch'], [data-art='mist'], [data-art='petals']) {
-  display: inline;
-}
-html[data-theme-fading] [data-art-layer],
-html[data-theme-fading] [data-art-layer] * {
-  transition: none;
-}
-@media (forced-colors: active) {
-  [data-art-layer] {
-    display: none;
-  }
-}
-
-/*
- * F-041: fullscreen reading (<div data-reading> on the app's root). The toolbar, the indicator row
- * and the arrow strips are overlays; a hidden one keeps its place in the page and its focusability
- * (never display or visibility) and takes no pointer. The strips themselves never take one.
+ * F-041: fullscreen reading (<div data-reading> on the app's root). The rail and the bottom bar are
+ * overlays; a hidden one keeps its place in the page and its focusability (never display or
+ * visibility) and takes no pointer.
  */
 [data-reading] [data-overlay][data-shown='false'] {
   opacity: 0;
 }
 
-[data-reading] [data-overlay^='arrow'],
 [data-reading] [data-overlay][data-shown='false'],
 [data-reading] [data-overlay][data-shown='false'] * {
   pointer-events: none !important;
 }
 
-[data-reading] [data-overlay^='arrow'][data-shown='true'] button {
-  pointer-events: auto;
-}
-
-/* The toolbar lies over the top: the side panels and the search box start under it. */
+/* The side panels' top padding while reading (the Margin look sets it to 0). */
 [data-reading] aside {
   padding-top: var(--spacing-toolbar);
-}
-
-[data-reading] [data-testid='search-box'] {
-  top: calc(var(--spacing-toolbar) + 8px);
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -1127,10 +1018,6 @@ html[data-look='margin'] [data-reading] aside {
   padding-top: 0;
 }
 
-html[data-look='margin'] [data-reading] [data-testid='search-box'] {
-  top: 8px;
-}
-
 /*
  * F-069: the Margin Library in piles (docs/design/margin/library-piles.md). Only drawn in that look.
  */
@@ -1177,9 +1064,14 @@ html[data-look='margin'][data-theme='dark'] [data-shelf-rows] {
 [data-piles] > * + * + * {
   margin-top: 30px;
 }
+/* Between rows of shelves: room, at rest, for a drag's lifted books (34 px) and its frame (8 px)
+   below the name line above. */
+[data-piles] > * + * + [data-shelf-grid] {
+  margin-top: 44px;
+}
 [data-shelf-grid] {
   display: grid;
-  gap: 30px 24px;
+  gap: 44px 24px;
 }
 [data-shelf-row] {
   min-width: 0;
@@ -1510,4 +1402,1265 @@ html[data-look='margin'] [data-spine]:hover:not(:focus-visible) {
 }
 [data-now][data-small] [data-edge] {
   height: 169px;
+}
+
+/*
+ * F-063: the Margin look's panels on the left and the one Search panel
+ * (docs/design/margin/drawings/DetailPanels.dc.html).
+ */
+html[data-look='margin'] [data-dock] {
+  border-right: 1px solid var(--border);
+  border-left: 0;
+  box-shadow: none;
+}
+
+@media (width < 900px) {
+  html[data-look='margin'] [data-dock] {
+    right: auto;
+    left: 0;
+  }
+}
+
+/* Fullscreen: the rail lies over the left edge. */
+html[data-look='margin'] [data-reading] [data-testid='reading-row'] > [data-dock] {
+  margin-left: 56px;
+}
+
+/* 319 px inside the hairline, so a scrollbar stays inside the panel. */
+html[data-look='margin'] [data-dock] > div {
+  width: 100%;
+}
+
+@keyframes dock-in-left {
+  from {
+    transform: translateX(-100%);
+  }
+}
+
+@keyframes dock-out-left {
+  to {
+    transform: translateX(-100%);
+  }
+}
+
+/* The name only, so reduced motion's `animation: none` still wins. */
+html[data-look='margin'] [data-dock] > .animate-panel-in {
+  animation-name: dock-in-left;
+}
+
+html[data-look='margin'] [data-dock] > .animate-panel-out {
+  animation-name: dock-out-left;
+}
+
+/* Header. */
+html[data-look='margin'] [data-dock] [data-panel-header] {
+  padding: 0 6px 0 16px;
+}
+
+html[data-look='margin'] [data-dock] [data-panel-header] h2 {
+  font-family: var(--font-sans);
+  font-size: 15px;
+}
+
+html[data-look='margin'] [data-dock] [data-panel-header] [data-ui='icon-button'] {
+  width: 36px;
+  height: 36px;
+}
+
+html[data-look='margin'] [data-dock] [data-panel-count] {
+  margin-left: 4px;
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 400;
+}
+
+html[data-look='margin'] [data-dock] [data-paren] {
+  font-size: 0;
+}
+
+/* Contents: the title starts 34 px in, 16 px more for each level. */
+html[data-look='margin'] [data-dock] [data-testid='contents-list'] {
+  margin-top: 4px;
+}
+
+html[data-look='margin'] [data-dock] [data-testid='contents-row']:has([aria-current='true']):not(:hover, :focus-within) {
+  background-color: transparent;
+}
+
+html[data-look='margin'] [data-dock] [data-testid='contents-row']:has([aria-current='true'])::before {
+  position: absolute;
+  top: 4px;
+  bottom: 4px;
+  left: 0;
+  width: 2px;
+  background-color: var(--text);
+  content: '';
+}
+
+html[data-look='margin'] [data-dock] [data-testid='contents-row-button'] {
+  padding-right: 16px;
+  padding-left: 2px;
+}
+
+html[data-look='margin'] [data-dock] [data-testid='contents-row-title'] {
+  font-size: 15px;
+}
+
+html[data-look='margin'] [data-dock] [aria-current='true'] [data-testid='contents-row-title'] {
+  font-weight: 600;
+}
+
+html[data-look='margin'] [data-dock] [data-testid='contents-row-label'] {
+  font-size: 13px;
+}
+
+/* Highlights: F-059's mark colours in the panel (F-064: and in the Notebook). */
+html[data-look='margin'][data-theme='light'] :is([data-dock], [data-testid='notebook']),
+html[data-look='margin'][data-theme='sepia'] :is([data-dock], [data-testid='notebook']) {
+  --highlight-sunny: #a37a00;
+  --highlight-pink: #d93f7c;
+  --highlight-sky: #2a7fd0;
+  --highlight-mint: #178a63;
+  --highlight-lavender: #8a5cf0;
+}
+
+html[data-look='margin'][data-theme='dark'] :is([data-dock], [data-testid='notebook']) {
+  --highlight-sunny: #f2c200;
+  --highlight-pink: #ff6fa8;
+  --highlight-sky: #5aaeff;
+  --highlight-mint: #3fd0a0;
+  --highlight-lavender: #a98bff;
+}
+
+html[data-look='margin'] [data-dock] [data-colour-row] {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 12px 8px;
+}
+
+html[data-look='margin'] [data-dock] [data-colour-row] [role='group'] {
+  gap: 4px;
+}
+
+html[data-look='margin'] [data-dock] [data-colour-row] p {
+  padding-right: 4px;
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+html[data-look='margin'] [data-dock] [data-colour] {
+  width: 36px;
+  height: 36px;
+  border: 2px solid transparent;
+  box-shadow: none;
+}
+
+html[data-look='margin'] [data-dock] [data-colour][aria-pressed='true'] {
+  border-color: var(--text);
+}
+
+html[data-look='margin'] [data-dock] [data-colour] > span {
+  width: 16px;
+  height: 16px;
+  border: 0;
+  border-radius: 0;
+}
+
+html[data-look='margin'] [data-dock] [data-testid='panel-header'] {
+  padding: 0 18px;
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+html[data-look='margin'] [data-dock] [data-testid='panel-row'] {
+  right: 8px;
+  left: 8px;
+  padding-right: 0;
+  border: 2px solid transparent;
+  border-radius: 4px;
+}
+
+html[data-look='margin'] [data-dock] [data-testid='panel-row']:not(:hover, :focus-within) {
+  background-color: transparent;
+}
+
+html[data-look='margin'] [data-dock] [data-testid='panel-row']:has([aria-current='true']) {
+  border-color: var(--text);
+}
+
+html[data-look='margin'] [data-dock] [data-testid='panel-row-dot'] {
+  top: 10px;
+  left: 8px;
+  border: 0;
+  border-radius: 0;
+}
+
+html[data-look='margin'] [data-dock] [data-testid='panel-row-button'] {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-auto-rows: max-content;
+  align-content: start;
+  column-gap: 8px;
+  padding: 7px 8px 0 28px;
+  font-size: 13px;
+  line-height: 18px;
+}
+
+html[data-look='margin'] [data-dock] [data-testid='panel-row-label'] {
+  grid-column: 2;
+  grid-row: 1;
+  align-self: start;
+  font-size: 13px;
+}
+
+html[data-look='margin'] [data-dock] [data-testid='panel-row-text'] {
+  grid-column: 1;
+  grid-row: 1;
+  color: var(--text-muted);
+  font-size: 13px;
+  line-height: 18px;
+}
+
+html[data-look='margin'] [data-dock] [data-testid='panel-row-note'] {
+  grid-column: 1;
+  grid-row: 2;
+  margin-top: 0;
+  color: var(--text);
+  font-size: 13px;
+  line-height: 18px;
+}
+
+html[data-look='margin'] [data-dock] [data-testid='panel-row-note'] > svg {
+  display: none;
+}
+
+html[data-look='margin'] [data-dock] [data-testid='panel-delete'] {
+  align-self: flex-start;
+  width: 36px;
+  height: 36px;
+}
+
+/* Bookmarks. */
+html[data-look='margin'] [data-dock] [data-bookmark-list] {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 4px 8px;
+}
+
+html[data-look='margin'] [data-dock] [data-testid='bookmarks-row'] {
+  flex: none;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 0 0 8px;
+  border: 2px solid transparent;
+  border-radius: 4px;
+}
+
+html[data-look='margin'] [data-dock] [data-testid='bookmarks-row']:not(:hover, :focus-within) {
+  background-color: transparent;
+}
+
+html[data-look='margin'] [data-dock] [data-testid='bookmarks-row']:has([aria-current='true']) {
+  border-color: var(--text);
+}
+
+html[data-look='margin'] [data-dock] [data-testid='bookmarks-row-button'] {
+  align-self: stretch;
+  padding: 0;
+  font-size: 15px;
+}
+
+html[data-look='margin'] [data-dock] [data-testid='bookmarks-delete'] {
+  width: 36px;
+  height: 36px;
+}
+
+/* Search. */
+html[data-look='margin'] [data-dock] [data-search-form] {
+  gap: 8px;
+  padding: 12px 16px;
+  font-size: 13px;
+  line-height: 18px;
+}
+
+html[data-look='margin'] [data-dock] [data-search-form] input {
+  box-sizing: border-box;
+  width: 100%;
+  height: 36px;
+  padding: 0 12px;
+  border: 1px solid var(--control-border);
+  border-radius: 4px;
+  background-color: var(--surface);
+  color: var(--text);
+  font-size: 15px;
+}
+
+html[data-look='margin'] [data-dock] [data-search-count-line] {
+  min-height: 36px;
+  margin-right: -10px;
+}
+
+html[data-look='margin'] [data-dock] [data-search-count-line] [data-ui='icon-button'] {
+  width: 36px;
+  height: 36px;
+}
+
+html[data-look='margin'] [data-dock] [data-search-list] {
+  margin-top: 8px;
+}
+
+html[data-look='margin'] [data-dock] [data-search-empty] {
+  padding: 0 16px;
+  font-size: 13px;
+}
+
+html[data-look='margin'] [data-dock] [data-search-row] {
+  right: 8px;
+  left: 8px;
+  height: 58px;
+}
+
+html[data-look='margin'] [data-dock] [data-search-row] button {
+  display: flex;
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 9px 8px;
+  overflow: hidden;
+  border: 2px solid transparent;
+  border-radius: 4px;
+  color: var(--text-muted);
+  cursor: pointer;
+  font-size: 13px;
+  line-height: 18px;
+  text-align: left;
+}
+
+html[data-look='margin'] [data-dock] [data-search-row] button:hover {
+  background-color: var(--accent-soft);
+}
+
+html[data-look='margin'] [data-dock] [data-search-row] button:focus-visible {
+  outline-offset: -2px;
+}
+
+html[data-look='margin'] [data-dock] [data-search-row] button[aria-current='true'] {
+  border-color: var(--text);
+  color: var(--text);
+}
+
+html[data-look='margin'] [data-dock] [data-search-page] {
+  flex: none;
+  min-width: 24px;
+}
+
+html[data-look='margin'] [data-dock] [data-search-snippet] {
+  min-width: 0;
+  flex: 1;
+}
+
+html[data-look='margin'] [data-dock] [data-search-row] mark {
+  background-color: transparent;
+  color: var(--text);
+  text-decoration: underline;
+}
+
+/* On the page a match is an ink outline, never a tint, so it can't pass for a highlight. */
+html[data-look='margin'] .search-mark {
+  background: none;
+  outline: 1px solid var(--text);
+}
+
+html[data-look='margin'] .search-mark[data-current='true'] {
+  outline: 2px solid var(--text);
+}
+
+/*
+ * F-070: the open book's two pages and its chapter (features/library/reading-now.tsx), and the book
+ * record laid out as in the drawing DetailLibrary.
+ */
+html[data-look='margin'] [data-spread] {
+  position: relative;
+  display: flex;
+}
+html[data-look='margin'] [data-sheet] {
+  position: relative;
+}
+html[data-look='margin'] [data-sheet][data-blank] {
+  background-color: transparent;
+  box-shadow: none;
+}
+html[data-look='margin'] [data-open-page] {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  filter: var(--page-filter);
+}
+html[data-look='margin'] [data-now-text] p[data-chapter] {
+  align-self: stretch;
+  height: 20px;
+  overflow: hidden;
+  color: var(--text-muted);
+  line-height: 20px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+html[data-look='margin'] [data-now-text] p[data-chapter] + p {
+  margin-top: 4px;
+}
+
+html[data-look='margin'] [data-book-record] {
+  display: flex;
+  flex-direction: column;
+  padding: 48px 24px 20px;
+}
+html[data-look='margin'] [data-record-body] {
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+  gap: 6px;
+}
+html[data-look='margin'] [data-record-title] {
+  font-size: 24px;
+  line-height: 28px;
+}
+html[data-look='margin'] :is([data-record-head] p, [data-record-path]) {
+  font-size: 13px;
+}
+html[data-look='margin'] [data-record-head] + [data-record-main] {
+  margin-top: 10px;
+}
+html[data-look='margin'] [data-record-body] > section {
+  margin-top: 16px;
+}
+html[data-look='margin'] [data-record-path] {
+  margin-top: 16px;
+  overflow-wrap: anywhere;
+}
+html[data-look='margin'] [data-record-path] h4 {
+  margin-bottom: 6px;
+  font-weight: 600;
+}
+/* At the foot: the margin takes the free height. */
+html[data-look='margin'] [data-record-remove] {
+  align-self: flex-start;
+  margin-top: auto;
+  padding-inline: 0;
+  font-weight: 400;
+  text-decoration: underline;
+  text-decoration-color: var(--control-border);
+  text-underline-offset: 4px;
+}
+
+/*
+ * F-057: the reader's own shelves (features/library/shelf.tsx, shelf-drag.ts, drag-copy.tsx,
+ * record-shelves.tsx): what a drag draws, and the record's Shelves block.
+ */
+html[data-look='margin'] [data-dragged] {
+  opacity: 0.4;
+}
+html[data-look='margin'][data-book-drag] body {
+  user-select: none;
+}
+html[data-look='margin'][data-book-drag] :is([data-spine-tip], [data-path-tip]) {
+  display: none;
+}
+html[data-look='margin'][data-book-drag] [data-spine]:hover:not(:focus-visible) {
+  outline: none;
+}
+html[data-look='margin'][data-book-drag] [data-shelf-remove] {
+  opacity: 0;
+}
+html[data-look='margin'] [data-drag-copy] {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 40;
+  pointer-events: none;
+}
+html[data-look='margin'] [data-drag-plus] {
+  position: absolute;
+  top: -10px;
+  right: -10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border: 1px solid var(--focus-ring);
+  border-radius: 4px;
+  background-color: var(--surface);
+  color: var(--text);
+  font-weight: 600;
+  line-height: 1;
+}
+/* The shelf under the pointer. --raise: room for the lifted books (shelf.tsx). */
+html[data-look='margin'] [data-drop-target] {
+  margin-top: calc(-1 * var(--raise, 0px));
+  padding-top: var(--raise, 0px);
+  outline: 2px dashed var(--text);
+  outline-offset: 6px;
+}
+html[data-look='margin'] [data-lifted] {
+  transform: translateY(-34px);
+}
+html[data-look='margin'] [data-gap] {
+  position: relative;
+  height: 0;
+}
+html[data-look='margin'] [data-drop-gap] {
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0;
+  border: 2px dashed var(--text);
+  border-radius: 2px;
+}
+/* An empty shelf keeps its height while the dashed place takes the sentence's. */
+html[data-look='margin'] [data-waiting-pile] {
+  min-height: 96px;
+}
+html[data-look='margin'] [data-own-shelf] [data-board-message] {
+  align-items: flex-end;
+  align-content: flex-end;
+}
+html[data-look='margin'] [data-drop-room] > button {
+  visibility: hidden;
+}
+html[data-look='margin'] [data-new-shelf-drop] {
+  position: absolute;
+  inset-inline: 0;
+  top: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 44px;
+  margin-top: -22px;
+  border: 2px dashed var(--text);
+  border-radius: 4px;
+  font-weight: 600;
+}
+html[data-look='margin'] [data-new-shelf-drop][data-over] {
+  background-color: var(--surface);
+}
+
+html[data-look='margin'] [data-shelf-chip] {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 100%;
+  height: 36px;
+  padding-right: 12px;
+  border-radius: 4px;
+}
+html[data-look='margin'] [data-shelf-ticks] {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  width: 100%;
+}
+html[data-look='margin'] [data-shelf-ticks] label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 100%;
+  height: 36px;
+  cursor: pointer;
+}
+html[data-look='margin'] [data-shelf-ticks] input {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  accent-color: var(--text);
+}
+/* A long name is cut before the count is. */
+html[data-look='margin'] [data-own-shelf] [data-shelf-count] {
+  flex: none;
+}
+
+/*
+ * F-064: the Margin look's Notebook column and Settings screen
+ * (docs/design/margin/drawings/DetailNotebook, DetailSettings).
+ */
+html[data-look='margin'] [data-testid='reading-row'][data-screen='settings'] > :not([data-settings-screen]) {
+  visibility: hidden;
+}
+html[data-look='margin'] [data-settings-screen] {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  overflow-y: auto;
+  background-color: var(--reading-bg);
+}
+html[data-look='margin'] [data-settings-column] {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: min(760px, 100% - 24px);
+  margin-inline: auto;
+  padding-block: 20px;
+}
+html[data-look='margin'] [data-settings-column] > h1 {
+  margin: 0;
+  font-size: 24px;
+  font-weight: 600;
+  line-height: 36px;
+}
+
+/* The blocks: white, a hairline around. */
+html[data-look='margin'] [data-settings-column] :is([data-settings-block], [data-setting='data'], [data-setting='windows'], [data-setting='note']) {
+  margin: 0;
+  padding: 16px;
+  border: 1px solid var(--hairline);
+  border-radius: 4px;
+  background-color: var(--surface);
+}
+html[data-look='margin'] [data-setting='note'] {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+}
+html[data-look='margin'] [data-settings-block] {
+  display: grid;
+  grid-template-columns: 116px minmax(0, 1fr);
+  column-gap: 16px;
+}
+html[data-look='margin'] [data-settings-column] :is(h2, h3) {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 36px;
+}
+html[data-look='margin'] [data-settings-rows] {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+
+/* A row: label and help at the left, its control in 300 px at the right. */
+html[data-look='margin'] [data-settings-rows] :is(fieldset, [data-setting='search'], [data-setting='evening']) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 300px;
+  column-gap: 24px;
+  row-gap: 0;
+  align-content: start;
+}
+/* A floated legend is an ordinary grid item. */
+html[data-look='margin'] [data-settings-rows] :is(legend, label[for='settings-search-site']) {
+  float: left;
+  grid-column: 1;
+  grid-row: 1;
+  margin: 0;
+  padding: 0;
+  font-size: 15px;
+  font-weight: 400;
+  line-height: 36px;
+}
+html[data-look='margin'] [data-settings-rows] :is(fieldset, [data-setting='search']) > p {
+  grid-column: 1;
+  grid-row: 2;
+  align-self: start;
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 13px;
+  line-height: 18px;
+}
+html[data-look='margin'] [data-settings-rows] [data-ui='choices'] {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 0;
+  align-self: start;
+  width: 300px;
+  min-width: 0;
+  height: 36px;
+  border: 1px solid var(--control-border);
+  border-radius: 4px;
+  background-color: var(--surface);
+}
+html[data-look='margin'] [data-settings-screen] [data-ui='choice'] {
+  height: 34px;
+  min-width: 0;
+  padding-inline: 4px;
+  border: 0;
+  border-radius: 3px;
+  text-align: center;
+}
+html[data-look='margin'] [data-settings-screen] [data-ui='choice']:has(input:checked) {
+  border: 0;
+  box-shadow: inset 0 0 0 2px var(--focus-ring);
+}
+html[data-look='margin'] [data-settings-screen] [data-ui='choice']:not(:has(input:checked)) + [data-ui='choice']:not(:has(input:checked)) {
+  border-left: 1px solid var(--hairline);
+  border-radius: 0;
+}
+/* "Margin (preview)" takes two lines in its third. */
+html[data-look='margin'] [data-settings-screen] [data-setting='look'] [data-ui='choice'] {
+  font-size: 13px;
+  line-height: 16px;
+  white-space: normal;
+}
+
+/* Evening theme: the times stand under the choices, in the control column. */
+/* The first row is the label's line, so the times can start 8 px under the choices, beside the help. */
+html[data-look='margin'] [data-settings-rows] [data-setting='evening'] {
+  grid-template-rows: 36px auto;
+}
+html[data-look='margin'] [data-settings-rows] [data-setting='evening'] > fieldset {
+  grid-column: 1 / -1;
+  grid-row: 1 / span 2;
+}
+html[data-look='margin'] [data-settings-rows] [data-part='times'] {
+  grid-column: 2;
+  grid-row: 2;
+  flex-wrap: nowrap;
+  gap: 8px;
+  align-self: start;
+  margin-top: 8px;
+}
+html[data-look='margin'] [data-settings-rows] [data-part='time'] {
+  flex: 1 1 0;
+  min-width: 0;
+}
+html[data-look='margin'] [data-settings-rows] [data-part='time'] label {
+  color: var(--text-muted);
+  font-size: 13px;
+}
+html[data-look='margin'] [data-settings-rows] [data-part='time'] input {
+  flex: 1 1 0;
+  width: 0;
+  padding-inline: 8px;
+  font-family: var(--font-mono);
+  font-size: 13px;
+}
+html[data-look='margin'] [data-settings-rows] [data-part='same'] {
+  grid-column: 2;
+  grid-row: 3;
+  margin-top: 8px;
+  font-size: 13px;
+}
+
+html[data-look='margin'] [data-settings-rows] #settings-search-site {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  align-self: start;
+  width: 300px;
+  min-width: 0;
+  font-size: 15px;
+}
+
+/* Your data and Windows are blocks of their own: the heading is the name column. */
+html[data-look='margin'] [data-settings-column] :is([data-setting='data'], [data-setting='windows']) {
+  display: grid;
+  grid-template-columns: 116px minmax(0, 1fr) 300px;
+  column-gap: 16px;
+  row-gap: 0;
+  align-content: start;
+}
+html[data-look='margin'] [data-settings-column] :is([data-setting='data'], [data-setting='windows']) > h3 {
+  grid-column: 1;
+  grid-row: 1 / span 3;
+  align-self: start;
+}
+html[data-look='margin'] [data-settings-column] [data-setting] > :is([data-part='help'], [data-part='hint']) {
+  grid-column: 2;
+  margin: 0 8px 0 0;
+  color: var(--text-muted);
+  font-size: 13px;
+  line-height: 18px;
+}
+html[data-look='margin'] [data-settings-column] [data-setting='data'] > [data-part='help'] {
+  grid-row: 1;
+  margin-top: 9px;
+}
+html[data-look='margin'] [data-settings-column] [data-setting='windows'] > [data-part='text'] {
+  grid-column: 2;
+  grid-row: 1;
+  margin: 0 8px 0 0;
+  padding-block: 8px;
+  font-size: 15px;
+  line-height: 20px;
+}
+html[data-look='margin'] [data-settings-column] [data-setting='windows'] > [data-part='hint'] {
+  grid-row: 2;
+}
+html[data-look='margin'] [data-settings-column] [data-setting] > :is([data-part='actions'], [data-part='action']) {
+  grid-column: 3;
+  grid-row: 1;
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 8px;
+  align-self: start;
+  margin-left: 8px;
+}
+html[data-look='margin'] [data-settings-column] [data-setting='windows'] > [data-part='action'] {
+  grid-row: 1 / span 2;
+}
+html[data-look='margin'] [data-settings-column] [data-setting] > :is([data-part='actions'], [data-part='action']) > button {
+  flex: 1 1 0;
+}
+html[data-look='margin'] [data-settings-column] [data-setting='data'] > [data-testid='data-result'] {
+  grid-column: 2 / -1;
+  grid-row: 2;
+  margin-top: 8px;
+}
+html[data-look='margin'] [data-settings-version] {
+  margin: 0;
+  padding-left: 17px;
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+  font-size: 13px;
+}
+
+/* Narrow: a row's control stands under its label and help. */
+@media (max-width: 815px) {
+  html[data-look='margin'] [data-settings-rows] :is(fieldset, [data-setting='search'], [data-setting='evening']) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  html[data-look='margin'] [data-settings-rows] :is(fieldset, [data-setting='search']) > [data-ui='choices'] {
+    grid-column: 1;
+    grid-row: 3;
+    width: min(300px, 100%);
+    margin-top: 8px;
+  }
+  html[data-look='margin'] [data-settings-rows] #settings-search-site {
+    grid-column: 1;
+    grid-row: 3;
+    width: min(300px, 100%);
+    margin-top: 8px;
+  }
+  html[data-look='margin'] [data-settings-rows] [data-setting='evening'] {
+    grid-template-rows: none;
+  }
+  html[data-look='margin'] [data-settings-rows] [data-setting='evening'] > fieldset {
+    grid-row: 1;
+  }
+  html[data-look='margin'] [data-settings-rows] [data-part='times'] {
+    grid-column: 1;
+    grid-row: 2;
+    width: min(300px, 100%);
+  }
+  html[data-look='margin'] [data-settings-rows] [data-part='same'] {
+    grid-column: 1;
+    grid-row: 3;
+  }
+  html[data-look='margin'] [data-settings-column] :is([data-setting='data'], [data-setting='windows']) {
+    grid-template-columns: 116px minmax(0, 1fr);
+  }
+  html[data-look='margin'] [data-settings-column] [data-setting] > :is([data-part='actions'], [data-part='action']) {
+    grid-column: 2;
+    grid-row: 3;
+    max-width: 300px;
+    margin: 8px 0 0;
+  }
+  html[data-look='margin'] [data-settings-column] [data-setting='data'] > [data-part='actions'] {
+    grid-row: 2;
+  }
+  html[data-look='margin'] [data-settings-column] [data-setting='data'] > [data-testid='data-result'] {
+    grid-row: 3;
+  }
+}
+
+/* The Notebook: a white column on the desk. F-051's filter box goes under the count line. */
+html[data-look='margin'] div:has(> [data-testid='notebook']) {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 720px;
+  min-height: 100%;
+  gap: 8px;
+  padding: 16px 32px 20px;
+  border-inline: 1px solid var(--hairline);
+  background-color: var(--surface);
+}
+html[data-look='margin'] div:has(> [data-testid='notebook']) > :first-child {
+  position: static;
+  min-height: 44px;
+  margin: 0;
+  padding: 0;
+  background: none;
+  backdrop-filter: none;
+}
+/* The heading first; the way back and the header's buttons at the right of its line. */
+html[data-look='margin'] div:has(> [data-testid='notebook']) > :first-child > h1 {
+  order: -1;
+  margin-right: auto;
+  font-size: 24px;
+  font-weight: 600;
+  line-height: 36px;
+}
+html[data-look='margin'] div:has(> [data-testid='notebook']) > :first-child > h1 ~ div {
+  margin-left: 0;
+}
+html[data-look='margin'] [data-testid='notebook'] {
+  gap: 0;
+}
+html[data-look='margin'] [data-testid='notebook-count'] {
+  font-size: 13px;
+}
+html[data-look='margin'] [data-testid='notebook-footer'] {
+  margin-top: 12px;
+}
+html[data-look='margin'] [data-notebook-spacer] {
+  overflow-anchor: none;
+}
+html[data-look='margin'] [data-notebook-head] {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 0 6px;
+  border-bottom: 1px solid var(--hairline);
+}
+html[data-look='margin'] [data-notebook-cloth] {
+  flex: none;
+  box-sizing: border-box;
+  width: 6px;
+  height: 32px;
+  border-radius: 1px;
+  background-color: var(--cloth);
+}
+html[data-look='margin'][data-theme='dark'] [data-notebook-cloth] {
+  background-color: var(--cloth-dark);
+}
+html[data-look='margin'] [data-notebook-cloth][data-light] {
+  border: 1px solid var(--control-border);
+}
+html[data-look='margin'] [data-notebook-head] h2 {
+  min-width: 0;
+  overflow: hidden;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 20px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+html[data-look='margin'] [data-testid='notebook-group-count'] {
+  margin-left: auto;
+  flex: none;
+  color: var(--text-muted);
+  font-size: 13px;
+  white-space: nowrap;
+}
+html[data-look='margin'] [data-notebook-line] {
+  display: flex;
+  gap: 12px;
+  box-sizing: border-box;
+  min-height: 44px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--hairline);
+}
+html[data-look='margin'] [data-notebook-line] > [data-testid='notebook-row-dot'] {
+  flex: none;
+  width: 12px;
+  height: 12px;
+  margin-top: 5px;
+}
+html[data-look='margin'] [data-notebook-body] {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+html[data-look='margin'] [data-testid='notebook-row-text'] {
+  font-size: 15px;
+  line-height: 21px;
+}
+html[data-look='margin'] [data-testid='notebook-row-note'] {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--text-muted);
+  font-size: 13px;
+  line-height: 19px;
+}
+html[data-look='margin'] [data-testid='notebook-row-page'] {
+  flex: none;
+  color: var(--text-muted);
+  font-size: 13px;
+  line-height: 21px;
+  white-space: nowrap;
+}
+
+/*
+ * F-065: the slips beside the pages (features/highlights/margin-slips.tsx). The mark colours are
+ * F-059's; its own selectors stay as they are.
+ */
+html[data-look='margin'][data-theme='light'] [data-margin-slips] {
+  --mark-sunny: #a37a00;
+  --mark-pink: #d93f7c;
+  --mark-sky: #2a7fd0;
+  --mark-mint: #178a63;
+  --mark-lavender: #8a5cf0;
+}
+html[data-look='margin'][data-theme='sepia'] [data-margin-slips] {
+  --mark-sunny: #a37a00;
+  --mark-pink: #d93f7c;
+  --mark-sky: #2a7fd0;
+  --mark-mint: #178a63;
+  --mark-lavender: #8a5cf0;
+}
+html[data-look='margin'][data-theme='dark'] [data-margin-slips] {
+  --mark-sunny: #f2c200;
+  --mark-pink: #ff6fa8;
+  --mark-sky: #5aaeff;
+  --mark-mint: #3fd0a0;
+  --mark-lavender: #a98bff;
+}
+html[data-look='margin'] [data-margin-slips] {
+  font-size: 13px;
+  line-height: 17px;
+}
+html[data-look='margin'] [data-slip] {
+  position: absolute;
+  left: 10px;
+  display: flex;
+  gap: 6px;
+  align-items: flex-start;
+  box-sizing: border-box;
+  width: 160px;
+  min-height: 32px;
+  padding: 6px 8px;
+  border: 1px solid var(--hairline);
+  border-radius: 4px;
+  background-color: var(--surface);
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+}
+/* The 2 px ring without a change of size: the edge in ink, and 1 px inside it. */
+html[data-look='margin'] [data-slip][aria-current] {
+  border-color: var(--focus-ring);
+  box-shadow: inset 0 0 0 1px var(--focus-ring);
+}
+html[data-look='margin'] [data-slip-mark] {
+  flex: none;
+  width: 12px;
+  height: 12px;
+}
+html[data-look='margin'] [data-slip] > [data-slip-mark] {
+  margin-top: 3px;
+}
+html[data-look='margin'] [data-slip-body] {
+  flex: 1;
+  min-width: 0;
+}
+html[data-look='margin'] :is([data-slip-heading], [data-slip='excerpt'] [data-slip-text]) {
+  display: block;
+  overflow: hidden;
+  color: var(--text-muted);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+html[data-look='margin'] [data-slip='note'] [data-slip-text] {
+  display: -webkit-box;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+}
+html[data-look='margin'] [data-slip='note'][aria-current] [data-slip-text] {
+  display: block;
+  max-height: 204px;
+  overflow-y: auto;
+}
+html[data-look='margin'] [data-testid='slip-fold'] {
+  position: absolute;
+  left: 10px;
+  box-sizing: border-box;
+  padding: 0 15px;
+  border: 2px solid var(--focus-ring);
+  border-radius: 4px;
+  background-color: var(--surface);
+  color: var(--text);
+  font-weight: 600;
+  cursor: pointer;
+}
+html[data-look='margin'] [data-slip-list] {
+  position: absolute;
+  left: 10px;
+  z-index: 1;
+  box-sizing: border-box;
+  width: 160px;
+  padding: 3px;
+  overflow-y: auto;
+  border: 1px solid var(--text);
+  border-radius: 4px;
+  background-color: var(--surface);
+}
+html[data-look='margin'] [data-slip-list] > button {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  width: 100%;
+  height: 32px;
+  padding: 0 6px;
+  color: var(--text-muted);
+  text-align: left;
+  cursor: pointer;
+}
+html[data-look='margin'] [data-slip-list] > button:is(:hover, :focus-visible) {
+  color: var(--text);
+}
+/* The list clips a ring drawn outside a row. */
+html[data-look='margin'] [data-slip-list] > button:focus-visible {
+  outline-offset: -2px;
+}
+html[data-look='margin'] [data-slip-list] > button > [dir] {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+/* Dark: no box and no edge; the words are muted until the slip is pointed at, focused or selected. */
+html[data-look='margin'][data-theme='dark'] [data-slip] {
+  background-color: transparent;
+}
+html[data-look='margin'][data-theme='dark'] [data-slip]:not([aria-current]) {
+  border-color: transparent;
+}
+html[data-look='margin'][data-theme='dark'] [data-slip]:not(:hover, :focus-visible, [aria-current]) {
+  color: var(--text-muted);
+}
+html[data-look='margin'][data-theme='dark'] [data-slip]:is(:hover, :focus-visible, [aria-current]) :is([data-slip-heading], [data-slip-text]) {
+  color: var(--text);
+}
+html[data-look='margin'] .highlight-pointed {
+  outline: 2px solid var(--text);
+  outline-offset: 1px;
+}
+
+/* F-051: the Notebook's filter box, under the count line; a row is a button; the no-match line. */
+html[data-look='margin'] [data-notebook-filter] {
+  position: relative;
+  margin-top: 8px;
+}
+html[data-look='margin'] [data-notebook-filter] > input {
+  box-sizing: border-box;
+  width: 100%;
+  height: 36px;
+  padding: 0 40px;
+  border: 1px solid var(--control-border);
+  border-radius: 4px;
+  background-color: var(--surface);
+  color: var(--text);
+  font-size: 15px;
+}
+html[data-look='margin'] [data-notebook-filter] > input::placeholder {
+  color: var(--text-muted);
+}
+html[data-look='margin'] [data-notebook-filter-icon] {
+  position: absolute;
+  top: 8px;
+  left: 12px;
+  color: var(--text-muted);
+  pointer-events: none;
+}
+html[data-look='margin'] [data-notebook-filter] > button {
+  position: absolute;
+  top: 0;
+  right: 0;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 4px;
+  cursor: pointer;
+}
+html[data-look='margin'] button[data-notebook-line] {
+  width: 100%;
+  text-align: left;
+  cursor: pointer;
+}
+html[data-look='margin'] button[data-notebook-line]:hover {
+  background-color: var(--accent-soft);
+}
+html[data-look='margin'] [data-notebook-nomatch] {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  margin-top: 14px;
+  overflow-wrap: anywhere;
+}
+
+/*
+ * F-066: the slip as the note editor (features/highlights/note-editor.tsx), and the toasts centred
+ * above the bar while the margins show.
+ */
+html[data-look='margin'] [data-slip-editor] {
+  position: absolute;
+  left: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  box-sizing: border-box;
+  width: 160px;
+  padding: 8px;
+  border: 2px solid var(--focus-ring);
+  border-radius: 4px;
+  background-color: var(--surface);
+  color: var(--text);
+}
+html[data-look='margin'] [data-slip-editor-head] {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  color: var(--text-muted);
+}
+html[data-look='margin'] [data-slip-editor-words] {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+html[data-look='margin'] [data-slip-editor-label] {
+  font-weight: 600;
+}
+/* Two lines, growing to ten; less in a low window. 108 px is the rest of the editor, 131 with the
+   count or "Not saved yet". */
+html[data-look='margin'] [data-slip-editor] > textarea {
+  field-sizing: content;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 46px;
+  max-height: max(46px, min(182px, calc(var(--room) - 108px)));
+  padding: 5px 6px;
+  /* The caret brought into view keeps the padding: the first line scrolls back to the top. */
+  scroll-padding-block: 5px;
+  overflow-y: auto;
+  resize: none;
+  border: 1px solid var(--control-border);
+  border-radius: 4px;
+  background-color: var(--surface);
+  color: var(--text);
+}
+html[data-look='margin'] [data-slip-editor][data-line] > textarea {
+  max-height: max(46px, min(182px, calc(var(--room) - 131px)));
+}
+html[data-look='margin'] [data-slip-editor] > [data-ui='button'] {
+  align-self: flex-end;
+  padding: 0 16px;
+  font-size: 13px;
+}
+html[data-look='margin'] [data-note-margins] {
+  anchor-name: --book-view;
+}
+html[data-look='margin'] body:has([data-note-margins]) [aria-label='Notifications'] {
+  position-anchor: --book-view;
+  right: auto;
+  left: anchor(center);
+  translate: -50% 0;
+  align-items: center;
 }

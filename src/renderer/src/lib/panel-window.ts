@@ -4,6 +4,8 @@
 
 /** One row's height in CSS px (the page text over two lines of snippet, plus padding). */
 export const ROW_HEIGHT_PX = 76
+/** F-063: a Margin search result's row (58 px) and the gap under it. */
+export const SEARCH_ROW_MARGIN_PX = 62
 /** Rows mounted beyond each edge of the view, so a short scroll or a Tab never shows a gap. */
 export const OVERSCAN_ROWS = 4
 
@@ -50,9 +52,19 @@ export const NOTEBOOK_HEADER_PX = 48
 /** Items mounted beyond each edge of the view. */
 export const NOTEBOOK_OVERSCAN = 4
 
-export type NotebookItemKind = 'header' | 'row'
+// F-064: the Margin Notebook's three kinds lie in the flow with their real heights; these are the
+// estimates for items not measured yet (they only choose what is mounted).
+export type NotebookItemKind = 'header' | 'row' | 'margin-header' | 'margin-row' | 'margin-note-row'
 
-const heightOf = (kind: NotebookItemKind): number => (kind === 'header' ? NOTEBOOK_HEADER_PX : ROW_HEIGHT_PX)
+const HEIGHTS: Readonly<Record<NotebookItemKind, number>> = {
+  header: NOTEBOOK_HEADER_PX,
+  row: ROW_HEIGHT_PX,
+  'margin-header': 53,
+  'margin-row': 44,
+  'margin-note-row': 59
+}
+
+const heightOf = (kind: NotebookItemKind): number => HEIGHTS[kind]
 
 /** The top of every item, in CSS px from the list's top (running sums of the heights). */
 export function notebookOffsets(kinds: readonly NotebookItemKind[]): number[] {
@@ -112,14 +124,24 @@ export function notebookWindow(
   viewportHeight: number,
   kinds: readonly NotebookItemKind[]
 ): { start: number; end: number } {
-  const count = kinds.length
-  if (count === 0) return { start: 0, end: 0 }
+  if (kinds.length === 0) return { start: 0, end: 0 }
   let offsets = offsetCache.get(kinds)
   if (offsets === undefined) {
     offsets = notebookOffsets(kinds)
     offsetCache.set(kinds, offsets)
   }
-  const { first, past } = touching(offsets, scrollTop, viewportHeight)
+  return notebookWindowAt(offsets, scrollTop, viewportHeight)
+}
+
+/** `notebookWindow` for tops already known (F-064: from the measured heights of the Margin rows). */
+export function notebookWindowAt(
+  tops: readonly number[],
+  scrollTop: number,
+  viewportHeight: number
+): { start: number; end: number } {
+  const count = tops.length
+  if (count === 0) return { start: 0, end: 0 }
+  const { first, past } = touching(tops, scrollTop, viewportHeight)
   const end = Math.min(count, past + NOTEBOOK_OVERSCAN)
   const start = Math.max(0, Math.min(first - NOTEBOOK_OVERSCAN, end))
   return { start, end }

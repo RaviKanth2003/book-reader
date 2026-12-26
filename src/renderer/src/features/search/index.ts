@@ -16,6 +16,7 @@ import { createRef } from 'react'
 import { useStore } from 'zustand'
 import type { StoreApi } from 'zustand/vanilla'
 import { rowLabel } from '../../lib/highlight-order'
+import { endsSearch, opensSearchPanel } from '../../lib/search-dock'
 import { ocrSearchItems } from '../../lib/ocr-layout'
 import { runSearch, type PageSkip, type PageText } from '../../lib/search-runner'
 import { normalizeQuery, normalizeText } from '../../lib/search-text'
@@ -156,6 +157,11 @@ export function searchRowsSnapshot(): Array<{
   }))
 }
 
+/** Whether F-063's Search panel is the open one (Enter from the page steps only then). */
+export function searchPanelShown(): boolean {
+  return searchStore.getState().open && panels?.getState().sidePanel === 'search'
+}
+
 /** The pages of the shown spread, read from the page boxes the book view draws. */
 function shownPages(): number[] {
   return Array.from(document.querySelectorAll<HTMLElement>('[data-testid="spread-page"]')).map((el) =>
@@ -167,6 +173,7 @@ function shownPages(): number[] {
  * Called once from main.tsx: another book (or none) resets the search, and every move the reader
  * asked for shows the current match's page (a match on the shown spread changes nothing).
  * F-049: the result list opens and closes with the box.
+ * F-063: the panel is the search, so leaving it ends the search.
  */
 export function startSearch(panel: StoreApi<PanelState>): void {
   panels = panel
@@ -175,10 +182,13 @@ export function startSearch(panel: StoreApi<PanelState>): void {
     if (state.open === wasOpen) return
     wasOpen = state.open
     if (state.open) {
-      if (state.listOpen) panel.getState().setSidePanel('search')
+      if (opensSearchPanel(true, state.listOpen)) panel.getState().setSidePanel('search')
     } else if (panel.getState().sidePanel === 'search') {
       panel.getState().setSidePanel('none')
     }
+  })
+  panel.subscribe((state, before) => {
+    if (endsSearch(true, before.sidePanel, state.sidePanel, searchStore.getState().open)) closeSearch()
   })
   let document: unknown = openBookStore.getState().document
   openBookStore.subscribe((state) => {

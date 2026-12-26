@@ -65,9 +65,17 @@ import {
 } from './helpers/text-highlighter'
 import { computed, htmlTheme, THEME_NAMES, themeValue, tokenValue } from './helpers/themes'
 import { nextFrames } from './helpers/zoom'
+import { RAIL } from './helpers/view-menu'
 
 const COLOURS = ['Sunny', 'Mint', 'Sky', 'Pink', 'Lavender']
-const KEYS_LINE = 'J / K: next / previous highlight'
+/** F-063: the swatches are in the bar's mark colours (F-059's table, the light theme). */
+const MARK_COLOURS: Record<string, string> = {
+  Sunny: 'rgb(163, 122, 0)',
+  Mint: 'rgb(23, 138, 99)',
+  Sky: 'rgb(42, 127, 208)',
+  Pink: 'rgb(217, 63, 124)',
+  Lavender: 'rgb(138, 92, 240)'
+}
 
 const item = (n: number, page: number, color: string, text: string) => ({ ...sampleHighlight(n, page), color, text })
 /** The spec's five highlights. */
@@ -222,12 +230,12 @@ test.describe('highlights panel by chapter and colour', () => {
         .evaluateAll((buttons) => buttons.map((b) => b.getAttribute('aria-label')))
     ).toEqual(COLOURS.map((c) => `Show only ${c} highlights`))
     for (const colour of COLOURS) await expect(colourButton(window, colour)).toHaveAttribute('aria-pressed', 'false')
-    // F-016's swatch look: each button's round fill is its own colour's token.
+    // F-016's swatch look: each button's fill is its own colour's token (F-063: the bar's mark colours).
     for (const colour of COLOURS) {
       const fill = colourButton(window, colour).locator('span').first()
-      const token = await tokenValue(window, 'backgroundColor', `--highlight-${colour.toLowerCase()}`)
+      const token = MARK_COLOURS[colour]!
       await expect(fill, `the ${colour} swatch is drawn`).toBeVisible()
-      await expect(fill, `the ${colour} swatch is --highlight-${colour.toLowerCase()}`).toHaveCSS('background-color', token)
+      await expect(fill, `the ${colour} swatch is its mark colour`).toHaveCSS('background-color', token)
     }
 
     // No animation when the filter changes (the panel's UI rule): none starts inside the list.
@@ -555,32 +563,8 @@ test.describe('highlights panel by chapter and colour', () => {
       return { x: r.x, y: r.y, width: r.width, height: r.height }
     })()`)) as { x: number; y: number; width: number; height: number }
 
-  /** The text style of the element the selector finds, next to the muted colour and the xs size. */
-  const textStyle = (window: Page, selector: string) =>
-    window.evaluate(`(() => {
-      const cs = getComputedStyle(document.querySelector(${JSON.stringify(selector)}))
-      const probe = document.createElement('div')
-      probe.style.fontSize = 'var(--text-xs)'
-      probe.style.color = 'var(--text-muted)'
-      document.body.appendChild(probe)
-      const want = getComputedStyle(probe)
-      const result = { color: cs.color, size: cs.fontSize, muted: want.color, xs: want.fontSize }
-      probe.remove()
-      return result
-    })()`) as Promise<{ color: string; size: string; muted: string; xs: string }>
-
-  async function expectMutedXs(window: Page, selector: string): Promise<void> {
-    await expect.poll(async () => {
-      const s = await textStyle(window, selector)
-      return [s.color === s.muted, s.size === s.xs]
-    }, { message: `${selector} is --text-muted, --text-xs` }).toEqual([true, true])
-  }
-
-  const boxShadow = (window: Page, colour: string) =>
-    colourButton(window, colour).evaluate((el) => (globalThis as unknown as { getComputedStyle(e: unknown): { boxShadow: string } }).getComputedStyle(el).boxShadow)
-
-  // Catches: small or unnamed buttons; no ring (or one not in --accent); the focus ring replaced by
-  // the pressed ring; headers as buttons or body text; buttons that wrap at 640 x 480; a long title
+  // Catches: small or unnamed buttons; no frame (or one not in --text); the focus ring replaced by
+  // the pressed frame; headers as buttons or body text; buttons that wrap at 640 x 480; a long title
   // that wraps or pushes the count away; the colour row shown with no list; a title in the log.
   test('F048_AC7_lookStatesAndLogs', async () => {
     test.setTimeout(240_000)
@@ -588,7 +572,7 @@ test.describe('highlights panel by chapter and colour', () => {
     await expect(colourRow(window).getByRole('button')).toHaveCount(5)
 
     for (const theme of THEME_NAMES) {
-      // The toolbar's Theme group is hidden below 800 px (F-013): choose the theme in Settings.
+      // The theme is chosen in Settings.
       await openSettingsWithKey(window)
       await chooseSetting(window, 'Theme', theme)
       await settingsClose(window).click()
@@ -596,7 +580,7 @@ test.describe('highlights panel by chapter and colour', () => {
       await expect.poll(() => htmlTheme(window), { message: `data-theme after "${theme}"` }).toBe(themeValue(theme))
       const surface = await tokenValue(window, 'backgroundColor', '--surface')
       await expect
-        .poll(() => computed(window, 'header', 'backgroundColor'), { message: `toolbar background in ${theme}` })
+        .poll(() => computed(window, RAIL, 'backgroundColor'), { message: `rail background in ${theme}` })
         .toBe(surface)
       await expect.poll(() => listItems(window), { timeout: 15_000 }).toContain('Preface · 1')
       const side = await panelBox(window)
@@ -606,20 +590,20 @@ test.describe('highlights panel by chapter and colour', () => {
         const button = colourButton(window, colour)
         await expect(button).toHaveAttribute('aria-pressed', 'false')
         const box = (await button.boundingBox())!
-        expect(box.width, `${colour} width`).toBeGreaterThanOrEqual(24)
-        expect(box.height, `${colour} height`).toBeGreaterThanOrEqual(24)
+        expect(Math.abs(box.width - 36), `${colour} width`).toBeLessThanOrEqual(0.5)
+        expect(Math.abs(box.height - 36), `${colour} height`).toBeLessThanOrEqual(0.5)
         boxes.push(box)
       }
       expect(new Set(boxes.map((b) => Math.round(b.y))).size, `${theme}: one line of buttons`).toBe(1)
       expect(boxes[0]!.x).toBeGreaterThanOrEqual(side.x)
       expect(boxes[4]!.x + boxes[4]!.width).toBeLessThanOrEqual(side.x + side.width)
-      // 8 px gaps, left-aligned (16 px padding after the panel's 1 px border).
+      // 4 px gaps (F-063), left-aligned (16 px padding after the panel's 1 px border).
       for (let i = 1; i < boxes.length; i += 1) {
-        expect(boxes[i]!.x - (boxes[i - 1]!.x + boxes[i - 1]!.width), 'gap between buttons').toBeCloseTo(8, 0)
+        expect(boxes[i]!.x - (boxes[i - 1]!.x + boxes[i - 1]!.width), 'gap between buttons').toBeCloseTo(4, 0)
       }
       expect(boxes[0]!.x - side.x, 'left-aligned').toBeLessThanOrEqual(18)
 
-      // Headers: title at the left, count at the right, dir="auto"; one hairline above (the row's).
+      // Headers: title at the left, count at the right, dir="auto"; no line of their own.
       const lines = (await window.evaluate(`Array.from(document.querySelectorAll('[data-testid="panel-header"]')).map((header) => {
         const title = header.querySelector('[dir="auto"]')
         const h = header.getBoundingClientRect()
@@ -627,15 +611,14 @@ test.describe('highlights panel by chapter and colour', () => {
           dirAuto: title !== null,
           left: title === null ? null : title.getBoundingClientRect().left - h.left,
           right: h.right - header.lastElementChild.getBoundingClientRect().right,
-          own: getComputedStyle(header).borderTopWidth,
-          above: getComputedStyle(header.parentElement.previousElementSibling).borderBottomWidth
+          own: getComputedStyle(header).borderTopWidth
         }
-      })`)) as Array<{ dirAuto: boolean; left: number; right: number; own: string; above: string }>
+      })`)) as Array<{ dirAuto: boolean; left: number; right: number; own: string }>
       expect(lines).toHaveLength(3)
       for (const line of lines) {
-        expect(line).toMatchObject({ dirAuto: true, own: '0px', above: '1px' })
-        expect(line.left, 'title at the left').toBeLessThanOrEqual(17)
-        expect(line.right, 'count at the right').toBeLessThanOrEqual(17)
+        expect(line).toMatchObject({ dirAuto: true, own: '0px' })
+        expect(Math.abs(line.left! - 18), 'title at the left').toBeLessThanOrEqual(1)
+        expect(Math.abs(line.right - 18), 'count at the right').toBeLessThanOrEqual(1)
       }
       // A header that is the first item has no line above it.
       await pressColour(window, 'Pink')
@@ -643,11 +626,11 @@ test.describe('highlights panel by chapter and colour', () => {
       await expect(panel(window).getByTestId('panel-header')).toHaveCSS('border-top-width', '0px')
       await pressColour(window, 'Pink', false)
 
-      // The pressed ring.
-      const accent = await tokenValue(window, 'backgroundColor', '--accent')
-      expect(await boxShadow(window, 'Sunny')).not.toContain(accent)
+      // The pressed frame.
+      const ink = await tokenValue(window, 'color', '--text')
+      await expect(colourButton(window, 'Sunny'), `${theme}: no frame`).toHaveCSS('border', '2px solid rgba(0, 0, 0, 0)')
       await pressColour(window, 'Sunny')
-      await expect.poll(() => boxShadow(window, 'Sunny'), { message: `${theme}: the pressed ring` }).toContain(accent)
+      await expect(colourButton(window, 'Sunny'), `${theme}: the pressed frame`).toHaveCSS('border', `2px solid ${ink}`)
       await pressColour(window, 'Sunny', false)
 
       // The focus ring.
@@ -664,13 +647,21 @@ test.describe('highlights panel by chapter and colour', () => {
         )
         .toEqual([true, ring])
 
-      // The keys line, under the buttons.
-      await expect(keysLine(window)).toHaveText(KEYS_LINE)
-      await expectMutedXs(window, '[data-testid="panel-keys"]')
-      expect((await keysLine(window).boundingBox())!.y).toBeGreaterThanOrEqual(boxes[0]!.y + boxes[0]!.height)
+      // The keys hint, at the right on the buttons' line.
+      await expect(keysLine(window)).toHaveText('J / K to move')
+      await expect(keysLine(window)).toHaveCSS('color', await tokenValue(window, 'color', '--text-muted'))
+      await expect(keysLine(window)).toHaveCSS('font-size', '13px')
+      const hint = (await keysLine(window).boundingBox())!
+      expect(hint.x, 'right of the fifth button').toBeGreaterThanOrEqual(boxes[4]!.x + boxes[4]!.width)
+      expect(hint.y + hint.height / 2, 'on the buttons line').toBeGreaterThanOrEqual(boxes[0]!.y)
+      expect(hint.y + hint.height / 2, 'on the buttons line').toBeLessThanOrEqual(boxes[0]!.y + boxes[0]!.height)
+      expect(hint.x + hint.width, 'inside the panel').toBeLessThanOrEqual(side.x + side.width)
 
-      // Headers: headings, not buttons, muted, title left of the count.
-      await expectMutedXs(window, '[data-testid="panel-header"]')
+      // Headers: headings, not buttons, in ink at 13/600, title left of the count.
+      const header = panel(window).getByTestId('panel-header').first()
+      await expect(header).toHaveCSS('color', ink)
+      await expect(header).toHaveCSS('font-size', '13px')
+      await expect(header).toHaveCSS('font-weight', '600')
       await expect(panel(window).getByTestId('panel-header').first()).toHaveAttribute('role', 'heading')
       await expect(panel(window).getByTestId('panel-header').locator('button, [role="button"]')).toHaveCount(0)
       await expect(panel(window).getByTestId('panel-header').first()).toHaveAttribute('title', 'Preface')

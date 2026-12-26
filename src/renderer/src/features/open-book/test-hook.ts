@@ -14,7 +14,7 @@ export function installTestHook(
   target: { __bookReaderTest?: BookReaderTestHook },
   deps: {
     books: OpenBookStore
-    opener: Pick<BookOpener, 'open'>
+    opener: Pick<BookOpener, 'open' | 'openCount'>
     e2e: BookReaderE2EApi
     /** F-007: the app's highlights store and its one-shot load delay. */
     highlights: HighlightsStore
@@ -72,6 +72,9 @@ export function installTestHook(
     scrubber: BookReaderTestHook['scrubber']
     /** F-069: the Margin Library's shelves as drawn (features/library/shelf-hook.ts). */
     libraryShelves: BookReaderTestHook['libraryShelves']
+    /** F-070: the open book's pictures (features/library/open-pages-store.ts). */
+    openBookPages: BookReaderTestHook['openBookPages']
+    holdOpenPages: BookReaderTestHook['holdOpenPages']
     /** F-039: the bookmarks' state, panel rows and test-only load delay (features/bookmarks). */
     bookmarks: Pick<BookReaderTestHook, 'getBookmarks' | 'setBookStateLoadDelay' | 'bookmarksRows'>
     /** F-041: the fullscreen flag and the controls shown. */
@@ -91,6 +94,7 @@ export function installTestHook(
     setCurrentPage: (n) => books.getState().setCurrentPage(n),
     // Main allows the path (a .pdf in test-fixtures/ or the temp folder) as if the user had
     // chosen it; then the normal open flow runs.
+    bookOpenCount: () => opener.openCount(),
     openPath: async (path) => {
       await e2e.allowOpenPath(path)
       return opener.open(path)
@@ -139,7 +143,7 @@ export function installTestHook(
           title: cardTitle(titles[book.path] ?? book.title, book.fileName)
         })),
         // F-012: the Recent list as the page has it.
-        recent: recent.map(({ path, fileName, page, pageCount, exists, title }) => ({
+        recent: recent.map(({ path, fileName, page = 1, pageCount = 0, exists, title }) => ({
           fileName,
           page,
           pageCount,
@@ -171,6 +175,8 @@ export function installTestHook(
     setPeekDelay: (ms) => deps.setPeekDelay(ms),
     scrubber: () => deps.scrubber(),
     libraryShelves: () => deps.libraryShelves(),
+    openBookPages: () => deps.openBookPages(),
+    holdOpenPages: (hold) => deps.holdOpenPages(hold),
     ...deps.bookmarks,
     fullscreen: () => deps.fullscreen(),
     controls: () => deps.controls()

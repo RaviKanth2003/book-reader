@@ -1,8 +1,8 @@
-// Helpers for F-031's e2e: the "Your data" section of the Settings dialog, the saved files on disk,
+// Helpers for F-031's e2e: the "Your data" section of the Settings screen, the saved files on disk,
 // backup files, and waiting for the app to quit.
 //
 // The UI's test contract (the builder must give the elements these names):
-//   group "Your data"                       in the Settings dialog (role group, accessible name), last group
+//   group "Your data"                       in the Settings screen (role group, accessible name), last group
 //   buttons "Back up…" and "Restore…"       inside it (the real ellipsis character)
 //   [data-testid="data-result"]             the result line under the buttons: its text is the message;
 //        data-status="success" | "error"    (success: check icon, error: danger icon)

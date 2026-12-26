@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
 import { expectHistory, jumpHistory } from './helpers/back-after-jump'
-import { expectInnerSize, expectNoPageErrors, expectShown, setContentSize, shownPages, type Box } from './helpers/book-spread'
-import { BOOKMARKS_BUTTON_LABEL, PANEL_SHORTCUT as BOOKMARKS_SHORTCUT } from './helpers/bookmarks'
+import { expectInnerSize, expectNoPageErrors, expectShown, setContentSize, shownPages } from './helpers/book-spread'
+import { PANEL_SHORTCUT as BOOKMARKS_SHORTCUT } from './helpers/bookmarks'
 import { CONTENTS_BUTTON_LABEL, SHORTCUT as CONTENTS_SHORTCUT } from './helpers/contents-panel'
 import { book, generated } from './helpers/fixtures'
 import { enterFullscreen, expectFullscreen } from './helpers/fullscreen'
@@ -45,8 +45,6 @@ const ALL_PAGES = [1, 2, 3, 4, 5, 6, 7, 8]
 
 const pagesOf = async (window: Page): Promise<number[]> => (await searchRows(window)).map((r) => r.page)
 const shownNumbers = async (window: Page): Promise<number[]> => (await shownPages(window)).map((p) => p.page)
-const overlaps = (a: Box, b: Box): boolean =>
-  a.x < b.x + b.width - 0.5 && b.x < a.x + a.width - 0.5 && a.y < b.y + b.height - 0.5 && b.y < a.y + a.height - 0.5
 
 test.describe('search result list', () => {
   let launches: LaunchedApp[] = []
@@ -72,7 +70,7 @@ test.describe('search result list', () => {
   }
 
   // Wrong implementation caught: a snippet cut from the lowercased text (the mark reads "page 6"), a row
-  // without F-040's page label, or a list button that also closes the box.
+  // without F-040's page label, or a list that stays after it is closed.
   test('F049_AC1_listButtonShowsEveryMatchWithSnippet', async () => {
     const launched = await start()
     const { window } = launched
@@ -81,12 +79,7 @@ test.describe('search result list', () => {
     await typeQuery(window, 'Page 6')
     await waitSearchDone(window)
 
-    await expect(listButton(window)).toHaveAttribute('aria-label', 'Show results list (1 match)')
-    await expect(listButton(window)).toHaveAttribute('aria-pressed', 'false')
     await openResults(window)
-    await expect(listButton(window)).toHaveAttribute('aria-label', 'Hide results list')
-    await expect(listButton(window)).toHaveAttribute('aria-pressed', 'true')
-    await expect(resultsTitle(window)).toHaveText('Search results (1)')
     await expect(mountedRows(window)).toHaveCount(1)
     await expect.poll(() => countText(window)).toBe('1 of 1')
     await expect(resultRow(window, 0).getByText('3 · page 6', { exact: true })).toBeVisible()
@@ -102,15 +95,9 @@ test.describe('search result list', () => {
     await waitSearchDone(window)
     await expect(resultRow(window, 0).locator('mark')).toHaveText('Page 6')
 
-    await listButton(window).click()
+    await closeResultsButton(window).click()
     await expect(resultsPanel(window)).toHaveCount(0)
-    await expect(searchBox(window), 'the box stays open').toBeVisible()
-    await expect(listButton(window)).toHaveAttribute('aria-pressed', 'false')
     expect(await searchRows(window), 'no rows while the panel is closed').toEqual([])
-
-    await typeQuery(window, 'zzzqqq')
-    await waitSearchDone(window)
-    await expect(listButton(window)).toHaveAttribute('aria-label', 'Show results list')
     await expectNoPageErrors(launched)
   })
 
@@ -166,8 +153,8 @@ test.describe('search result list', () => {
     await expectNoPageErrors(launched)
   })
 
-  // Wrong implementation caught: rows that outlive the query or the book, a panel left open when the box
-  // closes, a memory reset by closing the box or by Escape in the list, or one saved across restarts.
+  // Wrong implementation caught: rows that outlive the query or the book, a query lost by closing the
+  // panel, an Escape on a row that closes it at once, or a list saved across restarts.
   test('F049_AC3_listFollowsQueryBoxAndBook', async () => {
     test.setTimeout(180_000)
     const launched = await start()
@@ -179,7 +166,9 @@ test.describe('search result list', () => {
     await typeQuery(window, 'Page')
     await waitSearchDone(window)
     await expect.poll(() => pagesOf(window), { message: 'a new query fills the list anew' }).toEqual(ALL_PAGES)
-    await expect(resultsTitle(window)).toHaveText('Search results (8)')
+    await expect(resultsTitle(window)).toHaveText('Search')
+    await expect.poll(() => countText(window)).toBe('6 of 8')
+    await expect(listButton(window)).toHaveCount(0)
 
     await typeQuery(window, 'zzzqqq')
     await waitSearchDone(window)
@@ -188,75 +177,73 @@ test.describe('search result list', () => {
 
     await typeQuery(window, '')
     await expect(resultsPanel(window).getByText(TYPE_SENTENCE, { exact: true })).toBeVisible()
-    await expect(resultsTitle(window)).toHaveText('Search results')
+    await expect.poll(() => countText(window)).toBe('')
 
-    const bothClosed = async (): Promise<void> => {
-      await expect(searchBox(window)).toHaveCount(0)
+    const closed = async (): Promise<void> => {
       await expect(resultsPanel(window)).toHaveCount(0)
+      await expect(listButton(window)).toHaveCount(0)
     }
-    const reopenWithList = async (): Promise<void> => {
+    // Closing ended the search (F-063): the panel comes back with an empty, focused field.
+    const reopenEmpty = async (): Promise<void> => {
       await openSearch(window)
-      await expect(resultsPanel(window), 'the list is remembered').toBeVisible()
+      await expect(searchInput(window)).toBeFocused()
+      await expect(searchInput(window)).toHaveValue('')
+      await expect(resultsPanel(window).getByText(TYPE_SENTENCE, { exact: true })).toBeVisible()
+      await expect(mountedRows(window)).toHaveCount(0)
+      await expect(listButton(window)).toHaveCount(0)
+    }
+    const typeAgain = async (): Promise<void> => {
+      await typeQuery(window, 'Page')
+      await waitSearchDone(window)
+      await expect.poll(() => pagesOf(window)).toEqual(ALL_PAGES)
     }
 
-    // Escape in the input, and the box's close button.
-    await searchInput(window).focus()
-    await window.keyboard.press('Escape')
-    await bothClosed()
-    await reopenWithList()
-    await closeSearchButton(window).click()
-    await bothClosed()
-    await reopenWithList()
-
-    // Escape in the list is a step back, not a choice.
+    // Escape in the input, and the panel's close button.
     await typeQuery(window, 'Page')
     await waitSearchDone(window)
-    await resultButton(window, 0).focus()
-    await window.keyboard.press('Escape')
-    await expect(resultsPanel(window)).toHaveCount(0)
-    await expect(searchInput(window)).toBeFocused()
-    await window.keyboard.press('Escape')
-    await bothClosed()
-    await reopenWithList()
-
-    // The panel's own close button is a choice.
-    await closeResultsButton(window).click()
-    await expect(resultsPanel(window)).toHaveCount(0)
-    await expect(searchInput(window)).toBeFocused()
-    await window.keyboard.press('Escape')
-    await openSearch(window)
-    await expect(resultsPanel(window), 'stays closed after the close button').toHaveCount(0)
-
-    // So is the box's list button.
-    await openResults(window)
-    await listButton(window).click()
-    await expect(resultsPanel(window)).toHaveCount(0)
     await searchInput(window).focus()
     await window.keyboard.press('Escape')
-    await openSearch(window)
-    await expect(resultsPanel(window), 'stays closed after the list button').toHaveCount(0)
+    await closed()
+    await reopenEmpty()
+    await typeAgain()
+    await closeSearchButton(window).click()
+    await closed()
+    await reopenEmpty()
+    await typeAgain()
+
+    // Escape on a row is a step back to the field; the next one closes the panel.
+    await resultButton(window, 0).focus()
+    await window.keyboard.press('Escape')
+    await expect(resultsPanel(window)).toBeVisible()
+    await expect.poll(() => pagesOf(window)).toEqual(ALL_PAGES)
+    await expect(searchInput(window)).toBeFocused()
+    await window.keyboard.press('Escape')
+    await closed()
 
     // Another book, with rows on screen.
     await openResults(window)
+    await expect(listButton(window)).toHaveCount(0)
     await typeQuery(window, 'Page')
     await waitSearchDone(window)
     await expect(mountedRows(window).first()).toBeVisible()
     expect(await openPath(window, generated('two-pages.pdf'))).toBe('opened')
-    await bothClosed()
+    await closed()
     expect(await searchRows(window)).toEqual([])
-    await reopenWithList()
+    await openSearch(window)
     await expect(resultsPanel(window).getByText(TYPE_SENTENCE, { exact: true })).toBeVisible()
     await expect(mountedRows(window)).toHaveCount(0)
     await expectNoPageErrors(launched)
 
-    // A restart: the list is closed again.
+    // A restart: nothing is kept.
     await launched.close({ keepUserData: true })
     const again = await start({ userDataDir: launched.userDataDir })
     // The first search jumped to page 6, and that is the saved reading position (F-014).
     await openBookAt(again, generated(OUTLINE), { page: 6 })
-    await openSearch(again.window)
-    await expect(listButton(again.window)).toHaveAttribute('aria-pressed', 'false')
     await expect(resultsPanel(again.window)).toHaveCount(0)
+    await openSearch(again.window)
+    await expect(listButton(again.window)).toHaveCount(0)
+    await expect(resultsPanel(again.window).getByText(TYPE_SENTENCE, { exact: true })).toBeVisible()
+    await expect(mountedRows(again.window)).toHaveCount(0)
     await expectNoPageErrors(again)
   })
 
@@ -276,7 +263,7 @@ test.describe('search result list', () => {
       const read = () => {
         if (globalThis.__sample) return
         const rows = document.querySelectorAll('[data-testid="search-results"] [data-row-index]')
-        const spinner = document.querySelector('[data-testid="search-box"] .lucide-loader-circle')
+        const spinner = document.querySelector('[data-testid="search-results"] .lucide-loader-circle')
         const state = globalThis.__bookReaderTest.searchState()
         if (rows.length === 0 || !spinner || !state.running) return
         const all = globalThis.__bookReaderTest.searchRows()
@@ -293,7 +280,7 @@ test.describe('search result list', () => {
 
     expect((await searchState(window)).count).toBe(1000)
     expect(await searchRows(window)).toHaveLength(1000)
-    await expect(resultsTitle(window)).toHaveText(/^Search results \(1,?000\)$/)
+    await expect.poll(() => countText(window)).toMatch(/ of 1,?000$/)
     await scrollResults(window, 1_000_000)
     await expect(resultRow(window, 999)).toBeVisible()
     await expect(resultRow(window, 999)).toHaveAttribute('aria-posinset', '1000')
@@ -346,10 +333,6 @@ test.describe('search result list', () => {
     const highlights = window.getByTestId('highlights-panel')
     await window.keyboard.press(HIGHLIGHTS_SHORTCUT)
     await expect(highlights).toBeVisible()
-    await openSearch(window)
-    await typeQuery(window, 'Page')
-    await waitSearchDone(window)
-    await expect(highlights, 'from 900 px up the search box leaves the panel open').toBeVisible()
     await waitShownRendered(window, 2)
     // The prerender goes on after the shown pages: wait until the list of rendered pages stands still.
     await expect
@@ -360,6 +343,9 @@ test.describe('search result list', () => {
       })
       .toBe(true)
     const rendered = await renderedPages(window)
+    await openSearch(window)
+    await typeQuery(window, 'Page')
+    await waitSearchDone(window)
     await openResults(window)
     await expect(highlights).toHaveCount(0)
     expect(await renderedPages(window)).toEqual(rendered)
@@ -371,7 +357,7 @@ test.describe('search result list', () => {
     const others = [
       { testId: 'highlights-panel', key: HIGHLIGHTS_SHORTCUT, button: HIGHLIGHTS_BUTTON_LABEL },
       { testId: 'contents-panel', key: CONTENTS_SHORTCUT, button: CONTENTS_BUTTON_LABEL },
-      { testId: 'bookmarks-panel', key: BOOKMARKS_SHORTCUT, button: BOOKMARKS_BUTTON_LABEL }
+      { testId: 'bookmarks-panel', key: BOOKMARKS_SHORTCUT, button: 'Bookmarks' }
     ]
     for (const other of others) {
       for (const via of ['key', 'button'] as const) {
@@ -382,19 +368,18 @@ test.describe('search result list', () => {
         await press()
         await expect(window.getByTestId(other.testId), `${other.testId} by ${via}`).toBeVisible()
         await expect(resultsPanel(window)).toHaveCount(0)
-        await expect(searchBox(window)).toBeVisible()
-        expect((await searchState(window)).count).toBe(8)
         await press()
         await expect(window.getByTestId(other.testId)).toHaveCount(0)
         await openResults(window)
-        await expect.poll(() => rowInView(window, 7), { message: 'the current row is in view again' }).toBe(true)
-        await expect(resultButton(window, 7)).toHaveAttribute('aria-current', 'true')
       }
     }
 
     // Arrows, Home and End move in the list and don't turn the page (away from the first and last page).
     await setCurrentPage(window, 4)
     await expectShown(window, [4, 5])
+    // Opening another panel ended the search (F-063 AC-4): the query is typed again.
+    await typeQuery(window, 'Page')
+    await waitSearchDone(window)
     const shown = await shownNumbers(window)
     await scrollResults(window, 0)
     await resultButton(window, 0).focus()
@@ -420,13 +405,12 @@ test.describe('search result list', () => {
 
     await resultButton(window, 1).focus()
     await window.keyboard.press('Escape')
-    await expect(resultsPanel(window)).toHaveCount(0)
-    await expect(searchBox(window)).toBeVisible()
+    await expect(resultsPanel(window)).toBeVisible()
     await expect(searchInput(window)).toBeFocused()
     await window.keyboard.press('Escape')
     await expect(searchBox(window)).toHaveCount(0)
 
-    // Fullscreen: Escape closes the list only.
+    // Fullscreen: Escape on a row goes to the field only.
     await setCurrentPage(window, 2)
     await enterFullscreen(window)
     await openSearch(window)
@@ -435,7 +419,7 @@ test.describe('search result list', () => {
     await waitSearchDone(window)
     await resultButton(window, 1).focus()
     await window.keyboard.press('Escape')
-    await expect(resultsPanel(window)).toHaveCount(0)
+    await expect(resultsPanel(window)).toBeVisible()
     await expect(searchInput(window)).toBeFocused()
     await window.waitForTimeout(500) // leaving fullscreen is not instant: give a wrong one time to show
     await expectFullscreen(window, true)
@@ -483,29 +467,20 @@ test.describe('search result list', () => {
     await typeQuery(window, 'Page')
     await waitSearchDone(window)
     await openResults(window)
-    await expect(searchBox(window), 'the list is the one panel beside the box').toBeVisible()
+    await expect(searchBox(window), 'the box and the list are one panel').toBeVisible()
     await expect(mountedRows(window).first()).toBeVisible()
 
     // Polled: the panel slides in.
-    await expect
-      .poll(async () => {
-        const box = (await searchBox(window).boundingBox())!
-        const panel = (await resultsPanel(window).boundingBox())!
-        return overlaps(box, panel)
-      })
-      .toBe(false)
+    await expect.poll(async () => (await resultsPanel(window).boundingBox())!.x).toBeCloseTo(56, 0)
     const box = (await searchBox(window).boundingBox())!
     const panel = (await resultsPanel(window).boundingBox())!
     const main = (await window.getByRole('main', { name: 'Reading area' }).boundingBox())!
-    expect(main.width, 'the panel lies over the page').toBeCloseTo(640, 0)
-    expect(panel.x + panel.width, 'the panel is on the right edge').toBeCloseTo(640, 0)
+    expect(main.width, 'the panel lies over the page').toBeCloseTo(640 - 56, 0)
+    expect(panel.x, 'the panel is beside the rail').toBeCloseTo(56, 0)
     expect(panel.width).toBeCloseTo(320, 0)
     expect(box.x, 'the box is inside the window').toBeGreaterThanOrEqual(-0.5)
     const input = (await searchInput(window).boundingBox())!
     expect(input.width, 'the input is usable').toBeGreaterThanOrEqual(127.5)
-    for (const part of [resultsTitle(window), closeResultsButton(window)]) {
-      expect(overlaps(box, (await part.boundingBox())!), 'the box does not cover the header').toBe(false)
-    }
 
     const rows = await searchRows(window)
     expect(rows).toHaveLength(8)

@@ -45,22 +45,24 @@ export function specStatus(spec) {
 /** true for a built feature, false for one that is not built yet, undefined for any other status. */
 export function isBuilt(status) {
   if (/^(done|in-review|in-progress)(?![\w-])/.test(status ?? '')) return true
-  if (/^(draft|ready)(?![\w-])/.test(status ?? '')) return false
+  if (/^(draft|ready|dropped)(?![\w-])/.test(status ?? '')) return false
   return undefined
 }
 
 /**
  * What stops a full e2e run, for the feature specs ({ id, text }): a built feature with no
  * regression case and no reason, or with an AC without a test, a status nobody knows, and a
- * `draft` or `ready` spec that already has AC tests (its status was probably not updated).
+ * `draft`, `ready` or `dropped` spec that already has AC tests (its status was probably not updated). A
+ * `retired` feature is no longer in the app: nothing is asked of it, whatever tests are left.
  */
 export function suiteProblems(specs, list, testNames) {
   const problems = []
   for (const { id, text } of specs) {
     const status = specStatus(text)
+    if (/^retired(?![\w-])/.test(status ?? '')) continue
     const built = isBuilt(status)
     if (built === undefined) {
-      problems.push(`${id}: unknown status "${status ?? '(none)'}" (use draft, ready, in-progress, in-review or done).`)
+      problems.push(`${id}: unknown status "${status ?? '(none)'}" (use draft, ready, in-progress, in-review, done, retired or dropped).`)
     }
     const acTest = new RegExp(`${id.replace('-', '')}_AC\\d+_`)
     if (built === false && testNames.some((t) => acTest.test(t.name))) {

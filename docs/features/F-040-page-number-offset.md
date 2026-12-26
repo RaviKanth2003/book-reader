@@ -74,6 +74,8 @@ Out:
   shows. Given spread [2, 3], the indicator reads `ii–1 (2–3 of 4)`; given [1], `i (1 of 4)`. On
   spread [2, 3] the row reads "PDF page 2 is printed page" (the lower page of the spread) in
   left-to-right and in right-to-left; setting works the same in a right-to-left book.
+  (Changed by F-067, 2026-12-26: go-to-page is drawn above a staying message, so `Set printed page
+  number…` can always be clicked; the message's `Dismiss` still takes a click.)
 - AC-2 (the rule, pure): Given `applyPageOffset(null, 2, 4)`, then it returns
   `['i', 'ii', '1', '2']`; with offset 0 it returns `null` (the plain form: `Page 3`, "3 of 4"); with
   offset 4 on 12 pages the first four are `i`, `ii`, `iii`, `iv` and page 5 is `1`; given real

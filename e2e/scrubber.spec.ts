@@ -15,6 +15,7 @@ import {
   OUTLINE_ROWS,
   setOutlineDelay
 } from './helpers/contents-panel'
+import { ribbon } from './helpers/bookmarks'
 import { book, BOOK_PAGES, generated } from './helpers/fixtures'
 import { addViaStore, getHighlights, settledHighlights } from './helpers/highlights'
 import { sampleHighlight, writeHighlightsFile } from './helpers/highlights-file'
@@ -29,7 +30,7 @@ import {
   sendLinkDialogInput,
   stubOpenExternal
 } from './helpers/links'
-import { arrow, blur, expectIndicator, expectPageText, goToInput, indicator, setDirection } from './helpers/navigation'
+import { arrow, blur, expectPageText, goToInput, indicator, setDirection } from './helpers/navigation'
 import { getOpenBook, openPath, setCurrentPage, setReadDelay, toastTexts } from './helpers/open-book'
 import { renderedPages, waitShownRendered } from './helpers/render-window'
 import {
@@ -37,7 +38,6 @@ import {
   clickPage,
   drawnBar,
   expectPreview,
-  hideDelay,
   hoverBar,
   markPages,
   pagePart,
@@ -47,15 +47,12 @@ import {
   scrubber,
   slider,
   trackY,
-  watchHideDelay,
   xOfPage,
   type BookChapter,
   type Direction,
   type TrackBox
 } from './helpers/scrubber'
 import { SERIAL } from './helpers/serial'
-import { htmlLook } from './helpers/look'
-import { chooseSetting, openSettingsWithKey, settingsDialog, toolbarLayout } from './helpers/settings'
 import { chooseTheme, expectThemeApplied, THEME_NAMES, tokenValue, type ThemeName } from './helpers/themes'
 
 const ATOMIC = 'Atomic Habits by James Clear.pdf'
@@ -102,6 +99,22 @@ async function stableRendered(window: Page, mustInclude: number): Promise<number
     }
   }
   return last
+}
+
+/** F-059: the bar's chapter line, then its page button: together the words the indicator had. */
+async function expectIndicator(window: Page, text: string) {
+  await expect
+    .poll(
+      () =>
+        window.evaluate(`(() => {
+          const chapter = document.querySelector('[data-testid="bar-chapter"]')
+          const pill = document.querySelector('[data-testid="page-indicator"]')
+          if (!pill) return ''
+          return (chapter ? chapter.textContent + ' · ' : '') + pill.textContent
+        })()`),
+      { timeout: 15_000 }
+    )
+    .toBe(text)
 }
 
 // ---- AC-1 ------------------------------------------------------------------------------------
@@ -153,7 +166,7 @@ test('F038_AC1_indicatorPerSpread', async () => {
   await expectIndicator(window, '2–3 of 119')
   await setCurrentPage(window, 4)
   await expectPageText(window, '4–5 of 119')
-  await expect(indicator(window)).toHaveText(/\S · 4–5 of 119$/)
+  await expect(window.getByTestId('bar-chapter'), 'a chapter line stands before the pages').toHaveText(/\S · \S/)
 })
 
 // ---- AC-2 ------------------------------------------------------------------------------------
@@ -178,9 +191,9 @@ async function pillLayout(window: Page): Promise<PillLayout> {
   const pageBox = await pagePart(window).boundingBox()
   if (!pill || !previous || !next || !pageBox) throw new Error('the indicator row is not on screen')
   const inside = (await window.evaluate(`(() => {
-    const pill = document.querySelector('[data-testid="page-indicator"]')
+    const shortened = document.querySelectorAll('[data-testid="page-indicator"] *, [data-testid="bar-chapter"] *')
     const page = document.querySelector('[data-testid="indicator-page"]')
-    const cut = Array.from(pill.querySelectorAll('*'))
+    const cut = Array.from(shortened)
       .filter((el) => getComputedStyle(el).textOverflow === 'ellipsis' && el.scrollWidth > el.clientWidth)
       .map((el) => el.textContent)
     return { pageScroll: page.scrollWidth, pageClient: page.clientWidth, cut }
@@ -234,8 +247,8 @@ test('F038_AC2_smallWindowNeverCutsPagePart', async () => {
         await expect(indicator(window), what).toHaveAttribute('title', `${chapter.title} — Go to page (Ctrl+G)`)
 
         const l = await pillLayout(window)
-        expect(l.pill.x, `${what}: right of the previous strip`).toBeGreaterThanOrEqual(l.previousRight - 0.5)
-        expect(l.pill.x + l.pill.width, `${what}: left of the next strip`).toBeLessThanOrEqual(l.nextLeft + 0.5)
+        expect(l.pill.x, `${what}: right of the previous arrow`).toBeGreaterThanOrEqual(l.previousRight - 0.5)
+        expect(l.pill.x + l.pill.width, `${what}: left of the next arrow`).toBeLessThanOrEqual(l.nextLeft + 0.5)
         expect(l.pill.height, `${what}: one line`).toBeLessThan(48)
         expect(l.pageBox.height, `${what}: the page part is one line`).toBeLessThan(28)
         expect(l.pageScroll, `${what}: the page part is not cut`).toBeLessThanOrEqual(l.pageClient)
@@ -252,11 +265,16 @@ test('F038_AC2_smallWindowNeverCutsPagePart', async () => {
       if (withBack) await expect(backButton(window)).toHaveCount(1)
       else await expect(backButton(window)).toHaveCount(0)
     }
-    const { header, items } = await toolbarLayout(window)
-    expect(header.scrollWidth, 'no clipped toolbar control').toBeLessThanOrEqual(header.clientWidth)
-    for (const item of items) {
-      expect(Math.abs(item.centerY - items[0]!.centerY), `toolbar is one row: ${item.label}`).toBeLessThanOrEqual(2)
-      expect(item.right, `toolbar: ${item.label} inside`).toBeLessThanOrEqual(header.right + 0.5)
+    const bar = (await window.locator('[data-margin-bar]').boundingBox())!
+    const controls = await window.locator('[data-margin-bar] :is(button, [role="slider"])').all()
+    expect(controls.length, 'the bar has its arrows, page button and track').toBeGreaterThanOrEqual(4)
+    for (const control of controls) {
+      const box = (await control.boundingBox())!
+      const label = (await control.getAttribute('aria-label')) ?? (await control.textContent())
+      expect(box.x, `bar: ${label} inside the window`).toBeGreaterThanOrEqual(-0.5)
+      expect(box.x + box.width, `bar: ${label} inside the window`).toBeLessThanOrEqual(640.5)
+      expect(box.y, `bar: ${label} inside the bar`).toBeGreaterThanOrEqual(bar.y - 0.5)
+      expect(box.y + box.height, `bar: ${label} inside the window`).toBeLessThanOrEqual(480.5)
     }
   }
   expect(cutSomewhere, 'at least one long chapter title was shortened with an ellipsis').toBeGreaterThan(0)
@@ -337,31 +355,6 @@ async function expectHigherPageOfSpread(window: Page): Promise<void> {
   await expect(slider(window)).toHaveAttribute('aria-valuenow', '5')
 }
 
-/** The longest opacity fade (delay + duration, s) over the slider, its ancestors and descendants. */
-function fadeSeconds(window: Page): Promise<number> {
-  return window.evaluate(`(() => {
-    const bar = document.querySelector('[role="slider"][aria-label="Position in book"]')
-    const all = [bar, ...bar.querySelectorAll('*')]
-    for (let el = bar.parentElement; el; el = el.parentElement) all.push(el)
-    const list = (value) => value.split(',').map((v) => v.trim())
-    let longest = 0
-    for (const el of all) {
-      const style = getComputedStyle(el)
-      const durations = list(style.transitionDuration)
-      const delays = list(style.transitionDelay)
-      list(style.transitionProperty).forEach((property, i) => {
-        if (property !== 'opacity' && property !== 'all') return
-        const seconds = parseFloat(durations[i % durations.length]) + parseFloat(delays[i % delays.length])
-        longest = Math.max(longest, seconds)
-      })
-      if (style.animationName !== 'none') {
-        longest = Math.max(longest, parseFloat(style.animationDuration) + parseFloat(style.animationDelay))
-      }
-    }
-    return longest
-  })()`) as Promise<number>
-}
-
 test('F038_AC3_marksShownMirroredAndRemoved', SERIAL, async () => {
   test.setTimeout(180_000)
   const userDataDir = await makeUserDataDir()
@@ -386,32 +379,13 @@ test('F038_AC3_marksShownMirroredAndRemoved', SERIAL, async () => {
   await blur(window)
   await window.emulateMedia({ reducedMotion: 'no-preference' })
 
-  // Hidden until the pointer is in the row; shown within 200 ms of entering it.
+  // The track is always drawn (F-059 AC-1); the label shows over the track only.
   const box = (await readyScrubber(window)).trackBox
-  expect((await scrubber(window))!.visible, 'hidden before the pointer enters').toBe(false)
-  await expect.poll(() => barOpacity(window)).toBe(0)
-  await window.evaluate(`(() => {
-    globalThis.__shown = { moved: null, shown: null }
-    window.addEventListener('pointermove', () => {
-      if (globalThis.__shown.moved === null) globalThis.__shown.moved = performance.now()
-    }, true)
-    const timer = setInterval(() => {
-      const s = globalThis.__shown
-      if (s.moved !== null && globalThis.__bookReaderTest.scrubber().visible) {
-        s.shown = performance.now()
-        clearInterval(timer)
-      }
-    }, 5)
-  })()`)
-  // Into the row, above the track itself (the row is 48 px, its bottom 12 px are the bar).
-  await window.mouse.move(box.x + 20, box.y - 20)
-  await expect.poll(() => window.evaluate(`globalThis.__shown.shown`), { timeout: 5_000 }).not.toBeNull()
-  const times = (await window.evaluate(`globalThis.__shown`)) as { moved: number; shown: number }
-  expect(times.shown - times.moved, 'shown within 200 ms').toBeLessThanOrEqual(200)
-  // Fully opaque within 200 ms too. The fade's declared length is read, not timed: a quiet test
-  // window draws its frames late, so a stopwatch on the opacity measures the machine.
-  expect(await fadeSeconds(window), 'fully opaque within 200 ms: the fade with its delay').toBeLessThanOrEqual(0.2)
+  expect((await scrubber(window))!.visible, 'drawn before the pointer enters').toBe(true)
   await expect.poll(() => barOpacity(window)).toBe(1)
+  await expect(window.getByTestId('scrubber-label'), 'no label before the pointer').toHaveCount(0)
+  await window.mouse.move(box.x + 20, box.y + box.height / 2)
+  await expect(window.getByTestId('scrubber-label')).toBeVisible()
 
   await expect.poll(async () => markPages(await scrubber(window), 'chapter')).toEqual([2, 4, 8])
   await expect.poll(async () => markPages(await scrubber(window), 'highlight')).toEqual([2, 5, 6, 7])
@@ -441,16 +415,11 @@ test('F038_AC3_marksShownMirroredAndRemoved', SERIAL, async () => {
   await pause(2000)
   expect((await scrubber(window))!.visible, 'still shown with the pointer on the pill').toBe(true)
 
-  // Leaving the row: hidden 1,500 ms later, not at once.
-  // Timed inside the page, so a slow test process can't stretch it; the room above 1,500 ms is for
-  // the browser's timer throttling in a quiet window.
-  await watchHideDelay(window)
+  // Leaving the track: the label hides, the track stays.
   await window.mouse.move(400, 300)
-  await expect.poll(() => hideDelay(window), { timeout: 8_000, message: 'the bar is hidden' }).not.toBeNull()
-  const delay = (await hideDelay(window))!
-  expect(delay, 'not hidden before 1,500 ms').toBeGreaterThanOrEqual(1_450)
-  expect(delay, 'hidden soon after 1,500 ms').toBeLessThanOrEqual(3_000)
-  await expect.poll(() => barOpacity(window)).toBe(0)
+  await expect(window.getByTestId('scrubber-label')).toHaveCount(0)
+  expect((await scrubber(window))!.visible).toBe(true)
+  expect(await barOpacity(window)).toBe(1)
 })
 
 test('F038_AC3_noBarWithoutUse', async () => {
@@ -654,9 +623,18 @@ test('F038_AC5_tabSliderAndPreview', async () => {
   const { window } = await start(outlinePdf())
   await setCurrentPage(window, 2)
   await expectIndicator(window, 'Preface · ends here · i–ii (2–3 of 8)')
+  // The bar's order is track, ribbon, page numbers (F-059 AC-1).
   await indicator(window).focus()
-  await window.keyboard.press('Tab')
+  await window.keyboard.press('Shift+Tab')
+  await expect(ribbon(window)).toBeFocused()
+  await window.keyboard.press('Shift+Tab')
   const bar = slider(window)
+  await expect(bar).toBeFocused()
+  await window.keyboard.press('Tab')
+  await window.keyboard.press('Tab')
+  await expect(indicator(window)).toBeFocused()
+  await window.keyboard.press('Shift+Tab')
+  await window.keyboard.press('Shift+Tab')
   await expect(bar).toBeFocused()
   await expect.poll(async () => (await scrubber(window))?.visible).toBe(true)
   await expect.poll(() => barOpacity(window)).toBe(1)
@@ -929,23 +907,32 @@ test('F038_AC7_drawnBarUsesTokens', async () => {
   await addViaStore(window, { kind: 'text', page: 6, rects: [[72, 500, 300, 514]], text: 'Mark 6' })
   await setCurrentPage(window, 4)
 
-  const check = async (theme: ThemeName, look: 'classic' | 'japanese'): Promise<void> => {
+  const check = async (theme: ThemeName): Promise<void> => {
     await blur(window)
     await hoverBar(window)
     await expect(async () => {
       const bar = await drawnBar(window)
       const token = (name: string): Promise<string> => tokenValue(window, 'backgroundColor', name)
+      // The mark tokens are the bar's own.
+      const barToken = (name: string): Promise<string> =>
+        window.evaluate(`(() => {
+          const probe = document.createElement('span')
+          probe.style.backgroundColor = 'var(${name})'
+          document.querySelector('[data-margin-bar]').appendChild(probe)
+          const value = getComputedStyle(probe).backgroundColor
+          probe.remove()
+          return value
+        })()`) as Promise<string>
       const surface = await token('--surface')
       const ring = `${surface} 0px 0px 0px 1px`
-      const where = `${theme}, ${look}`
-      expect(bar.track?.color, `${where}: track`).toBe(await token('--border'))
+      const where = theme
+      expect(bar.track?.color, `${where}: track`).toBe(await token('--text-muted'))
       expect(bar.fill?.color, `${where}: fill`).toBe(await token('--accent'))
       expect(bar.knobs.map((k) => k.color), `${where}: knob`).toEqual([await token('--accent')])
       expect(bar.knobs[0]!.shadow, `${where}: knob ring`).toContain(ring)
-      const muted = await token('--text-muted')
-      expect(bar.ticks.map((t) => t.color), `${where}: ticks`).toEqual([muted, muted, muted])
-      expect(bar.dots.map((d) => d.color), `${where}: dot`).toEqual([await token('--text')])
-      expect(bar.dots[0]!.shadow, `${where}: dot ring`).toContain(ring)
+      const ink = await barToken('--mark-ink')
+      expect(bar.ticks.map((t) => t.color), `${where}: ticks`).toEqual([ink, ink, ink])
+      expect(bar.dots.map((d) => d.color), `${where}: dot`).toEqual([await barToken('--mark-sunny')])
       expect(bar.label?.text, `${where}: the hover label is drawn`).toContain('of 8')
       expect(bar.label!.color, `${where}: label text`).toBe(await token('--text'))
       expect(bar.label!.background, `${where}: label background`).toBe(await token('--surface-raised'))
@@ -955,14 +942,8 @@ test('F038_AC7_drawnBarUsesTokens', async () => {
   for (const theme of THEME_NAMES) {
     await chooseTheme(window, theme)
     await expectThemeApplied(window, theme)
-    await check(theme, 'classic')
+    await check(theme)
   }
-  await openSettingsWithKey(window)
-  await chooseSetting(window, 'Look', 'Japanese')
-  await window.keyboard.press('Escape')
-  await expect(settingsDialog(window)).toBeHidden()
-  await expect.poll(() => htmlLook(window)).toBe('japanese')
-  await check('Dark', 'japanese')
 })
 
 test('F038_AC7_reducedMotionAndManyPages', SERIAL, async () => {

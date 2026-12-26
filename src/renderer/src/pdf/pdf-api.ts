@@ -26,6 +26,7 @@ import { normalizeText } from '../lib/search-text'
 import { buildOutline } from './outline'
 import { resolvePageLinks } from './page-links'
 import type {
+  BookPagesOptions,
   CoverBox,
   CoverCanvas,
   OcrImage,
@@ -100,6 +101,13 @@ export interface PdfApi {
    * PdfLoadError, or AbortError when `signal` aborts.
    */
   readCoverTitle(bytes: Uint8Array, signal?: AbortSignal): Promise<string | null>
+  /**
+   * F-070: loads `bytes` (taken over) once, reports the table of contents, draws the chosen pages
+   * one after another on one detached canvas as WebP, then frees the canvas and destroys the
+   * document, also on failure. Counts in coverStats' maxLoadedAtOnce, not in `made`. Rejects as
+   * renderCover.
+   */
+  renderBookPages(bytes: Uint8Array, options: BookPagesOptions): Promise<Array<{ page: number; blob: Blob }>>
   /** F-011: covers made, and the most cover documents loaded at the same time. */
   coverStats(): { made: number; maxLoadedAtOnce: number }
   /**
@@ -722,6 +730,68 @@ export function createPdfApi(deps: PdfApiDeps): PdfApi {
     }
   }
 
+  async function renderBookPages(
+    bytes: Uint8Array,
+    options: BookPagesOptions
+  ): Promise<Array<{ page: number; blob: Blob }>> {
+    const { signal } = options
+    const checkAbort = (): void => {
+      if (signal.aborted) throw abortError('The page pictures were cancelled.')
+    }
+    checkAbort()
+    const doc = await loadDocument(bytes)
+    coversLoaded += 1
+    maxCoversLoaded = Math.max(maxCoversLoaded, coversLoaded)
+    const canvas = deps.createCanvas()
+    let handle: RenderHandle | undefined
+    const onAbort = (): void => handle?.cancel()
+    signal.addEventListener('abort', onAbort)
+    try {
+      checkAbort()
+      const state = documents.get(doc)
+      if (state === undefined) throw new TypeError('renderBookPages: the document went away')
+      // One page's size at a time: getPageSizes would load every page.
+      const sizeOf = async (n: number): Promise<Size> => {
+        const page = await state.engineDoc.getPage(n)
+        return pageSizeFromView(page.view, page.rotate, page.userUnit)
+      }
+      // A failed read is logged by getOutline; the pages are still drawn.
+      const outline = await doc.getOutline().catch(() => null)
+      checkAbort()
+      if (outline !== null) options.onOutline(outline, doc.pageCount)
+      const wanted = await options.choose(doc.pageCount, sizeOf)
+      const pictures: Array<{ page: number; blob: Blob }> = []
+      for (const { page, maxWidth, maxHeight } of wanted) {
+        checkAbort()
+        const size = await sizeOf(page)
+        checkAbort()
+        const scale = Math.min(maxWidth / size.width, maxHeight / size.height)
+        const cssWidth = Math.min(maxWidth, size.width * scale)
+        const cssHeight = Math.min(maxHeight, size.height * scale)
+        handle = renderPage(doc, page, canvas, { cssWidth, cssHeight, maxPixels: cssWidth * cssHeight })
+        const outcome = await handle.done
+        checkAbort()
+        if (outcome === 'cancelled') throw abortError('The page pictures were cancelled.')
+        const blob = await canvas.toBlob('image/webp', 0.8)
+        checkAbort()
+        if (blob === null) throw new PageRenderError(page)
+        pictures.push({ page, blob })
+      }
+      return pictures
+    } finally {
+      signal.removeEventListener('abort', onAbort)
+      handle?.cancel()
+      canvas.width = 0
+      canvas.height = 0
+      try {
+        await doc.destroy()
+      } catch {
+        // The pictures are done or failed already; a failing cleanup must not hide that.
+      }
+      coversLoaded -= 1
+    }
+  }
+
   // F-019: OCR renders drawing right now (the test hook reads it).
   let ocrRendersActive = 0
 
@@ -948,6 +1018,7 @@ export function createPdfApi(deps: PdfApiDeps): PdfApi {
     renderTextLayer,
     renderCover,
     readCoverTitle,
+    renderBookPages,
     coverStats: () => ({ made: coversMade, maxLoadedAtOnce: maxCoversLoaded }),
     renderForOcr,
     ocrRenderActive: () => ocrRendersActive > 0

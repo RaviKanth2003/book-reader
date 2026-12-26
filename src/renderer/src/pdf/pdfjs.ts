@@ -4,6 +4,7 @@ import { getDocument, GlobalWorkerOptions, TextLayer, type PageViewport, type PD
 // starts it through a one-line blob: module (allowed by `worker-src 'self' blob:`).
 import workerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url'
 import type { EngineDocument, EngineLoadingTask, EnginePage, PdfEngine } from './engine'
+import { stagedTextLayer } from './staged-text-layer'
 
 GlobalWorkerOptions.workerSrc = workerUrl
 
@@ -63,10 +64,13 @@ export const pdfjsEngine: PdfEngine = {
   },
   // F-008. The casts are safe by construction: pdf-api.ts passes the text content and the viewport
   // that this engine's own page gave, and index.ts only accepts HTMLElement containers.
+  // F-024: built off the page (staged-text-layer.ts says why).
   createTextLayer: ({ textContent, container, viewport }) =>
-    new TextLayer({
-      textContentSource: textContent as TextContentSource,
-      container: container as HTMLElement,
-      viewport: viewport as PageViewport
-    })
+    stagedTextLayer<ChildNode, HTMLElement>(container as HTMLElement, document.createElement('div'), (stage) =>
+      new TextLayer({
+        textContentSource: textContent as TextContentSource,
+        container: stage,
+        viewport: viewport as PageViewport
+      })
+    )
 }

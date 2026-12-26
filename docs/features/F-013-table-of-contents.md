@@ -6,6 +6,9 @@ status: done (gate v0.4 passed 2026-11-28; Fable for the learner)
 depends_on: [F-025, F-010, F-004]
 ---
 
+(Changed by F-067, 2026-12-26: Contents is a panel on the left, opened from the rail (F-063); the
+640 x 480 rule is F-063 AC-6.)
+
 ## User story
 As a reader of long technical and non-fiction books, I want a sidebar with the book's chapters
 that takes me to one with a click and shows which chapter I'm in, so that I can move around a
@@ -146,3 +149,6 @@ Out (goes to docs/backlog.md):
 
 ## Open questions
 (none; release doc open question 4 decides the dock)
+
+## Changed by F-063 (2026-12-26)
+In the Margin look the panel stands at the left, beside the rail; a row is 36 px with the page label at the right in Mono, the current chapter in 600 with a 2 px ink bar. Classic and Japanese: unchanged.

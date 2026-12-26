@@ -37,6 +37,7 @@ import { createOutbox } from './ipc/outbox'
 import { registerSavedIpc } from './ipc/saved-ipc'
 import { registerOutboxSubscription } from './ipc/subscriptions'
 import { registerRelocateIpc } from './ipc/relocate-ipc'
+import { registerShelvesIpc } from './ipc/shelves-ipc'
 import { registerTestAllowOpenPath } from './ipc/test-allow-open-path'
 import { registerTestReadPdf } from './ipc/test-read-pdf'
 import { createDialogView, dialogPageUrl } from './link-question/dialog-view'
@@ -52,6 +53,7 @@ import { createAppNotebook } from './notebook'
 import { createOcr, createOcrCache } from './ocr'
 import { createSessionBooks } from './session-books'
 import { createRelocate, createRelocateFailureSwitch } from './relocate/relocate'
+import { createShelves } from './shelves/shelves'
 import { createAppSavedFiles, type AppSavedFiles } from './saved/app-files'
 import type { SavedFile } from './saved/saved-file'
 import { createTitlesFile, type TitlesFile } from './saved/titles-file'
@@ -388,6 +390,9 @@ if (!app.requestSingleInstanceLock()) {
       log
     })
 
+    // F-057: the reader's own shelves.
+    const shelves = createShelves({ settings: files.settings, library, books: states, log })
+
     // F-030: relocate a Missing Recent book; writes through the two modules' own storages.
     const relocateFailure = testMode ? createRelocateFailureSwitch() : null
     const relocate = createRelocate({
@@ -465,7 +470,12 @@ if (!app.requestSingleInstanceLock()) {
         }
       }),
       registerBookStateIpc(win, states, log),
-      registerRelocateIpc(win, relocate),
+      // F-057: no shelf change runs while relocate writes the same book's file.
+      registerRelocateIpc(win, {
+        ...relocate,
+        relocate: (oldPath, identity) => shelves.exclusive(() => relocate.relocate(oldPath, identity))
+      }),
+      registerShelvesIpc(win, shelves),
       registerHighlightsIpc(win, bookHighlights),
       // F-019: the OCR cache of the books loaded this session.
       registerOcrIpc(win, ocr),
@@ -554,6 +564,7 @@ if (!app.requestSingleInstanceLock()) {
           bookStates: states,
           isKnownPath: (path) => library.isKnownPath(path),
           keyOf: (path) => library.bookKeyOfKnown(path),
+          offerPaths: (paths) => library.setNotebookPaths(paths),
           log
         })
       )

@@ -145,3 +145,8 @@ Out (goes to docs/backlog.md):
 
 ## Open questions
 (none)
+
+## Changed by F-057 (2026-12-26)
+`createSavedFile`: a strict patch (`rejectOnSaveFailure`) whose save fails puts back only its own
+fields. Fields patched meanwhile keep their new value and the file is saved once more; `flush` waits
+for that second save. Strict patches of one field run one at a time (the callers' queues).

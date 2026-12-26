@@ -23,6 +23,16 @@ export type OpenOutcome = 'opened' | 'unchanged' | 'failed' | 'superseded'
 export interface BookReaderTestHook {
   /** F-069: the Margin Library's shelves as drawn: file stems, a pile top to bottom (Reading now: the open book first). */
   libraryShelves(): { name: string; boards: number; piles: string[][] }[]
+  /** F-070: what lies on the Margin Library's open book; `pages` is in reading order. */
+  openBookPages(): {
+    pages: number[]
+    direction: 'ltr' | 'rtl'
+    chapter: string | null
+    renders: number
+    state: 'none' | 'waiting' | 'ready' | 'failed'
+  }
+  /** F-070: while held, the pictures' job waits before reading the book. */
+  holdOpenPages(hold: boolean): void
   /** F-041: whether the page is fullscreen. */
   fullscreen(): boolean
   /** F-041: which controls are shown; arrowStart is the previous-page arrow, arrowEnd the next-page one. */
@@ -82,6 +92,8 @@ export interface BookReaderTestHook {
     rows: number
     unreadable: number
     truncated: { shown: number; total: number } | null
+    /** F-051: what the filter box holds. */
+    filter: string
   }
   /** F-050: the listed rows in display order (`bookTitle` is the group's title as shown). */
   notebookRows(): Array<{
@@ -93,6 +105,8 @@ export interface BookReaderTestHook {
   }>
   /** F-050: delays the NEXT `notebook:load` result by `ms` (like setHighlightsLoadDelay). */
   setNotebookDelay(ms: number): void
+  /** F-051: how many opens got past the opener's "already open" check. */
+  bookOpenCount(): number
   /** F-050: the NEXT `notebook:load` rejects with an Error whose message is `reason`. */
   failNextNotebookLoad(reason?: string): void
   /**
@@ -210,7 +224,7 @@ export interface HookBox {
   height: number
 }
 /** F-011: `libraryState().books[].cover` (the `data-cover` values of a card). */
-export type LibraryCoverState = 'loading' | 'shown' | 'damaged' | 'password' | 'not-pdf' | 'unreadable'
+export type LibraryCoverState = 'loading' | 'shown' | 'plain' | 'damaged' | 'password' | 'not-pdf' | 'unreadable'
 /** F-023: the test-mode fields `settings` also registers under BOOK_READER_E2E=1 (strings, default ''). */
 export interface TestSettings {
   testA: string

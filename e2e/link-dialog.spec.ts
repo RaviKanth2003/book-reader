@@ -35,36 +35,36 @@ import { getZoom, scrollState } from './helpers/zoom'
 const URL_EXAMPLE = 'https://example.com/'
 const TITLE = 'Open this link in your browser?'
 
-// tokens.md, per theme (plus --scrim, which F-028 adds: plan, spec problem 6).
+// Margin's tokens per theme (styles.css, F-058): a slip with an ink edge (--focus-ring), plus --scrim.
 const TOKENS: Record<ThemeName, Record<string, string>> = {
   Light: {
     surfaceRaised: '#FFFFFF',
-    border: '#E4DFF5',
-    text: '#2B2440',
+    border: '#14171A',
+    text: '#14171A',
     surface: '#FFFFFF',
-    accent: '#6D4AFF',
+    accent: '#14171A',
     accentContrast: '#FFFFFF',
-    focusRing: '#6D4AFF',
-    scrim: '#2B244066'
+    focusRing: '#14171A',
+    scrim: '#14171A66'
   },
   Sepia: {
-    surfaceRaised: '#FFFAEF',
-    border: '#E3D5B8',
-    text: '#3E2F1C',
-    surface: '#FBF5E6',
-    accent: '#7A4FE0',
-    accentContrast: '#FFFFFF',
-    focusRing: '#7A4FE0',
-    scrim: '#3E2F1C66'
+    surfaceRaised: '#F3EAD3',
+    border: '#2B2416',
+    text: '#2B2416',
+    surface: '#F3EAD3',
+    accent: '#2B2416',
+    accentContrast: '#F3EAD3',
+    focusRing: '#2B2416',
+    scrim: '#2B241666'
   },
   Dark: {
-    surfaceRaised: '#131019',
-    border: '#3A3450',
-    text: '#EDE9F7',
+    surfaceRaised: '#000000',
+    border: '#FFFFFF',
+    text: '#D9D9D9',
     surface: '#000000',
-    accent: '#9B87FF',
-    accentContrast: '#17141F',
-    focusRing: '#B1A1FF',
+    accent: '#D9D9D9',
+    accentContrast: '#000000',
+    focusRing: '#FFFFFF',
     scrim: '#00000099'
   }
 }
@@ -117,7 +117,7 @@ function problems(snapshot: DialogSnapshot, t: Record<string, string>): string[]
     colorDiff('Cancel background', snapshot.cancel?.bg, t.surface),
     colorDiff('backdrop', snapshot.backdropBg, t.scrim)
   ]
-  if (snapshot.dialog?.radius !== '20px') list.push(`dialog radius: ${String(snapshot.dialog?.radius)}`)
+  if (snapshot.dialog?.radius !== '4px') list.push(`dialog radius: ${String(snapshot.dialog?.radius)}`)
   return list.filter((p) => p !== '')
 }
 
@@ -128,7 +128,7 @@ function focusRingProblems(
   if (button === null) return ['the focused button is missing']
   const list: string[] = []
   if (button.outlineWidth !== '2px') list.push(`outline width ${button.outlineWidth}`)
-  if (button.outlineStyle !== 'solid') list.push(`outline style ${button.outlineStyle}`)
+  if (button.outlineStyle !== 'dashed') list.push(`outline style ${button.outlineStyle}`)
   const diff = colorDiff('focus ring', button.outlineColor, ring)
   if (diff !== '') list.push(diff)
   return list

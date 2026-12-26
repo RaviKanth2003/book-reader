@@ -5,9 +5,28 @@
 // <html data-fullscreen>, [data-overlay="toolbar|indicator|arrowStart|arrowEnd"].
 import { expect, type Locator, type Page } from '@playwright/test'
 import { blur } from './navigation'
+import { openViewMenu, viewMenu } from './view-menu'
 
-export const ENTER_LABEL = 'Fullscreen (F11)'
-export const LEAVE_LABEL = 'Leave fullscreen (F11)'
+/** The View menu's last button; "F11" stands behind the words. */
+export const ENTER_LABEL = 'Fullscreen'
+export const LEAVE_LABEL = 'Leave fullscreen'
+export const fullscreenButton = (window: Page, label: typeof ENTER_LABEL | typeof LEAVE_LABEL): Locator =>
+  viewMenu(window).locator('button[data-menu-action]').filter({ hasText: new RegExp(`^${label}`) })
+
+/** Opens the View menu and clicks the button, which closes the menu. The rail must be on screen. */
+export async function clickFullscreen(window: Page, label: typeof ENTER_LABEL | typeof LEAVE_LABEL): Promise<void> {
+  await openViewMenu(window)
+  await expect(fullscreenButton(window, label), `the View menu has "${label}"`).toHaveCount(1)
+  await fullscreenButton(window, label).click()
+  await expect(viewMenu(window)).toHaveCount(0)
+}
+
+/** In fullscreen: the pointer at the left edge brings the rail back, ready to be clicked. */
+export async function railBack(window: Page): Promise<void> {
+  await window.mouse.move(4, 400)
+  await expectControls(window, { toolbar: true, indicator: true, arrowStart: true, arrowEnd: true })
+}
+
 export const TOAST = 'Press Esc or F11 to leave fullscreen'
 
 export interface Controls {
@@ -124,10 +143,10 @@ export async function elapsed(window: Page): Promise<number> {
   return window.evaluate(`globalThis.__f041Clock.ms`) as Promise<number>
 }
 
-/** Whether focus sits on a toolbar, indicator-row or arrow control. */
+/** Whether focus sits on a rail, bar or arrow control. */
 export const focusOnAControl = (window: Page): Promise<boolean> =>
   window.evaluate(
-    `!!document.activeElement.closest('header, [data-overlay], [data-testid="page-indicator"]') ||
+    `!!document.activeElement.closest('[data-overlay], [data-testid="page-indicator"]') ||
       /spread$/.test(document.activeElement.getAttribute('aria-label') || '')`
   ) as Promise<boolean>
 

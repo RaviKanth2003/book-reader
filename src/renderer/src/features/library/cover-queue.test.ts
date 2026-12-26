@@ -123,6 +123,27 @@ describe('cover queue', () => {
     expect(h.warn).not.toHaveBeenCalled()
   })
 
+  // Catches: a share book nobody looked at yet shown as "Can't be read" (main answers its read with
+  // `notOpened`); a real failed read still gets the error.
+  it('F012_backlog_unopenedShareBookGetsNoErrorState', async () => {
+    const share = '\\\\nas\\books\\far.pdf'
+    const failed = { ok: false, fileName: 'x.pdf', reason: 'unreadable' } as const
+    const h = harness({
+      read: (p) => Promise.resolve(p === share ? { ...failed, path: p, notOpened: true } : { ...failed, path: p })
+    })
+    const queue = createCoverQueue({ ...h.deps, titleFailureShows: () => true })
+    queue.enqueue(share)
+    queue.enqueue(path('broken'))
+    await queue.idle()
+    expect(h.finalStates()).toEqual({ [share]: 'plain', [path('broken')]: { error: 'unreadable' } })
+
+    h.needs.mockReturnValue('title')
+    queue.request(share)
+    await queue.idle()
+    expect(h.finalStates()[share]).toBe('plain')
+    expect(h.render).not.toHaveBeenCalled()
+  })
+
   it('F011_AC2_queueCancelAbortsRunningAndDropsWaiting', async () => {
     // a render that finishes only when told to, and ignores the abort (the worst case)
     let finish!: (result: { blob: Blob; title: string | null }) => void
@@ -435,7 +456,7 @@ describe('cover queue: a title that cannot be read (F-060)', () => {
     await queue.idle()
   }
 
-  // Catches: a Margin spine that never turns white for a damaged book, Classic cards turning into
+  // Catches: a Margin spine that never turns white for a damaged book, a card with no spine turning into
   // error covers, a cancelled read marked as a damaged book.
   it('F060_AC5_titleFailureSetsReasonOnlyInMargin', async () => {
     const margin = harness({ read: failing, needs: () => 'title' })
@@ -445,9 +466,9 @@ describe('cover queue: a title that cannot be read (F-060)', () => {
       [path('broken')]: { error: 'damaged' }
     })
 
-    const classic = harness({ read: failing, needs: () => 'title' })
-    await titleItems({ ...classic.deps, readTitle: damaged, titleFailureShows: () => false })
-    expect(classic.setState).not.toHaveBeenCalled()
+    const hidden = harness({ read: failing, needs: () => 'title' })
+    await titleItems({ ...hidden.deps, readTitle: damaged, titleFailureShows: () => false })
+    expect(hidden.setState).not.toHaveBeenCalled()
 
     const cancelled = harness({ read: failing, needs: () => 'title' })
     const queue = createCoverQueue({
@@ -461,5 +482,189 @@ describe('cover queue: a title that cannot be read (F-060)', () => {
     queue.enqueue(path('broken'))
     await queue.idle()
     expect(cancelled.setState).not.toHaveBeenCalled()
+  })
+})
+
+describe('cover queue: the open book (F-070)', () => {
+  /** An open-book job that ends only when told to (also after an abort: the worst case). */
+  function openJob(key: string, events: string[]) {
+    let resolve!: () => void
+    let reject!: (error: unknown) => void
+    const signals: AbortSignal[] = []
+    const timedOut = vi.fn<() => void>()
+    const failed = vi.fn<(error: unknown) => void>()
+    const run = vi.fn((signal: AbortSignal) => {
+      events.push(`job ${key}`)
+      signals.push(signal)
+      return new Promise<void>((res, rej) => {
+        resolve = res
+        reject = rej
+      })
+    })
+    return {
+      job: { key, run, timedOut, failed },
+      run,
+      timedOut,
+      failed,
+      signal: (): AbortSignal => signals[0]!,
+      finish: (): void => resolve(),
+      fail: (error: unknown): void => reject(error)
+    }
+  }
+
+  /** Deps without timers; a cover's render waits for `release(path)` when `held` names it. */
+  function quietDeps(events: string[], held: string[] = []) {
+    const gates = new Map<string, () => void>()
+    let current = ''
+    const base = harness()
+    const deps: CoverQueueDeps = {
+      ...base.deps,
+      read: async (p) => {
+        current = p
+        events.push(`read ${win32.basename(p)}`)
+        return okRead(p)
+      },
+      render: async () => {
+        const p = current
+        if (held.includes(win32.basename(p))) await new Promise<void>((done) => gates.set(win32.basename(p), done))
+        return { blob: new Blob([WEBP]), title: null }
+      },
+      save: async () => undefined
+    }
+    return { deps, release: (name: string): void => gates.get(name)?.() }
+  }
+
+  const settle = async (): Promise<void> => {
+    for (let i = 0; i < 20; i++) await vi.advanceTimersByTimeAsync(0)
+  }
+
+  // Catches: the job jumping in beside the running item or after the titles, ahead of the record's
+  // cover, no 15 s limit or one counted from the request, a slow job blocking the queue for ever, a
+  // second document loaded while the cancelled one is still open, the old book's job left running.
+  it('F070_AC6_openJobOrderTimeoutCancel', async () => {
+    vi.useFakeTimers()
+    try {
+      const events: string[] = []
+      const { deps, release } = quietDeps(events, ['a.pdf'])
+      const queue = createCoverQueue(deps)
+      const first = openJob('one', events)
+      queue.enqueue(path('a'))
+      queue.enqueue(path('b'))
+      queue.setOpenJob(first.job)
+      queue.request(path('c'))
+      await settle()
+      // the running item is not interrupted, and nothing runs beside it
+      expect(events).toEqual(['read a.pdf'])
+      // waiting does not count against the job's 15 s
+      await vi.advanceTimersByTimeAsync(20_000)
+      release('a.pdf')
+      await settle()
+      expect(events).toEqual(['read a.pdf', 'read c.pdf', 'job one'])
+
+      // the same book again: nothing happens
+      const again = openJob('one', events)
+      queue.setOpenJob(again.job)
+      await vi.advanceTimersByTimeAsync(14_999)
+      expect(first.signal().aborted).toBe(false)
+      expect(first.timedOut).not.toHaveBeenCalled()
+      await vi.advanceTimersByTimeAsync(1)
+      expect(first.signal().aborted).toBe(true)
+      expect(first.timedOut).toHaveBeenCalledTimes(1)
+      // one document at a time: the next item waits for the cancelled job to settle
+      await settle()
+      expect(events).toEqual(['read a.pdf', 'read c.pdf', 'job one'])
+      first.fail(Object.assign(new Error('aborted'), { name: 'AbortError' }))
+      await settle()
+      expect(events).toEqual(['read a.pdf', 'read c.pdf', 'job one', 'read b.pdf'])
+      expect(first.failed).not.toHaveBeenCalled()
+      expect(again.run).not.toHaveBeenCalled()
+
+      // a job that ends in time is never timed out later
+      const quick = openJob('two', events)
+      queue.setOpenJob(quick.job)
+      await settle()
+      quick.finish()
+      await settle()
+      await vi.advanceTimersByTimeAsync(60_000)
+      expect(quick.timedOut).not.toHaveBeenCalled()
+      expect(quick.signal().aborted).toBe(false)
+
+      // a job that throws is told so, and the queue goes on
+      const broken = openJob('three', events)
+      queue.setOpenJob(broken.job)
+      await settle()
+      const error = new Error('boom')
+      broken.fail(error)
+      await settle()
+      expect(broken.failed).toHaveBeenCalledWith(error)
+      queue.enqueue(path('d'))
+      await settle()
+      expect(events.at(-1)).toBe('read d.pdf')
+
+      // another book, no book, and cancel(): the running job is aborted, neither callback runs
+      const next = openJob('next', events)
+      const stops: Array<[string, () => void]> = [
+        ['other', () => queue.setOpenJob(next.job)],
+        ['none', () => queue.setOpenJob(null)],
+        ['cancel', () => queue.cancel()]
+      ]
+      for (const [name, stop] of stops) {
+        const running = openJob(`stopped-${name}`, events)
+        queue.setOpenJob(running.job)
+        await settle()
+        expect(running.run, name).toHaveBeenCalledTimes(1)
+        stop()
+        expect(running.signal().aborted, name).toBe(true)
+        running.finish()
+        await settle()
+        await vi.advanceTimersByTimeAsync(60_000)
+        expect(running.failed, name).not.toHaveBeenCalled()
+        expect(running.timedOut, name).not.toHaveBeenCalled()
+        if (name === 'other') {
+          // the new book's job started after the old one settled
+          expect(next.run).toHaveBeenCalledTimes(1)
+          next.finish()
+          await settle()
+        }
+      }
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  // Catches (F-070 code review finding 1): after a new scan, the 15 s limit running while the job
+  // still waits for the old queue's cancelled load, so a fast book keeps plain sheets for the
+  // session; a second document loaded before the old one has settled.
+  it('F070_AC6_openJobLimitStartsAfterTheOldQueueSettles', async () => {
+    vi.useFakeTimers()
+    try {
+      const events: string[] = []
+      const { deps, release } = quietDeps(events, ['a.pdf'])
+      const old = createCoverQueue(deps)
+      old.enqueue(path('a'))
+      await settle()
+      old.cancel()
+
+      const next = createCoverQueue(deps, old.idle())
+      const job = openJob('one', events)
+      next.setOpenJob(job.job)
+      next.enqueue(path('b'))
+      await vi.advanceTimersByTimeAsync(20_000)
+      expect(job.timedOut).not.toHaveBeenCalled()
+      expect(events).toEqual(['read a.pdf'])
+
+      release('a.pdf')
+      await settle()
+      expect(events).toEqual(['read a.pdf', 'job one'])
+      await vi.advanceTimersByTimeAsync(14_999)
+      expect(job.timedOut).not.toHaveBeenCalled()
+      await vi.advanceTimersByTimeAsync(1)
+      expect(job.timedOut).toHaveBeenCalledTimes(1)
+      job.finish()
+      await settle()
+      expect(events).toEqual(['read a.pdf', 'job one', 'read b.pdf'])
+    } finally {
+      vi.useRealTimers()
+    }
   })
 })

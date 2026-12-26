@@ -2,7 +2,7 @@
 id: F-063
 title: Panels on the left, one Search panel
 release: v0.12
-status: ready
+status: done (review)
 depends_on: [F-010, F-013, F-014, F-039, F-047, F-048, F-049, F-058, F-059, F-061]
 ---
 
@@ -110,6 +110,9 @@ Out:
   `-highlights.png`, `-bookmarks.png`, `-search.png`; 1280 x 800, Light); at Gate 2 the
   ui-designer agent holds them beside `DetailPanels` and lists every difference, and the product
   owner decides each.
+  (Changed by F-067, 2026-12-26: there is no Classic to choose. The panels open on the left and
+  Search is one panel, always; the four pictures stand. The sentences in this spec about what
+  Classic and Japanese keep no longer apply.)
 
 ## Data and interfaces
 - No saved data, no IPC, no new setting, **no key gains or loses a meaning** (`Ctrl+F` still
@@ -139,7 +142,7 @@ no match, capped, pages skipped or failed.
 - F-059's bar spans the reading view right of the panel; under 900 px the panel covers the bar's
   left end while open (it was the right end): the keys still work.
 - The Library over a book hides the panel with the reading view, as today; `Ctrl+F` there does
-  what it does today.
+  what it does today. (Changed by F-051, 2026-12-26: on the Notebook it goes to the filter box.)
 - A long chapter title or bookmark label: one line with an ellipsis, the full text on hover.
 - A book without highlights, contents or bookmarks: today's empty states in the new box.
 - The View menu (F-061) and a panel: opening the menu leaves the panel; the menu lies over it.
@@ -190,6 +193,22 @@ Decided by the product-owner agent; checked against `docs/process.md` §4, every
    its own copy of the dock class (`w-80`, `border-l`, `max-[899px]:right-0`); the search box is
    a child of the reading area; the rail carries `data-overlay="toolbar"`; `sidePanel` has
    `'search'` since F-049. F-070 and F-057 touch none of these files.
+
+## As built (Gate 2, product owner, 2026-12-26)
+- **A bookmark row shows its ribbon and one label** (`i · page 2`, F-039's `rowLabel`), at 15 px,
+  with no second page column: AC-2's "the page in Mono muted" could not be met, because a bookmark
+  has one string and no name (F-039 decision 6).
+- **`Escape` in the field and `Close` leave the focus on the page; a rail click leaves it on that
+  button.** AC-4's "exactly as closing the search box does today" was wrong: the box gives the
+  focus to its button. Classic keeps that.
+- **`Enter` and `Shift+Enter` step through the matches from the page too**, in Margin, while the
+  Search panel is open and the focus is not on a button, link, field or slider (AC-4; F-004's
+  input map has the row).
+- **A highlight row says `Page 2`** (F-040's form, as today) and is 76 px high whatever it holds
+  (the windowed list); chapter headers keep F-048's `· n`; the count line keeps F-014's words.
+  The header keeps today's Export control, an icon button, until F-055.
+- Known, not blocking: the rail button's hover tip lies over the open panel's rows while the
+  pointer rests on the button (backlog, fast lane).
 
 ## Open questions
 None.

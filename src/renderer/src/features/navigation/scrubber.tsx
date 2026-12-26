@@ -197,7 +197,7 @@ export function Scrubber({
       aria-valuenow={currentPage}
       aria-valuetext={valueText}
       title="Position in book — drag or use the arrow keys"
-      className={`${bar ? 'relative h-9 min-w-40 flex-1' : 'absolute inset-x-0 bottom-0 h-3'} cursor-pointer touch-none select-none focus-visible:-outline-offset-2 motion-safe:transition-opacity motion-safe:duration-150 ${visible ? 'opacity-100' : 'opacity-0'}`}
+      className={`${bar ? 'relative h-9 min-w-[clamp(64px,calc(64px+(100vw-640px)*0.37),160px)] flex-1' : 'absolute inset-x-0 bottom-0 h-3'} cursor-pointer touch-none select-none focus-visible:-outline-offset-2 motion-safe:transition-opacity motion-safe:duration-150 ${visible ? 'opacity-100' : 'opacity-0'}`}
       onFocus={() => setFocused(true)}
       onBlur={() => {
         setFocused(false)

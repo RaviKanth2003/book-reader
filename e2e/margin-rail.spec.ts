@@ -18,7 +18,7 @@ import { PDFDict, PDFDocument, PDFName } from '@cantoo/pdf-lib'
 import { readBookState } from './helpers/book-state'
 import { expectInnerSize, expectShown, setContentSize, shownPages, waitRendered, type Box } from './helpers/book-spread'
 import { closeContents, outlinePdf } from './helpers/contents-panel'
-import { stubOpenDialog } from './helpers/dialog'
+import { dialogCalls, stubOpenDialog } from './helpers/dialog'
 import { at, startAt } from './helpers/evening'
 import {
   armClock,
@@ -38,13 +38,9 @@ import { htmlLook } from './helpers/look'
 import { NOTEBOOK_EMPTY, emptyState, notebookBody } from './helpers/notebook'
 import { arrow, blur, indicator } from './helpers/navigation'
 import { getOpenBook, openPath, setCurrentPage } from './helpers/open-book'
-import {
-  chooseSetting,
-  openSettingsWithKey,
-  readSettingsFile,
-  settingsDialog,
-  writeSettingsFile
-} from './helpers/settings'
+import { oldSettingsDialog, readSettingsFile, writeSettingsFile } from './helpers/settings'
+import { settingsScreen } from './helpers/settings-screen'
+import { closeSearchButton } from './helpers/search'
 import { expectedTitleOf, metaTitleOf } from './helpers/titles'
 import { htmlTheme } from './helpers/themes'
 import { getZoom } from './helpers/zoom'
@@ -59,7 +55,7 @@ const FRAME_INK: Record<string, string> = {
   dark: 'rgb(255, 255, 255)'
 }
 
-const BOOK_RAIL = ['Library', 'Notebook', 'Search', 'Contents', 'Highlights', 'Bookmarks', 'View', 'Settings']
+const BOOK_RAIL = ['Library', 'Notebook', 'Search', 'Contents', 'Highlights', 'Bookmarks', 'Margin notes', 'View', 'Settings']
 const BARE_RAIL = ['Library', 'Notebook', 'Settings']
 const MENU_NAMES = [
   'Zoom out',
@@ -186,6 +182,19 @@ async function expectOn(button: Locator, on: boolean, what: string): Promise<voi
   await expect.poll(() => framed(button), { message: `${what}: 2 px ink frame` }).toBe(on)
 }
 
+/** At 640 x 480: exactly these rail buttons, inside the rail and the window, each one open to a click. */
+async function expectRailInside480(window: Page, names: string[]): Promise<void> {
+  expect(await visibleRailNames(window)).toEqual(names)
+  for (const name of names) {
+    const button = await boxOf(railButton(window, name), name)
+    expect(button.x, name).toBeGreaterThanOrEqual(0)
+    expect(button.x + button.width, `${name} is inside the rail`).toBeLessThanOrEqual(56)
+    expect(button.y, name).toBeGreaterThanOrEqual(0)
+    expect(button.y + button.height, `${name} is inside a 480 px window`).toBeLessThanOrEqual(480)
+    expect(await takesClicks(railButton(window, name)), `${name} takes clicks`).toBe(true)
+  }
+}
+
 const pageBoxes = async (window: Page): Promise<Box[]> => (await shownPages(window)).map((p) => p.box)
 
 const currentPage = async (window: Page): Promise<number | undefined> => (await getOpenBook(window))?.currentPage
@@ -237,6 +246,7 @@ test('F061_AC1_rail', async () => {
     ['Contents', 'Contents (Ctrl+Shift+C)'],
     ['Highlights', 'Highlights (Ctrl+Shift+H)'],
     ['Bookmarks', 'Bookmarks (Ctrl+Shift+B)'],
+    ['Margin notes', 'Margin notes (M)'],
     ['Settings', 'Settings (Ctrl+,)'],
     ['Notebook', 'Notebook'],
     ['View', 'View']
@@ -256,13 +266,27 @@ test('F061_AC1_rail', async () => {
 
   await setContentSize(app, 640, 480)
   await expectInnerSize(window, 640, 480)
-  expect(await visibleRailNames(window)).toEqual(BOOK_RAIL)
-  for (const name of BOOK_RAIL) {
-    const button = await boxOf(railButton(window, name), name)
-    expect(button.x, name).toBeGreaterThanOrEqual(0)
-    expect(button.y, name).toBeGreaterThanOrEqual(0)
-    expect(button.y + button.height, `${name} is inside a 480 px window`).toBeLessThanOrEqual(480)
+  await expectRailInside480(window, BOOK_RAIL)
+  // F-067, for F011_AC3 and F013_AC1 at 640 x 480: the bar's controls are inside the window too, and nothing lies over them.
+  await expect(bar(window)).toBeVisible()
+  const controlsOfBar = [
+    arrow(window, 'Previous spread'),
+    window.getByRole('slider', { name: 'Position in book', exact: true }),
+    indicator(window),
+    arrow(window, 'Next spread')
+  ]
+  for (const [i, control] of controlsOfBar.entries()) {
+    const box = await boxOf(control, `bar control ${i + 1}`)
+    expect(box.x, `bar control ${i + 1}: left`).toBeGreaterThanOrEqual(56 - 1)
+    expect(box.x + box.width, `bar control ${i + 1}: right`).toBeLessThanOrEqual(640 + 1)
+    expect(box.y + box.height, `bar control ${i + 1}: bottom`).toBeLessThanOrEqual(480 + 1)
+    expect(await takesClicks(control), `bar control ${i + 1} takes clicks`).toBe(true)
   }
+
+  // With the Library shown.
+  await railButton(window, 'Library').click()
+  await expect(window.getByRole('heading', { level: 1, name: 'Library', exact: true })).toBeVisible()
+  await expectRailInside480(window, BARE_RAIL)
 })
 
 // Catches: a rail button wired to nothing or to the wrong panel, one that opens but doesn't close,
@@ -281,7 +305,7 @@ test('F061_AC2_railButtons', async () => {
   }
 
   const panels = [
-    ['Search', window.getByTestId('search-box'), 'Control+f'],
+    ['Search', window.getByTestId('search-results'), 'Control+f'],
     ['Contents', window.getByTestId('contents-panel'), 'Control+Shift+C'],
     ['Highlights', window.getByTestId('highlights-panel'), 'Control+Shift+H'],
     ['Bookmarks', window.getByTestId('bookmarks-panel'), 'Control+Shift+B']
@@ -292,7 +316,7 @@ test('F061_AC2_railButtons', async () => {
     await button.click()
     await expect(panel, `${name} opens`).toBeVisible()
     const where = await boxOf(panel, name)
-    expect(where.x, `${name} is on the right, as today`).toBeGreaterThan(640)
+    expect(where.x, `${name} opens beside the rail`).toBe(56)
     await expectOn(button, true, name)
     expect(await css(button, 'color'), `${name}: ink when on`).toBe(INK)
     await button.click()
@@ -310,16 +334,21 @@ test('F061_AC2_railButtons', async () => {
 
   const settings = railButton(window, 'Settings')
   await expectOn(settings, false, 'Settings')
+  // F-064: a screen, not a dialog; a second click or a second Ctrl+, leaves it.
   await settings.click()
-  await expect(settingsDialog(window)).toBeVisible()
+  await expect(settingsScreen(window)).toBeVisible()
+  await expect(oldSettingsDialog(window)).toHaveCount(0)
   await expectOn(settings, true, 'Settings')
-  await window.keyboard.press('Escape')
-  await expect(settingsDialog(window)).toBeHidden()
+  await settings.click()
+  await expect(settingsScreen(window), 'a second click leaves Settings').toHaveCount(0)
   await expectOn(settings, false, 'Settings')
   await blur(window)
   await window.keyboard.press('Control+,')
-  await expect(settingsDialog(window)).toBeVisible()
+  await expect(settingsScreen(window)).toBeVisible()
   await expectOn(settings, true, 'Settings after Ctrl+,')
+  await window.keyboard.press('Control+,')
+  await expect(settingsScreen(window), 'a second Ctrl+, leaves Settings').toHaveCount(0)
+  await expectOn(settings, false, 'Settings')
 })
 
 // Catches: a menu of the wrong size or place or cut off, controls missing or out of order, a
@@ -536,7 +565,7 @@ test('F061_AC4_titleOnBar', async () => {
 // a Notebook that an empty Library hides.
 test('F061_AC5_libraryAndNotebook', async () => {
   test.setTimeout(180_000)
-  const { window } = await launchMargin()
+  const { app, window } = await launchMargin()
   await openAtTwo(window)
   const title = await expectedTitleOf(outlinePdf())
   const library = railButton(window, 'Library')
@@ -608,6 +637,17 @@ test('F061_AC5_libraryAndNotebook', async () => {
     await expectBook(`${key} from the Notebook`)
   }
 
+  // F-067, for F011_AC3_toolbarOneRowAt640x480: a small window keeps the whole rail over both pages.
+  await setContentSize(app, 640, 480)
+  await expectInnerSize(window, 640, 480)
+  for (const page of ['Library', 'Notebook'] as const) {
+    await railButton(window, page).click()
+    await expectOver(page)
+    await expectRailInside480(window, BARE_RAIL)
+  }
+  await window.keyboard.press('Escape')
+  await expectBook('Escape at 640 x 480')
+
   // No book, and an empty Library.
   const bare = await launchMargin()
   const page = bare.window
@@ -630,7 +670,10 @@ test('F061_AC5_libraryAndNotebook', async () => {
 
   await railButton(page, 'Notebook').click()
   await stubOpenDialog(bare.app, outlinePdf())
-  await page.getByRole('button', { name: 'Open a file', exact: true }).click()
+  // F-051: the Notebook's heading line has no `Open a file`; Ctrl+O opens a file from there.
+  await expect(page.getByRole('button', { name: 'Open a file', exact: true })).toHaveCount(0)
+  await blur(page)
+  await page.keyboard.press('Control+o')
   await expect.poll(async () => (await getOpenBook(page))?.fileName).toBe('outline.pdf')
   await expect.poll(() => visibleRailNames(page)).toEqual(BOOK_RAIL)
 })
@@ -700,16 +743,22 @@ test('F061_AC6_fullscreenRail', async () => {
 
   for (const [what, key, panel] of [
     ['a panel', 'Control+Shift+C', window.getByTestId('contents-panel')],
-    ['Settings', 'Control+,', settingsDialog(window)]
+    ['the Search panel', 'Control+f', window.getByTestId('search-results')],
+    ['Settings', 'Control+,', settingsScreen(window)]
   ] as const) {
     await blur(window)
     await window.keyboard.press(key)
     await expect(panel).toBeVisible()
+    if (what !== 'Settings') {
+      await expect.poll(async () => (await panel.boundingBox())?.x, { message: `${what} beside the rail` }).toBe(56)
+    }
     await window.waitForTimeout(2_000)
     expect((await seen(rail(window))).opacity, `stays while ${what} is open`).toBe(1)
     if (what === 'a panel') await closeContents(window).click()
+    else if (what === 'the Search panel') await closeSearchButton(window).click()
     else await window.keyboard.press('Escape')
     await expect(panel).toBeHidden()
+    await expectFullscreen(window, true)
     await pointerToMiddle(window)
     await blur(window)
     await expectHidden(rail(window), 'the rail')
@@ -723,46 +772,34 @@ test('F061_AC6_fullscreenRail', async () => {
   await expectFullscreen(window, false)
 })
 
-// Catches: a rail left behind in Classic, a toolbar that doesn't come back or comes back without
-// some of its controls.
-test('F061_AC7_classicToolbarBack', async () => {
+// Catches: a toolbar left behind, or a control it held that is nowhere now (F-067: nothing switches
+// back to it).
+test('F061_AC7_noToolbarEveryControlInMargin', async () => {
   test.setTimeout(120_000)
-  const { window } = await launchMargin()
+  const { app, window } = await launchMargin()
   await openAtTwo(window)
 
-  const toolbarNames = (): Promise<string[]> =>
-    window.evaluate(`Array.from(document.querySelectorAll('header button'))
-      .filter((b) => b.getBoundingClientRect().width > 0)
-      .map((b) => b.getAttribute('aria-label') || b.textContent.trim())`) as Promise<string[]>
-  async function choose(look: 'Classic' | 'Margin (preview)', value: string): Promise<void> {
-    await openSettingsWithKey(window)
-    await chooseSetting(window, 'Look', look)
-    await window.keyboard.press('Escape')
-    await expect(settingsDialog(window)).toBeHidden()
-    await expect.poll(() => htmlLook(window)).toBe(value)
+  await expect(window.locator('header'), 'no toolbar').toHaveCount(0)
+  for (const name of ['Library', 'Contents', 'Settings']) {
+    await expect(railButton(window, name), `${name} is on the rail`).toHaveCount(1)
   }
-  await expect(rail(window), 'the rail').toHaveCount(1)
-  await expect(window.locator('header')).toHaveCount(0)
-  await choose('Classic', 'classic')
-  await expect(rail(window), 'no rail in Classic').toHaveCount(0)
-  const names = await toolbarNames()
-  for (const name of [
-    'Open',
-    'Library (Ctrl+L)',
-    'Contents (Ctrl+Shift+C)',
-    'Settings (Ctrl+,)',
-    'Zoom in',
-    'Zoom out',
-    'Fit spread',
-    'Fit width',
-    'Light',
-    'Sepia',
-    'Dark',
-    'Fullscreen (F11)'
-  ]) {
-    expect(names, name).toContain(name)
+  await railButton(window, 'View').click()
+  for (const name of MENU_NAMES) {
+    await expect(menuButton(window, name), `${name} is in the View menu`).toHaveCount(1)
   }
-  await expect(window.locator('header [role="group"][aria-label="Reading direction"] button')).toHaveCount(2)
-  await expect(window.locator('header h1')).toBeVisible()
+  await railButton(window, 'View').click()
+  await expect(menu(window)).toHaveCount(0)
+  await expect(bar(window).getByRole('heading', { level: 1 }), 'the title is on the bar').toBeVisible()
+  expect(await currentPage(window), 'the book stays open on its page').toBe(2)
+
+  // Open is not on the rail: it is Ctrl+O, and "Open a file" on the Library.
+  await stubOpenDialog(app, null)
+  await blur(window)
+  await window.keyboard.press('Control+o')
+  await expect.poll(async () => (await dialogCalls(app)).length, { message: 'Ctrl+O asks for a file' }).toBe(1)
+  await window.keyboard.press('Control+l')
+  await expect(window.getByRole('button', { name: 'Open a file', exact: true })).toBeVisible()
+  await window.keyboard.press('Control+l')
+  await expect(bar(window)).toBeVisible()
   expect(await currentPage(window), 'the book stays open on its page').toBe(2)
 })

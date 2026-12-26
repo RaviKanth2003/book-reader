@@ -4,20 +4,23 @@ import {
   addFolderFromEmpty,
   bookCard,
   expectCardTitles,
-  expectOneRowToolbar,
   libraryButton,
   libraryHeading,
   libraryScope,
   libraryState,
-  waitForAllCovers
+  openBookFromLibrary,
+  selectBook
 } from './helpers/library'
 import { setDirection } from './helpers/navigation'
+import { record } from './helpers/record'
 import { contentsButton, contentsPanel } from './helpers/contents-panel'
 import { highlightsButton } from './helpers/highlights-panel'
 import { searchButton } from './helpers/search'
 import { expectNativeTitle, getOpenBook, setCurrentPage } from './helpers/open-book'
 import { expectedTitleOf, expectedWindowTitle } from './helpers/titles'
-import { expectBlocked, setWindowBounds, windowState } from './helpers/saved'
+import { expectBlocked } from './helpers/saved'
+import { continueButton } from './helpers/piles'
+import { inViewMenu, railButton, viewGroup } from './helpers/view-menu'
 import type { BookReaderTestHook } from '../src/shared/e2e'
 
 const DEEPWORK = 'DeepWork.pdf'
@@ -36,8 +39,27 @@ const renderedPages = (window: Page): Promise<number[]> =>
 
 /** Opens `name` from the library with a click and waits until page 1 is painted. */
 async function openFromLibrary(window: Page, title: string): Promise<void> {
-  await bookCard(window, title).click()
+  await openBookFromLibrary(window, title)
   await expect(window.locator(PAINTED).first()).toBeVisible({ timeout: 3000 })
+}
+
+/** The drawn pages, once they stopped changing for two 500 ms steps (pages ahead are drawn late on a busy PC). */
+async function settledPages(window: Page): Promise<number[]> {
+  let last = await renderedPages(window)
+  let quiet = 0
+  await expect
+    .poll(
+      async () => {
+        await window.waitForTimeout(500)
+        const next = await renderedPages(window)
+        quiet = next.join() === last.join() ? quiet + 1 : 0
+        last = next
+        return quiet >= 2
+      },
+      { message: 'the drawn pages stop changing', timeout: 15_000 }
+    )
+    .toBe(true)
+  return last
 }
 
 test.describe('library opens books', () => {
@@ -45,11 +67,14 @@ test.describe('library opens books', () => {
     test.setTimeout(120_000)
     const folder = await scope.folder({ [DEEPWORK]: book(DEEPWORK), [JAVA]: book(JAVA) })
 
-    // a click on the card
+    // one click selects the book, a double-click opens it
     const first = await scope.launch()
     await addFolderFromEmpty(first.app, first.window, folder.dir)
     await expectCardTitles(first.window, ['DeepWork', 'java precisely'])
-    await bookCard(first.window, 'DeepWork').click()
+    await selectBook(first.window, bookCard(first.window, 'DeepWork'))
+    expect(await getOpenBook(first.window), 'one click opens no book').toBeNull()
+    expect(await shown(first.window)).toBe(true)
+    await openBookFromLibrary(first.window, 'DeepWork')
     await expect(first.window.locator(PAINTED).first()).toBeVisible({ timeout: 3000 })
     await expectNativeTitle(first.app, await expectedWindowTitle(book(DEEPWORK)))
     expect(await first.window.title()).toBe(await expectedWindowTitle(book(DEEPWORK)))
@@ -59,12 +84,14 @@ test.describe('library opens books', () => {
     await expect(libraryHeading(first.window)).toBeHidden()
     await expectBlocked(first.app, 0)
 
-    // a second launch: focus the card and press Enter
+    // a second launch: focus the book and press Enter twice (select, open)
     const second = await scope.launch()
     await addFolderFromEmpty(second.app, second.window, folder.dir)
     await expectCardTitles(second.window, ['DeepWork', 'java precisely'])
     await bookCard(second.window, 'DeepWork').focus()
     await expect(bookCard(second.window, 'DeepWork')).toBeFocused()
+    await second.window.keyboard.press('Enter')
+    await expect(record(second.window)).toBeVisible()
     await second.window.keyboard.press('Enter')
     await expect(second.window.locator(PAINTED).first()).toBeVisible({ timeout: 3000 })
     await expectNativeTitle(second.app, await expectedWindowTitle(book(DEEPWORK)))
@@ -87,8 +114,7 @@ test.describe('library opens books', () => {
       const page = await currentPage(window)
       expect(page, `${direction}: the book is on a page`).toBeDefined()
       await expect(window.locator(PAINTED).first()).toBeVisible()
-      await window.waitForTimeout(500) // the pages settle
-      const painted = await renderedPages(window)
+      const painted = await settledPages(window)
       expect(await shown(window)).toBe(false)
       await expect(libraryButton(window)).toHaveAttribute('aria-pressed', 'false')
 
@@ -179,7 +205,7 @@ test.describe('library opens books', () => {
     await window.keyboard.press('Control+l')
     await expect.poll(() => shown(window)).toBe(true)
     await expect(bookCard(window, 'java precisely')).toBeVisible()
-    await bookCard(window, 'java precisely').click()
+    await openBookFromLibrary(window, 'java precisely')
 
     await expect.poll(async () => (await getOpenBook(window))?.fileName, { timeout: 10_000 }).toBe(JAVA)
     expect(await shown(window)).toBe(false)
@@ -196,13 +222,15 @@ test.describe('library opens books', () => {
     await addFolderFromEmpty(app, window, folder.dir)
     await expectCardTitles(window, ['DeepWork', 'java precisely'])
     await openFromLibrary(window, 'DeepWork')
+    await setCurrentPage(window, 5)
 
     await window.keyboard.press('Control+l')
     await expect.poll(() => shown(window)).toBe(true)
-    await expect(window.locator('[data-recent-card] [data-book-card]').first()).toBeFocused()
+    await expect(continueButton(window)).toBeFocused()
     await window.keyboard.press('Enter')
     await expect.poll(() => shown(window)).toBe(false)
     expect((await getOpenBook(window))?.fileName).toBe(DEEPWORK)
+    expect(await currentPage(window), 'at the saved page').toBe(5)
     await expectBlocked(app, 0)
   })
 
@@ -216,8 +244,7 @@ test.describe('library opens books', () => {
       searchButton(window),
       contentsButton(window),
       highlightsButton(window),
-      window.getByRole('group', { name: 'Zoom', exact: true }),
-      window.getByRole('group', { name: 'Reading direction', exact: true })
+      railButton(window, 'View') // zoom and reading direction are in its menu
     ]
     const title = window.getByRole('heading', { level: 1 })
 
@@ -226,14 +253,18 @@ test.describe('library opens books', () => {
 
     await openFromLibrary(window, 'DeepWork')
     for (const tool of tools()) await expect(tool).toBeVisible()
+    await inViewMenu(window, async () => {
+      await expect(viewGroup(window, 'Zoom')).toBeVisible()
+      await expect(viewGroup(window, 'Reading direction')).toBeVisible()
+    })
     await expect(title).toHaveText(await expectedTitleOf(book(DEEPWORK)))
 
     await window.keyboard.press('Control+l')
     await expect.poll(() => shown(window)).toBe(true)
     for (const tool of tools()) await expect(tool).toBeHidden()
-    await expect(title).toHaveText('Book Reader')
+    await expect(title).toHaveText('Library')
     await expect(libraryButton(window)).toBeVisible()
-    await expect(window.getByRole('button', { name: 'Open', exact: true })).toBeVisible()
+    await expect(window.getByRole('button', { name: 'Open a file', exact: true })).toBeVisible()
     await expect(window.getByRole('button', { name: /Settings/ })).toBeVisible()
 
     await window.keyboard.press('Escape')
@@ -262,30 +293,6 @@ test.describe('library opens books', () => {
     await expect.poll(() => shown(window)).toBe(false)
     await expect(back).toBeHidden()
     expect(await currentPage(window)).toBe(5)
-    await expectBlocked(app, 0)
-  })
-
-  test('F011_AC3_toolbarOneRowAt640x480', async () => {
-    test.setTimeout(120_000)
-    const folder = await scope.folder({ [DEEPWORK]: book(DEEPWORK) })
-    const { app, window } = await scope.launch()
-    const bounds = await windowState(app)
-    await setWindowBounds(app, { x: bounds.x, y: bounds.y, width: 640, height: 480 })
-    await expect.poll(() => window.evaluate('window.innerWidth'), { timeout: 10_000 }).toBeLessThanOrEqual(640)
-
-    // the library shown with no book open
-    await addFolderFromEmpty(app, window, folder.dir)
-    await expectCardTitles(window, ['DeepWork'])
-    await expect(libraryButton(window)).toBeVisible()
-    await expectOneRowToolbar(window, 'library with no book')
-    await waitForAllCovers(window)
-
-    // the library shown over a book
-    await openFromLibrary(window, 'DeepWork')
-    await window.keyboard.press('Control+l')
-    await expect.poll(() => shown(window)).toBe(true)
-    await expect(libraryButton(window)).toBeVisible()
-    await expectOneRowToolbar(window, 'library over a book')
     await expectBlocked(app, 0)
   })
 })

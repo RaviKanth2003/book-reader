@@ -2,7 +2,7 @@
 id: F-064
 title: Notebook and Settings as screens
 release: v0.12
-status: ready
+status: done (review)
 depends_on: [F-022, F-031, F-033, F-043, F-050, F-058, F-061, F-063, F-069]
 ---
 
@@ -46,7 +46,7 @@ In (Margin look):
   rail leaves it
 - Every state of both, as today
 Out:
-- The filter box, opening a row, the record's link to one book: F-051 (v0.13)
+- The filter box, opening a row, the record's link to one book: F-051 (v0.13) (changed by F-051, 2026-12-26: the box and opening a row are built, in v0.12; the record's link to one book is a backlog line)
 - Any new setting, any change to what a setting does or saves; removing the Look group (F-067)
 - Restore's confirm question and the link question: they stay dialogs
 - Classic and Japanese
@@ -58,16 +58,18 @@ Out:
   the heading `Notebook` (the `h1`, 24/600, in a line 44 px high); under it F-050's count line
   (13 px, muted). The column runs the full height and the page scrolls; with the window's
   scrollbar showing (10 px) the column is still 720 px and centred in the room left of it. No
-  filter box is drawn.
+  filter box is drawn. (Changed by F-051, 2026-12-26: F-051's filter box stands under the count
+  line, above the first group.)
 - AC-2 (groups and rows): Given AC-1, then each book's group starts 14 px below the one before
-  with a header: a block 6 x 32 px in the book's cloth colour (`spineColour` of its shown title,
+  with a header: a block 6 x 32 px in the book's cloth colour (`spineColour` of the title the Library shows for it; the group's own title text stays F-050's,
   the same cloth as its book in the Library; for the two light cloths a 1 px edge in the control
   border colour), the title (`h2`, 15/600), and at the right the group's count (13 px, muted) and
   `Missing` or `Network drive` where F-050 shows them; a hairline under the header. A row is at
   least 44 px high with 8 px above and below: a 12 px square in the highlight's mark colour
   (F-059's table), the text at 15 px (`Area highlight` for an area), a note on its own line at
   13 px muted with the note icon, the page at the right in Mono 13 px muted (F-040's form as
-  today); a hairline under each row. Rows are text, not buttons. Loading, empty, failed and "too
+  today); a hairline under each row. Rows are text, not buttons. (Changed by F-051, 2026-12-26:
+  each row is one button with these same values; click or `Enter` opens its book at the highlight.) Loading, empty, failed and "too
   many" states keep F-050 AC-6's words, inside the column. With 5,000 highlights at most the
   number of rows F-050 allows is mounted (its bound, with the new row height).
 - AC-3 (Settings is a screen): Given `outline.pdf` open in Margin, when I press the rail's
@@ -82,12 +84,15 @@ Out:
   wide and centred, of white blocks 12 px apart, each with a 1 px hairline border, 4 px corners
   and 16 px padding, in this order: F-022's read-only note when it applies; **Reading** (Theme,
   Look, Evening theme with `From` and `To`, Default zoom, Default reading direction); **Scanned
-  pages**; **Search site**; **Your data** (`Back up…`, `Restore…`, the result line); **Windows**
+  pages**; **Look up** (its one row keeps the label `Search site`); **Your data** (`Back up…`, `Restore…`, the result line); **Windows**
   (`Open with`, its hint); the version line last. In a block: its name at the left (15/600, a
   116 px column), then rows 16 px apart; a row has its label (15 px, in a line 36 px high) and
   help text (13/18, muted) at the left and its control in a 300 px column at the right; every
   control is 36 px high; a choice group fills the 300 px with equal parts, the chosen part with a
   2 px ink frame and 600, never an ink fill; time fields are Mono 13 px.
+  (Changed by F-067, 2026-12-26: the Look group and its help line are gone. The Reading block
+  holds Theme, Evening theme, Default zoom and Default reading direction, in that order (F-067
+  AC-4); rows stand 16 px apart, with and without help. Decisions 6 and 10 no longer apply.)
 - AC-5 (everything still works): Given AC-4, when I choose `Dark`, `Fit width`, `Right to left`,
   an evening time and a search site, then each applies at once and is saved as from the dialog
   today (`settings.json` read back); `Margin (preview)`, `Classic` and `Japanese` are still
@@ -96,6 +101,7 @@ Out:
   result line shows in the block. With read-only settings the note shows first and the controls
   behave as F-022 and F-033 say. The groups keep their native radio inputs, so the arrow keys
   work as today.
+  (Changed by F-067, 2026-12-26: no Look radios, and no change to Classic and back.)
 - AC-6 (narrow, scrolling, fullscreen): Given a 640 x 480 window, then both columns take the
   width left beside the rail (no sideways scrolling); in Settings a row's control stands under
   its label and help, at most 300 px wide; every control can be reached by scrolling and by
@@ -106,6 +112,9 @@ Out:
   `test-results/margin-notebook.png` and `margin-settings.png` (1280 x 800, Light) and
   `margin-settings-dark.png`; at Gate 2 the ui-designer agent holds them beside `DetailNotebook`
   and `DetailSettings` and lists every difference, and the product owner decides each.
+  (Changed by F-067, 2026-12-26: Settings is always the screen and the Notebook always the Margin
+  column; the dialog and the tab form can no longer be reached (they are deleted in F-068). The
+  pictures stand.)
 
 ## Data and interfaces
 - No saved data, no IPC, no new setting, no new key: `Ctrl+,` still "opens settings" (and now
@@ -189,6 +198,38 @@ or building (F-063).
 9. Checked against `main`: `SettingsDialog` is mounted once in `app.tsx`; the rail reads
    `useSettingsPanel` for the frame; `notebook-view.tsx` has the group title, count, badge, dot,
    text, note and page as separate elements with test ids, which stay.
+
+## Decisions on the plan (product owner, 2026-12-26)
+10. **`Margin (preview)` may wrap to two lines** inside its 36 px part, at 13/16, in the Look
+    group only; the words and the three equal parts stay (AC-4). The group leaves at F-067.
+11. **The Notebook keeps the Library header's buttons** (`Back to <title>`, `Add folder`,
+    `Rescan`, `Open a file`), at the right of the heading's 44 px line, though the drawing has
+    none: the header is `features/library/library-view.tsx`, which F-057 is changing now, and
+    taking a button away is a change of behaviour. Hiding all but `Back to <title>` on the
+    Notebook is a backlog line for after F-057. (Changed by F-051, 2026-12-26: done there. The
+    Notebook's heading line holds only `Back to <title>`; `Ctrl+O` and a drop still open a file.)
+12. **The block is named `Look up`** (the drawing), not `Search site`: the row inside it is
+    already `Search site`, and the same words twice read as a mistake. AC-4 is corrected.
+13. **An untitled book's cloth is the Library's** (from the cleaned file name), so a book has one
+    colour everywhere; its title text in the Notebook is unchanged (AC-2 is worded so now).
+
+## As built (Gate 2, product owner, 2026-12-26)
+**Accepted 2026-12-26; merged fb7f9eb.** `po-decisions-margin.md`, "F-064 Gate 2".
+- **Different from the drawings, accepted:** `Search site` is the native select (no divided arrow
+  box); the Look group stands in Reading until F-067 and `Margin (preview)` wraps to two lines;
+  the Notebook's heading line keeps `Back to <title>`, `Add folder` and `Open a file` (decision
+  11; changed by F-051, 2026-12-26: only `Back to <title>` now); a row says `Page 3` (F-040's form), not a bare number.
+- **The group's count is in the body font** (13 px, muted), as AC-2 says; Mono is for page numbers.
+- **Margin rows have their real, measured height** (44 px or more; two lines of text, a note on
+  its own line); the estimates only choose which rows are mounted.
+- **`Ctrl+,` and the rail's `Settings` do nothing while the restore question is open**: the
+  question is answered first (`Escape` closes only the question, AC-5).
+- **Fullscreen:** the rail stays on both screens; the reading area is measured for hiding the
+  controls only while a book is being read in fullscreen.
+- **Choosing `Margin (preview)` in the Settings dialog** turns it into the screen with the focus
+  on its first control (`Light` in Theme), as when Settings opens; the dialog reads the Margin
+  fonts while it is open, so the change is drawn within F-058 AC-1's 200 ms. Nothing looks
+  different and nothing is loaded from outside the app.
 
 ## Open questions
 None.

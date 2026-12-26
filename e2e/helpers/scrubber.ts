@@ -3,8 +3,8 @@
 //
 // The bar's test contract (the builder must give the elements these):
 //   role="slider", aria-label "Position in book"     the focusable bar
-//   [data-testid="page-indicator"]                   the pill (F-004), its whole textContent
-//   [data-testid="indicator-page"]                   the pill's page part (formatIndicator's text)
+//   [data-testid="page-indicator"]                   the bar's page button, its whole textContent
+//   [data-testid="indicator-page"]                   its page part (formatIndicator's text)
 //   __bookReaderTest.scrubber()                      ScrubberSnapshot below; trackBox in window CSS
 //     px; marks[].x and `position` (the knob's centre) in CSS px from the track's left edge
 import { expect, type Locator, type Page } from '@playwright/test'
@@ -160,7 +160,7 @@ export async function pdfjsChapters(file: string): Promise<BookChapter[]> {
 
 // ---- the drawn bar ---------------------------------------------------------------------------
 // What is on screen, not what scrubber() computes. The shapes are told apart by the sizes of the
-// spec's "UI" section (track and fill 4 or 8 px thick, tick 2 x 12, dot 4 x 4, knob 12 x 12), so no
+// spec's "UI" section (track and fill 4 or 8 px thick, tick 2 x 12, dot 4 x 4 (6 x 6 on the Margin bar), knob 12 x 12), so no
 // test ids are needed.
 
 export interface DrawnShape {
@@ -195,7 +195,7 @@ export function drawnBar(window: Page): Promise<DrawnBar> {
       const r = el.getBoundingClientRect()
       const w = Math.round(r.width)
       const h = Math.round(r.height)
-      const kind = w === 2 && h === 12 ? 'tick' : w === 4 && h === 4 ? 'dot' : w === 12 && h === 12 ? 'knob'
+      const kind = w === 2 && h === 12 ? 'tick' : (w === 4 && h === 4) || (w === 6 && h === 6) ? 'dot' : w === 12 && h === 12 ? 'knob'
         : (h === 4 || h === 8) && w > 12 ? 'bar' : null
       if (kind !== null) shapes.push({ el, r, kind })
     }

@@ -1,5 +1,5 @@
-// F-058 AC-2: the three Margin token blocks of styles.css, read as text. Classic and Japanese are
-// pinned by look-palette.test.ts.
+// F-058 AC-2: the three Margin token blocks of styles.css, read as text. The base blocks
+// are read by look-palette.test.ts.
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
@@ -25,7 +25,7 @@ const ROWS: ReadonlyArray<[string[], string, string, string]> = [
   [['--danger'], '#7a2e3a', '#7a2e3a', '#ff9aa2'],
   [['--warning', '--warning-text'], '#8a5a00', '#8a5a00', '#f2b84b'],
   [['--scrim'], '#14171a66', '#2b241666', '#00000099'],
-  // Classic's values.
+  // The values the base blocks already had.
   [['--success'], '#1f9d6b', '#3c8a55', '#5fd3a0'],
   [['--coral'], '#ff7a59', '#e8684a', '#ff9478'],
   // The page edge: no shadow; a 1px ring in Dark.
@@ -44,7 +44,7 @@ const token = (block: Map<string, string>, name: string): string =>
   (block.get(name) ?? '').trim().toLowerCase().replace(/\s+/g, ' ')
 
 describe('Margin token blocks (F-058)', () => {
-  // Catches: a wrong or missing cell (it would fall through to Classic's violet), a pair too faint
+  // Catches: a wrong or missing cell (it would fall through to the base block's violet), a pair too faint
   // to read, and a Dark that is grey instead of black.
   it('F058_AC2_marginTokensAndContrast', () => {
     THEME_NAMES.forEach((theme, column) => {

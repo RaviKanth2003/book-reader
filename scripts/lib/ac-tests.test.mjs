@@ -13,7 +13,7 @@ describe('status', () => {
   })
   it('tells built, not built and unknown apart', () => {
     for (const s of ['done', 'done (gate v0.4)', 'in-review', 'in-progress']) expect(isBuilt(s), s).toBe(true)
-    for (const s of ['draft', 'ready']) expect(isBuilt(s), s).toBe(false)
+    for (const s of ['draft', 'ready', 'dropped (learner, 2026-12-26)']) expect(isBuilt(s), s).toBe(false)
     for (const s of ['don', 'doneish', 'Done', 'in review', undefined]) expect(isBuilt(s), String(s)).toBeUndefined()
   })
 })
@@ -32,8 +32,12 @@ describe('suiteProblems', () => {
   it('ignores a feature that is not built', () => {
     expect(problems(spec('ready'), {}, [])).toBe('')
   })
-  it('names a draft or ready spec that already has AC tests', () => {
-    for (const s of ['draft', 'ready']) expect(problems(spec(s), {}), s).toContain('already has AC tests')
+  it('ignores a retired feature, even with AC tests left', () => {
+    for (const s of ['retired', 'retired (F-067)']) expect(problems(spec(s), {}), s).toBe('')
+    expect(problems(spec('retiredish'))).toContain('unknown status "retiredish"')
+  })
+  it('names a draft, ready or dropped spec that already has AC tests', () => {
+    for (const s of ['draft', 'ready', 'dropped (learner, 2026-12-26)']) expect(problems(spec(s), {}), s).toContain('already has AC tests')
   })
   it('names a built feature with no case', () => {
     expect(problems(spec('in-review'), {})).toContain('F-001: no regression case')

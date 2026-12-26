@@ -6,6 +6,9 @@ status: done
 depends_on: [F-023, F-024]
 ---
 
+(Changed by F-067, 2026-12-26: one look. Margin's colours for the three themes are F-058's table;
+the window's colour before the first paint is Margin's (`#d5d7d3`, `#d8cdb4`, black).)
+
 ## User story
 As a reader who reads in the evening, I want Light, Sepia and Dark themes for both the interface
 and the pages, remembered between sessions, so that bright white pages stop tiring my eyes at
@@ -36,6 +39,9 @@ Out (goes to docs/backlog.md):
   the "Sepia" button has `aria-pressed="true"` and the other two `false`; the control is reachable
   with `Tab` and works with `Enter` and `Space`; the same holds for "Light" and "Dark", with or
   without a book open.
+  (Changed by F-067, 2026-12-26: the control is the View menu's Theme group, read on the rail's
+  background. With no book open the theme is Settings' `Theme` radio group: one `Tab` stop,
+  chosen with the arrow keys or the mouse; `Enter` and `Space` apply to the View menu's buttons.)
 - AC-2: Given I chose Sepia, when the app restarts, then Sepia is selected, `settings.json` holds
   `"theme": "sepia"`, and the window's background color is Sepia's `--bg` (`#F4ECD8`) from
   creation, so no Light frame is shown (product spec criterion 7); given `settings.json` holds

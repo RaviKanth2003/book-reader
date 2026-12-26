@@ -220,3 +220,20 @@ possible"). Checked against `docs/process.md` §4: passes; every dependency is d
 
 ## Open questions
 None.
+
+## Changed by F-070 (2026-12-26)
+The record has the `DetailLibrary` layout: title, file name and page beside the cover, the main button
+the full width, `Remove from recent` at the foot. Looks only; every button, word and rule above stands.
+
+## Changed by F-057 (2026-12-26)
+- The record has a block `Shelves` between the main button and `Latest highlights`: a chip for each
+  shelf the book is on, `Add to a shelf` with a tick list opening in place, and `New shelf…`. A missing
+  or unreadable book's record has none.
+- A book can stand in several places, so the selection and a book's key know three: Recent, its
+  folder, or "on shelf <id>". The ring is on the copy that was clicked; if that copy goes, on the first
+  place the book still stands. A press that became a drag selects nothing and arms no double-click.
+- `Tab` from the last control of the shelves goes on to the rail and the header (no longer round
+  between record and shelves). `Shift+Tab` back from the header enters the record.
+
+## Changed by F-051 (2026-12-26)
+Scope Out's "Opening a highlight from the record, and the Notebook opened at that book: F-051": F-051 did not build either (its Out; a backlog line). `All <n> highlights in the Notebook` still shows the whole Notebook; if a filter was typed earlier in the session, it is still in the box.

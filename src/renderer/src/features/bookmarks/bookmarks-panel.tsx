@@ -5,9 +5,11 @@
 //   │ i · page 2              [bin] │
 //   │ 3 · page 6              [bin] │
 //   states: loading (shimmer after 300 ms), empty
-import { Bookmark, Trash2, X } from 'lucide-react'
+import { Bookmark, X } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { DOCK_CLASSES } from '../../components/ui/dock'
 import { IconButton } from '../../components/ui/icon-button'
+import { PanelCount } from '../../components/ui/panel-count'
 import { rowLabel } from '../../lib/highlight-order'
 import { useOpenBook } from '../../stores/open-book-store'
 import { isNarrowWindow } from '../../stores/panel-store'
@@ -22,11 +24,10 @@ import { READ_ONLY_TITLE } from './ribbon-button'
 
 export const EMPTY_SENTENCE = "No bookmarks yet. Press B to mark the page you're on."
 const ROW_HEIGHT = 40
+/** F-063: a Margin row (44 px) and the 4 px gap under it; styles.css sizes it. */
+const MARGIN_ROW_PITCH = 48
 const SHIMMER_AFTER_MS = 300
 const SLIDE_MS = 200
-/** Docked beside the page; below 900 px it lies over the page's right edge (ADV-07). */
-const ASIDE_CLASSES =
-  'relative w-80 shrink-0 overflow-hidden border-l border-border bg-surface max-[899px]:absolute max-[899px]:inset-y-0 max-[899px]:right-0 max-[899px]:z-20 max-[899px]:max-w-full max-[899px]:shadow-page'
 
 const reducedMotion = (): boolean => window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
@@ -74,7 +75,7 @@ function PanelContent({ closing }: { closing: boolean }): React.JSX.Element {
   const listRef = useRef<HTMLDivElement>(null)
   const closeRef = useRef<HTMLButtonElement>(null)
   const { focusRow, onKeyDown: onListKeyDown } = useRowFocus(listRef, {
-    rowHeight: ROW_HEIGHT,
+    rowHeight: MARGIN_ROW_PITCH,
     count: rows.length,
     buttonSelector: '[data-testid="bookmarks-row-button"]',
     rangeStart: 0,
@@ -110,9 +111,9 @@ function PanelContent({ closing }: { closing: boolean }): React.JSX.Element {
 
   return (
     <div className={`flex h-full w-80 flex-col ${closing ? 'animate-panel-out' : 'animate-panel-in'}`}>
-      <div className="flex h-14 shrink-0 items-center justify-between gap-2 border-b border-border pr-2 pl-4">
+      <div data-panel-header="" className="flex h-14 shrink-0 items-center justify-between gap-2 border-b border-border pr-2 pl-4">
         <h2 className="truncate text-base font-extrabold text-text">
-          {waiting ? 'Bookmarks' : `Bookmarks (${rows.length})`}
+          Bookmarks{!waiting && <> <PanelCount count={`${rows.length}`} /></>}
         </h2>
         <IconButton ref={closeRef} label="Close bookmarks" onClick={closeAndFocusButton}>
           <X aria-hidden="true" className="size-5" />
@@ -138,7 +139,7 @@ function PanelContent({ closing }: { closing: boolean }): React.JSX.Element {
           ))}
         </div>
       )}
-      <div ref={listRef} className="min-h-0 flex-1 overflow-y-auto" onKeyDown={onListKeyDown}>
+      <div ref={listRef} data-bookmark-list="" className="min-h-0 flex-1 overflow-y-auto" onKeyDown={onListKeyDown}>
         {rows.map((row, index) => (
           <div
             key={row.page}
@@ -146,12 +147,12 @@ function PanelContent({ closing }: { closing: boolean }): React.JSX.Element {
             data-page={row.page}
             data-row-index={index}
             className={`group flex items-center gap-1 pr-2 hover:bg-accent-soft ${row.current ? 'bg-accent-soft' : ''}`}
-            style={{ height: `${ROW_HEIGHT}px` }}
           >
+            <Bookmark aria-hidden="true" className="size-5 shrink-0 text-text" />
             <button
               type="button"
               data-testid="bookmarks-row-button"
-              data-numbers=""
+              title={row.label}
               aria-current={row.current ? 'true' : undefined}
               className="h-full min-w-0 flex-1 cursor-pointer truncate px-4 text-left text-sm text-text tabular-nums focus-visible:bg-accent-soft focus-visible:-outline-offset-2"
               onClick={() => jumpTo(row.page)}
@@ -167,7 +168,7 @@ function PanelContent({ closing }: { closing: boolean }): React.JSX.Element {
               className="opacity-0 group-focus-within:opacity-100 group-hover:opacity-100 disabled:group-focus-within:opacity-50 disabled:group-hover:opacity-50"
               onClick={() => void removeRow(row.page, index)}
             >
-              <Trash2 aria-hidden="true" className="size-4" />
+              <X aria-hidden="true" className="size-5" />
             </IconButton>
           </div>
         ))}
@@ -217,7 +218,8 @@ export function BookmarksPanel(): React.JSX.Element | null {
       data-testid="bookmarks-panel"
       aria-label="Bookmarks"
       inert={closing}
-      className={ASIDE_CLASSES}
+      data-dock=""
+      className={DOCK_CLASSES}
       onKeyDown={onKeyDown}
     >
       <PanelContent closing={closing} />

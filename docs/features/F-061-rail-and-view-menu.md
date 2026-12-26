@@ -131,8 +131,14 @@ Out (comes in the named feature; not backlog):
   arrow: with the pointer on that arrow, a click turns the page.
   On the Library, and with no book, the rail stays visible in fullscreen. `F11` and `Escape` act as
   F-041 says.
-- AC-7 (the other looks): Given Classic chosen again after Margin, then the toolbar is back with
-  every control and no rail is drawn.
+- AC-7 (no toolbar; changed by F-067, 2026-12-26): Given `outline.pdf` open on page 2, then no
+  toolbar (`header`) exists, and every control the old toolbar held is on the rail, in the `View`
+  menu, on the bar or on the Library: Library, Contents and Settings on the rail (Open is `Open a file` on the
+  Library, and `Ctrl+O` everywhere); Zoom in, Zoom out, Fit
+  spread, Fit width, Light, Sepia, Dark, the two reading directions and Fullscreen in the `View`
+  menu; the book's title on the bar. Opening and closing the menu leaves the book on page 2.
+  (Until F-067 this AC said: "Given Classic chosen again after Margin, then the toolbar is back
+  with every control and no rail is drawn." There is no Classic to choose any more.)
 
 ## Data and interfaces
 - No saved data, no IPC, no new setting, no new key. The input map (F-004) is unchanged.
@@ -179,7 +185,7 @@ tabs or on the heading, so that file stays as it is (PO, 2026-12-25, during the 
 | AC-4 | e2e (title on the bar, `h1`; at 900 px the title shortens before the chapter line) | `outline.pdf`, and a copy of it under a long file name with its Info title removed |
 | AC-5 | e2e (Library over a book, Back, Notebook and back, second clicks, no book with an empty Library) | `outline.pdf` |
 | AC-6 | unit (`controlsShown`: the left zone in Margin, the top zone elsewhere) + e2e (hidden after 1,500 ms, left zone, `Tab`, menu holds it, page boxes, a click on the bar's left arrow) | `outline.pdf` |
-| AC-7 | e2e (back in Classic: toolbar there, no rail) | `outline.pdf` |
+| AC-7 | e2e `F061_AC7_noToolbarEveryControlInMargin` (no `header`; each former toolbar control found by name in its Margin place; page unchanged) | `outline.pdf` |
 
 Light only in e2e. Regression case: AC-2's test.
 
@@ -235,3 +241,20 @@ all findings applied. Checked against `docs/process.md` §4: passes; every depen
 
 ## Open questions
 None.
+
+## Changed by F-063 (2026-12-26)
+AC-2's "opens in the same place": in Margin the four panels open beside the rail, at the left, and `Search` is a panel, not a box.
+
+## Changed by F-057 (2026-12-26)
+The Library header's group is `New shelf`, `Add folder`, `Rescan`, `Open a file`. While a book is
+dragged the group's room is one dashed place, `Drop here for a new shelf` (the buttons stay when I
+already have 30 shelves); nothing below moves.
+
+## Changed by F-064 (2026-12-26)
+AC-2's Settings line: in Margin the rail's `Settings` shows the Settings screen and a second press leaves it; nothing covers the rail. While the screen shows, the rail has `Library`, `Notebook` and `Settings` only, with `Settings` alone framed; the book's tools come back with the book.
+
+## Changed by F-051 (2026-12-26)
+AC-5's "a file opens through the header's `Open a file`": that button (and `Add folder`) stands on the Library's books only. On the Notebook the heading line holds only `Back to <title>`, and a file opens with `Ctrl+O` or a drop. `Ctrl+L` and `Escape` are unchanged, except that `Escape` in the Notebook's filter box with text in it only clears the box. The rail's `Notebook` shows the Notebook with the filter text and the opened row of this session.
+
+## Changed by F-065 (2026-12-26)
+Scope and AC-2's list of rail buttons: with a book shown the rail has `Search`, `Contents`, `Highlights`, `Bookmarks`, `Margin notes`, `View`. `Margin notes` (key `M`, tip `Margin notes (M)`) is a toggle with `aria-pressed` and the 2 px ink frame while on; it opens no panel. While it is on but the margins cannot show, it stays pressed and its hint reads `Margin notes show at Fit spread` or `Margin notes show in a wider window`. Over the Library, the Notebook and Settings it is hidden with the other book buttons.

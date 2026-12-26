@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { decideBackKey, decideBookmarkKey, decideKey, decideWheel, isContentsKey, isPanelKey, isSearchKey, isSettingsKey, keyToZoom, searchStepKey, type BackKeyContext, type InputContext, type InputDecision } from './input-map'
+import { decideBackKey, decideBookmarkKey, decideKey, decideWheel, isContentsKey, isMarginNotesKey, isPanelKey, isSearchKey, isSettingsKey, keyToZoom, searchStepKey, type BackKeyContext, type InputContext, type InputDecision } from './input-map'
 import type { FocusKind, NavKey } from './navigation'
 
 const AREA = { width: 1000, height: 600 }
@@ -459,5 +459,21 @@ describe('F-039 bookmark keys', () => {
     // other keys are not this function's business
     for (const k of ['v', 'n', 'h', 'ArrowRight', 'Enter', ' ']) expect(decideBookmarkKey(key(k), at()), k).toBeNull()
     expect(decideBookmarkKey(ctrl('H', { shiftKey: true }), at())).toBeNull()
+  })
+})
+
+// Catches: Ctrl, Alt or Meta chords taken, a held key toggling again and again, `m` taken from a
+// text field, and Shift+M ignored.
+describe('the Margin notes key (F-065)', () => {
+  it('F065_AC1_marginNotesKey', () => {
+    for (const focus of ['other', 'button'] as const) {
+      expect(isMarginNotesKey(key('m'), focus), focus).toBe(true)
+      expect(isMarginNotesKey(key('M', { shiftKey: true }), focus), focus).toBe(true)
+    }
+    expect(isMarginNotesKey(key('m'), 'text')).toBe(false)
+    for (const over of [{ ctrlKey: true }, { altKey: true }, { metaKey: true }, { repeat: true }]) {
+      expect(isMarginNotesKey(key('m', over), 'other'), JSON.stringify(over)).toBe(false)
+    }
+    for (const other of ['n', 'b', 'Enter']) expect(isMarginNotesKey(key(other), 'other'), other).toBe(false)
   })
 })

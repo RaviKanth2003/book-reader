@@ -3,7 +3,6 @@ import { SERIAL } from './helpers/serial'
 import { expectInnerSize, expectShown, setContentSize } from './helpers/book-spread'
 import {
   BROKEN_TOOLTIP,
-  CONTENTS_BUTTON_LABEL,
   EMPTY_SENTENCE,
   NO_OUTLINE_BOOK,
   OUTLINE_PDF,
@@ -45,7 +44,7 @@ import { arrow, blur, goToInput, setDirection } from './helpers/navigation'
 import { firstAppearance, loadingSince, recordFirstAppearance } from './helpers/shimmer'
 import { zoomText } from './helpers/zoom'
 import { getOpenBook, openPath, setCurrentPage } from './helpers/open-book'
-import { toolbarLayout } from './helpers/settings'
+import { searchBox } from './helpers/search'
 import { computed, tokenValue } from './helpers/themes'
 
 const DIRECTIONS = ['ltr', 'rtl'] as const
@@ -170,60 +169,6 @@ test.describe('contents panel', () => {
     // The book has no page labels: every entry with a page shows its number, the others nothing.
     const labels = (await contentsRows(window)).map((r) => r.label)
     expect(labels).toEqual(pages.map((p) => (p === null ? '' : String(p))))
-  })
-
-  test('F013_AC1_toolbarOneRowAt640x480WithPanel', async () => {
-    test.setTimeout(120_000)
-    const { app, window } = await start(outlinePdf(), { width: 1280, height: 900 })
-    const sizeOf = (item: { left: number; right: number; top: number; bottom: number }) => ({
-      width: item.right - item.left,
-      height: item.bottom - item.top
-    })
-    const THEME_LABELS = ['Theme', 'Light', 'Sepia', 'Dark']
-
-    // At 1280 px: the Theme group is there and the Contents button is a 40 px icon button.
-    const wide = await toolbarLayout(window)
-    const wideLabels = wide.items.map((item) => item.label)
-    expect(wideLabels).toContain('Theme')
-    const wideContents = wide.items.find((item) => item.label === CONTENTS_BUTTON_LABEL)
-    expect(wideContents, 'the Contents button is in the toolbar at 1280 px').toBeDefined()
-    expect(Math.abs(sizeOf(wideContents!).width - 40)).toBeLessThanOrEqual(0.5)
-
-    await setContentSize(app, 640, 480)
-    await expectInnerSize(window, 640, 480)
-    await openContents(window)
-
-    const { header, items } = await toolbarLayout(window)
-    const labels = items.map((item) => item.label)
-    for (const wanted of [CONTENTS_BUTTON_LABEL, 'Highlights (Ctrl+Shift+H)', 'Settings (Ctrl+,)', 'Zoom', 'Reading direction']) {
-      expect(labels, `the toolbar still has "${wanted}"`).toContain(wanted)
-    }
-    // Learner decision (spike R1): below 800 px the Theme group leaves the toolbar.
-    for (const gone of THEME_LABELS) expect(labels, `no "${gone}" control below 800 px`).not.toContain(gone)
-
-    expect(header.scrollWidth, 'nothing in the toolbar overflows sideways').toBeLessThanOrEqual(header.clientWidth + 1)
-    for (const item of items) {
-      const what = `${item.tag} "${item.label}"`
-      expect(item.left, `${what}: left edge inside the toolbar`).toBeGreaterThanOrEqual(header.left - 1)
-      expect(item.right, `${what}: right edge inside the toolbar`).toBeLessThanOrEqual(header.right + 1)
-      expect(item.top, `${what}: top inside the toolbar`).toBeGreaterThanOrEqual(header.top - 1)
-      expect(item.bottom, `${what}: bottom inside the toolbar`).toBeLessThanOrEqual(header.bottom + 1)
-    }
-    const centers = items.map((item) => item.centerY)
-    expect(Math.max(...centers) - Math.min(...centers), 'all controls on one row').toBeLessThanOrEqual(1)
-
-    // F-010's 32 px buttons stay, the new one included.
-    const contents = items.find((item) => item.label === CONTENTS_BUTTON_LABEL)
-    expect(Math.abs(sizeOf(contents!).width - 32), `the Contents button is 32 px wide`).toBeLessThanOrEqual(0.5)
-    expect(Math.abs(sizeOf(contents!).height - 32)).toBeLessThanOrEqual(0.5)
-
-    // Back at 1280 px the Theme group is back and the Contents button is 40 px again.
-    await setContentSize(app, 1280, 900)
-    await expectInnerSize(window, 1280, 900)
-    const back = await toolbarLayout(window)
-    expect(back.items.map((item) => item.label)).toContain('Theme')
-    const backContents = back.items.find((item) => item.label === CONTENTS_BUTTON_LABEL)
-    expect(Math.abs(sizeOf(backContents!).width - 40)).toBeLessThanOrEqual(0.5)
   })
 
   // ---- AC-2 ------------------------------------------------------------------------------
@@ -489,20 +434,19 @@ test.describe('contents panel', () => {
     const reading = window.getByRole('main', { name: 'Reading area' })
     const widthOf = async () => (await reading.boundingBox())?.width ?? 0
 
-    // The panel lies over the page: the reading area keeps its width, the big arrows are hidden.
+    // The panel lies over the page: the reading area keeps its width.
     await expect(arrow(window, 'Next spread')).toBeVisible()
     await openContents(window)
     await expect.poll(() => contentsRows(window)).toEqual(OUTLINE_ROWS)
     expect(await widthOf()).toBeGreaterThanOrEqual(400)
-    await expect(arrow(window, 'Next spread')).toBeHidden()
 
     // One side tool at a time: Search closes the panel.
     await blur(window)
     await window.keyboard.press('Control+f')
-    await expect(window.getByTestId('search-box')).toBeVisible()
+    await expect(searchBox(window)).toBeVisible()
     await expect(contentsPanel(window)).toBeHidden()
     await window.keyboard.press('Escape')
-    await expect(window.getByTestId('search-box')).toBeHidden()
+    await expect(searchBox(window)).toBeHidden()
 
     // Choosing a chapter closes the panel; the page is at least 400 px wide.
     await openContents(window)

@@ -3,7 +3,7 @@
 import { expect, test, type Page } from '@playwright/test'
 import { rm } from 'node:fs/promises'
 import type { StorageNotice } from '../src/shared/ipc'
-import { expectInnerSize, setContentSize, shownPages, waitRendered } from './helpers/book-spread'
+import { expectInnerSize, setContentSize } from './helpers/book-spread'
 import { openContents, outlinePdf } from './helpers/contents-panel'
 import { launchApp, makeUserDataDir, type LaunchedApp } from './helpers/launch'
 import {
@@ -18,28 +18,26 @@ import {
   sendLinkDialogInput,
   stubOpenExternal
 } from './helpers/links'
-import { htmlLook, rootTokens } from './helpers/look'
+import { htmlLook } from './helpers/look'
 import { openPath, pushStorageNotice } from './helpers/open-book'
 import { expectBlocked } from './helpers/saved'
 import {
-  chooseSetting,
-  expectChecked,
-  openSettingsWithButton,
-  openSettingsWithKey,
-  readSettingsFile,
-  settingsDialog,
-  settingsGroup,
-  settingsRadio,
-  toolbarLayout,
   writeSettingsFile,
   type RadioGroupName,
   type SettingsRadio
 } from './helpers/settings'
+import {
+  hasFrame,
+  openSurfaceWithButton,
+  openSurfaceWithKey,
+  settingsScreen,
+  surfaceGroup,
+  surfaceRadio
+} from './helpers/settings-screen'
 
 /** Light ink, paper and control border, as computed styles. */
 const INK = 'rgb(20, 23, 26)'
 const PAPER = 'rgb(255, 255, 255)'
-const CONTROL_BORDER = 'rgb(111, 115, 109)'
 const NEXT = 'Atkinson Hyperlegible Next Variable'
 const MONO = 'Atkinson Hyperlegible Mono Variable'
 
@@ -104,60 +102,8 @@ test.describe('Margin look', () => {
     await expect.poll(() => htmlLook(launched.window), { message: 'the saved look is Margin' }).toBe('margin')
     return launched
   }
-  async function closeSettings(window: Page): Promise<void> {
-    await window.keyboard.press('Escape')
-    await expect(settingsDialog(window)).toBeHidden()
-  }
-
-  // Catches: an option that is missing, a choice that waits for a restart, one that is not saved or
-  // drops the other settings, and a window painted in another look's colour before the page loads.
-  test('F058_AC1_chooseMarginAndRestart', async () => {
-    test.setTimeout(120_000)
-    const userDataDir = await seeded({ theme: 'sepia', defaultZoom: 'fit-width' })
-    const first = await launch(userDataDir)
-    const { window } = first
-    await expect.poll(() => htmlLook(window)).toBe('classic')
-    await openSettingsWithButton(window)
-    await expect(settingsGroup(window, 'Look').getByRole('radio')).toHaveCount(3)
-    for (const name of ['Classic', 'Japanese', 'Margin (preview)'] as const) {
-      await expect(settingsRadio(window, 'Look', name)).toBeVisible()
-    }
-    await expectChecked(window, 'Look', 'Classic')
-
-    // Timed inside the page, so the test tool's own delay is not counted.
-    await window.evaluate(`(() => {
-      const t = (window.__lookTiming = { chosen: null, drawn: null })
-      document.addEventListener('change', () => { t.chosen ??= performance.now() }, true)
-      new MutationObserver(() => {
-        if (document.documentElement.getAttribute('data-look') === 'margin') t.drawn ??= performance.now()
-      }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-look'] })
-    })()`)
-    await chooseSetting(window, 'Look', 'Margin (preview)')
-    await expect.poll(() => htmlLook(window), { timeout: 2000 }).toBe('margin')
-    const timing = (await window.evaluate('window.__lookTiming')) as { chosen: number; drawn: number }
-    expect(timing.drawn - timing.chosen, 'Margin is drawn within 200 ms').toBeLessThan(200)
-    expect((await rootTokens(window, ['--bg']))['--bg']).toBe('#d8cdb4')
-
-    await expect.poll(async () => (await readSettingsFile(userDataDir))?.['look'], { timeout: 10_000 }).toBe('margin')
-    const saved = await readSettingsFile(userDataDir)
-    expect(saved?.['theme']).toBe('sepia')
-    expect(saved?.['defaultZoom']).toBe('fit-width')
-    await first.close({ keepUserData: true })
-    launches.pop()
-
-    const second = await launch(userDataDir)
-    await expect.poll(() => htmlLook(second.window)).toBe('margin')
-    const background = await second.app.evaluate(({ BrowserWindow }) =>
-      BrowserWindow.getAllWindows()[0]?.getBackgroundColor()
-    )
-    expect(background?.toLowerCase()).toBe('#d8cdb4')
-    await openSettingsWithButton(second.window)
-    await expectChecked(second.window, 'Look', 'Margin (preview)')
-    await expectBlocked(second.app)
-  })
-
   // Catches: a font named but not bundled or imported, page numbers left in the text font, round or
-  // shadowed controls, and Margin's font or shape leaking into Classic.
+  // shadowed controls.
   test('F058_AC3_fontsCornersNoShadow', async () => {
     test.setTimeout(120_000)
     const { app, window } = await launchMargin()
@@ -180,66 +126,52 @@ test.describe('Margin look', () => {
     }
     expect((await styles(window, q('[data-testid="contents-panel"]'))).boxShadow).toBe('none')
 
-    await openSettingsWithKey(window)
-    for (const element of [q('#settings-search-site'), q('dialog[open]')]) {
+    await openSurfaceWithKey(window)
+    await expect(settingsScreen(window)).toBeVisible()
+    for (const element of [q('#settings-search-site'), q('[data-settings-screen] [data-setting="data"]')]) {
       const box = await styles(window, element)
       expect(box.borderRadius, element).toBe('4px')
       expect(box.boxShadow, element).toBe('none')
     }
-    await chooseSetting(window, 'Look', 'Classic')
-    await expect.poll(async () => (await styles(window, 'document.body')).fontFamily).toContain('Nunito')
-    expect((await styles(window, 'document.body')).fontFamily).not.toContain('Atkinson')
     await expectBlocked(app)
   })
 
   // Catches: a chosen value filled with ink (it looks like a button), a frame that doesn't follow
-  // the choice, radios replaced or removed (no arrow keys), and controls at their old heights.
+  // the choice, radios replaced or removed (no arrow keys), separate boxes of their own widths
+  // instead of one 300 px group of equal parts, and controls at their old heights.
+  // (F-064 AC-4: the groups are on the Settings screen, not in a dialog.)
   test('F058_AC4_chosenIsFramedNotFilled', async () => {
     test.setTimeout(120_000)
     // Equal times: the time fields show, and it is never evening, whatever the clock says.
     const { window } = await launchMargin({ eveningTheme: 'dark', eveningFrom: '03:00', eveningTo: '03:00' })
-    await openSettingsWithButton(window)
+    await openSurfaceWithButton(window)
+    await expect(settingsScreen(window)).toBeVisible()
 
-    const choice = (group: RadioGroupName, name: SettingsRadio): Promise<Styles> =>
-      settingsRadio(window, group, name).evaluate((radio) => {
-        const el = (radio as unknown as { closest(s: string): never }).closest('label')
-        const page = globalThis as unknown as {
-          getComputedStyle(e: unknown): Styles
-        }
-        const s = page.getComputedStyle(el)
-        const r = (el as unknown as { getBoundingClientRect(): { width: number; height: number } }).getBoundingClientRect()
-        return {
-          color: s.color,
-          backgroundColor: s.backgroundColor,
-          borderColor: s.borderColor,
-          borderWidth: s.borderWidth,
-          borderStyle: s.borderStyle,
-          width: r.width,
-          height: r.height
-        } as Styles
-      })
+    const part = (group: RadioGroupName, name: SettingsRadio) =>
+      surfaceRadio(window, group, name).locator('xpath=ancestor::label[1]')
     async function expectFramed(group: RadioGroupName, chosen: SettingsRadio, others: SettingsRadio[]) {
-      await expectChecked(window, group, chosen)
-      await expect.poll(async () => (await choice(group, chosen)).borderColor, { message: group }).toBe(INK)
-      const framed = await choice(group, chosen)
-      expect(framed.borderWidth, `${group}: ${chosen}`).toBe('2px')
-      expect(framed.borderStyle, `${group}: ${chosen}`).toBe('solid')
-      expect(framed.backgroundColor, `${group}: ${chosen} is paper, not filled`).toBe(PAPER)
-      expect(framed.color).toBe(INK)
-      expect(framed.height, `${group}: ${chosen}`).toBe(36)
-      for (const other of others) {
-        const plain = await choice(group, other)
-        expect(plain.borderColor, `${group}: ${other} is not framed`).toBe(CONTROL_BORDER)
-        expect(plain.borderWidth, `${group}: ${other}`).toBe('1px')
-        expect(plain.backgroundColor, `${group}: ${other}`).toBe(PAPER)
-        expect(plain.color, `${group}: ${other}`).toBe(INK)
-        expect(plain.height, `${group}: ${other}`).toBe(36)
+      await expect(surfaceRadio(window, group, chosen)).toBeChecked()
+      await expect.poll(() => hasFrame(part(group, chosen), INK), { message: `${group}: ${chosen} is framed` }).toBe(true)
+      const box = await surfaceGroup(window, group).locator('[data-ui="choices"]').boundingBox()
+      expect([box?.width, box?.height], `${group}: one 300 x 36 control`).toEqual([300, 36])
+      const widths: number[] = []
+      for (const name of [chosen, ...others]) {
+        const label = part(group, name)
+        await expect(label, `${group}: ${name}`).not.toHaveCSS('background-color', INK)
+        await expect(label, `${group}: ${name}`).toHaveCSS('color', INK)
+        const size = (await label.boundingBox())!
+        expect(size.height, `${group}: ${name}`).toBeGreaterThanOrEqual(32)
+        expect(size.height, `${group}: ${name}`).toBeLessThanOrEqual(36)
+        widths.push(size.width)
+        if (name !== chosen) {
+          expect(await hasFrame(label, INK), `${group}: ${name} is not framed`).toBe(false)
+        }
       }
+      expect(Math.max(...widths) - Math.min(...widths), `${group}: equal parts`).toBeLessThanOrEqual(2)
     }
 
     await expectFramed('Theme', 'Light', ['Sepia', 'Dark'])
     await expectFramed('Evening theme', 'Dark', ['Off', 'Sepia'])
-    await expectFramed('Look', 'Margin (preview)', ['Classic', 'Japanese'])
     await expectFramed('Default zoom', 'Fit spread', ['Fit width'])
     await expectFramed('Default reading direction', 'Left to right', ['Right to left'])
     await expectFramed('Read text on scanned pages', 'Automatically', ['Off'])
@@ -247,17 +179,18 @@ test.describe('Margin look', () => {
     for (const selector of ['#settings-search-site', '#settings-evening-from', '#settings-evening-to']) {
       expect((await styles(window, q(selector))).height, selector).toBe(36)
     }
-    const buttons = (await window.evaluate(`Array.from(document.querySelectorAll('dialog[open] button'))
+    const buttons = (await window.evaluate(`Array.from(document.querySelectorAll('[data-settings-screen] button'))
       .map((b) => ({ name: b.textContent.trim(), height: b.getBoundingClientRect().height }))
       .filter((b) => b.height > 0)`)) as Array<{ name: string; height: number }>
-    expect(buttons.map((b) => b.name)).toContain('Close')
+    expect(buttons.map((b) => b.name)).toContain('Back up…')
+    expect(buttons.map((b) => b.name)).not.toContain('Close')
     for (const button of buttons) expect(button.height, button.name).toBe(36)
 
     // Arrow keys and a click still choose, and the frame follows.
-    await settingsRadio(window, 'Default zoom', 'Fit spread').focus()
+    await surfaceRadio(window, 'Default zoom', 'Fit spread').focus()
     await window.keyboard.press('ArrowRight')
     await expectFramed('Default zoom', 'Fit width', ['Fit spread'])
-    await settingsRadio(window, 'Default reading direction', 'Right to left').click()
+    await surfaceRadio(window, 'Default reading direction', 'Right to left').click()
     await expectFramed('Default reading direction', 'Right to left', ['Left to right'])
   })
 
@@ -281,22 +214,22 @@ test.describe('Margin look', () => {
     expect(button.outlineOffset).toBe('2px')
     expect(button.outlineColor).toBe(INK)
 
-    await openSettingsWithKey(window)
+    await openSurfaceWithKey(window)
     await window.keyboard.press('Tab')
     await window.keyboard.press('Shift+Tab')
-    await expect(settingsRadio(window, 'Theme', 'Light')).toBeFocused()
+    await expect(surfaceRadio(window, 'Theme', 'Light')).toBeFocused()
     const ringed = `document.activeElement.closest('label')`
     const light = await styles(window, ringed)
     expect(light.outlineStyle).toBe('dashed')
     expect(light.outlineWidth).toBe('2px')
     expect(light.outlineOffset).toBe('2px')
     expect(light.outlineColor).toBe(INK)
-    expect(light.borderWidth, 'the chosen frame stays under the ring').toBe('2px')
-    expect(light.borderColor).toBe(INK)
+    const lightPart = surfaceRadio(window, 'Theme', 'Light').locator('xpath=ancestor::label[1]')
+    expect(await hasFrame(lightPart, INK, false), 'the chosen frame stays under the ring').toBe(true)
 
     await window.keyboard.press('ArrowRight')
     await window.keyboard.press('ArrowRight')
-    await expectChecked(window, 'Theme', 'Dark')
+    await expect(surfaceRadio(window, 'Theme', 'Dark')).toBeChecked()
     await expect.poll(async () => (await styles(window, ringed)).outlineColor).toBe('rgb(255, 255, 255)')
     expect((await styles(window, ringed)).outlineStyle).toBe('dashed')
   })
@@ -357,10 +290,9 @@ test.describe('Margin look', () => {
     await expectBlocked(app)
   })
 
-  // Catches: Margin changing the panel's box, Classic not getting its boxes back, and a toolbar left
-  // in Margin or a rail button out of the window or over its neighbour. Since F-059 the indicator row
-  // and the pages differ in Margin by design (F059_AC1 proves their fit size); since F-061 the toolbar
-  // is the rail, and the panel starts at the top.
+  // Catches: a panel of another width or place, and a toolbar left in Margin or a rail button out of
+  // the window or over its neighbour. F059_AC1 proves the pages' fit size; since F-061 the toolbar is
+  // the rail, and the panel starts at the top.
   test('F058_AC7_nothingMoves', async () => {
     test.setTimeout(180_000)
     const { app, window } = await launch(await seeded({ theme: 'light' }))
@@ -369,65 +301,14 @@ test.describe('Margin look', () => {
     expect(await openPath(window, outlinePdf())).toBe('opened')
     await openContents(window)
 
-    async function boxes() {
-      const read = async () => ({
-        frame: (await window.evaluate(`['header', '[data-overlay="indicator"]', '[data-testid="contents-panel"]',
-          '[data-testid="book-view"]'].map((s) => { const el = document.querySelector(s)
-          if (!el) return null
-          const r = el.getBoundingClientRect()
-          return [r.x, r.y, r.width, r.height].map(Math.round) })`)) as Array<number[] | null>,
-        pages: (await shownPages(window)).map((p) => [p.page, ...[p.box.x, p.box.y, p.box.width, p.box.height].map(Math.round)])
-      })
-      await waitRendered(window, (await shownPages(window)).length)
-      // Settled: the same boxes 300 ms apart (the fit follows the panel; nothing signals "done").
-      let previous = ''
-      await expect
-        .poll(
-          async () => {
-            const now = JSON.stringify(await read())
-            const same = now === previous
-            previous = now
-            return same
-          },
-          { intervals: [300] }
-        )
-        .toBe(true)
-      return read()
-    }
-    async function choose(look: 'Classic' | 'Margin (preview)', value: string) {
-      await openSettingsWithKey(window)
-      await expect(settingsRadio(window, 'Look', look), `the Look group offers ${look}`).toHaveCount(1)
-      await chooseSetting(window, 'Look', look)
-      await closeSettings(window)
-      await expect.poll(() => htmlLook(window), { timeout: 2000 }).toBe(value)
-      await window.evaluate('document.fonts.ready.then(() => true)')
-    }
-    const widths = [1280, 900, 640]
-    async function toolbars() {
-      const found = []
-      for (const width of widths) {
-        await setContentSize(app, width, 800)
-        await expectInnerSize(window, width, 800)
-        found.push(await toolbarLayout(window))
-      }
-      await setContentSize(app, 1280, 800)
-      await expectInnerSize(window, 1280, 800)
-      return found
-    }
+    // F-063: the panel stands on the left, beside the rail.
+    await expect(window.locator('header'), 'no toolbar in Margin').toHaveCount(0)
+    const panel = window.getByTestId('contents-panel')
+    await expect(panel).toBeVisible()
+    const box = (await panel.boundingBox())!
+    expect([box.x, box.y, box.width].map(Math.round), 'the panel: beside the rail, 320 px, from the top').toEqual([56, 0, 320])
 
-    const classic = await boxes()
-    const classicBars = await toolbars()
-    await choose('Margin (preview)', 'margin')
-    // frame: header, indicator row, Contents panel, reading area.
-    const { frame } = await boxes()
-    expect(frame[0], 'no toolbar in Margin').toBeNull()
-    expect([frame[2]![0], frame[2]![1], frame[2]![2]], 'the panel: same x and width, from the top').toEqual([
-      classic.frame[2]![0],
-      0,
-      classic.frame[2]![2]
-    ])
-
-    for (const width of widths) {
+    for (const width of [1280, 900, 640]) {
       await setContentSize(app, width, 800)
       await expectInnerSize(window, width, 800)
       const at = `at ${width} px`
@@ -441,7 +322,7 @@ test.describe('Margin look', () => {
         bottom: number
       }>
       expect(rail.map((b) => b.label), `${at}: every rail button`).toEqual(
-        ['Library', 'Notebook', 'Search', 'Contents', 'Highlights', 'Bookmarks', 'View', 'Settings']
+        ['Library', 'Notebook', 'Search', 'Contents', 'Highlights', 'Bookmarks', 'Margin notes', 'View', 'Settings']
       )
       rail.forEach((a, i) => {
         expect(a.left, `${at}: ${a.label}`).toBeGreaterThanOrEqual(0)
@@ -452,11 +333,5 @@ test.describe('Margin look', () => {
         }
       })
     }
-    await setContentSize(app, 1280, 800)
-    await expectInnerSize(window, 1280, 800)
-
-    await choose('Classic', 'classic')
-    expect(await boxes()).toEqual(classic)
-    expect(await toolbars()).toEqual(classicBars)
   })
 })

@@ -49,6 +49,7 @@ function PanelRow({ row, index, count, top, selected, readOnly, onJump, onDelete
       <button
         type="button"
         data-testid="panel-row-button"
+        data-kind={row.kind}
         aria-current={selected ? 'true' : undefined}
         className="flex h-full min-w-0 flex-1 cursor-pointer flex-col justify-start overflow-hidden pt-2 pb-1 pl-5 text-left focus-visible:outline-offset-[-2px]"
         onClick={() => onJump(row.id)}

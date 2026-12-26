@@ -28,7 +28,8 @@ export const EMPTY_SENTENCE = "No bookmarks yet. Press B to mark the page you're
 export const ribbon = (window: Page): Locator =>
   window.getByRole('button', { name: /^(Bookmark this page|Remove bookmark) \(B\)$/ })
 export const bookmarksButton = (window: Page): Locator =>
-  window.getByRole('button', { name: BOOKMARKS_BUTTON_LABEL, exact: true })
+  // The toolbar's button, or the Margin rail's (F-061: its name is plain).
+  window.getByRole('button', { name: /^Bookmarks( \(Ctrl\+Shift\+B\))?$/ })
 export const bookmarksPanel = (window: Page): Locator => window.getByTestId('bookmarks-panel')
 export const panelHeading = (window: Page): Locator =>
   bookmarksPanel(window).getByRole('heading', { name: /^Bookmarks( \(\d+\))?$/ })

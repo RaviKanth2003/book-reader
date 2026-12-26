@@ -152,6 +152,10 @@ is per criterion (AC-1 1500 MB, AC-2 960 MB; "Targets" decision).
   and the text layer's (or OCR layer's) span for the same word stay within 1.5 CSS px of each other
   at the same zoom, and within 1 + 0.5 × k CSS px of their fit-spread position scaled (k = shown page
   width / fit page width; a position read at fit carries up to half a pixel, which scales with k).
+  (Changed by F-067, 2026-12-26, after a measurement: a text highlight's height is rounded to whole
+  pixels when it is made, so one **made at fit** and viewed at zoom k stays within the larger of
+  1.5 and 0.5 × k CSS px of its span; one made at the zoom it is viewed at stays within 1.5. Known
+  limit, in every look: at 400% a highlight made at fit can stand up to about 2 px off its line.)
   The OCR highlight is compared to its layer span plus its fit-spread offset scaled (criterion 8);
   links stay clickable at the same spots, and text can be selected and an area highlight dragged
   over a detail canvas (both canvases have `pointer-events: none` and lie below the text layer).

@@ -5,8 +5,8 @@ import { LOOK_BACKGROUNDS } from '../shared/themes'
 import { makeWindowQuiet } from './quiet-window'
 import { DEFAULT_SIZE, MIN_SIZE, type Rect } from './window-state'
 
-/** The Light theme's `--bg` (ui-design tokens): the window's color before the page paints. */
-export const DEFAULT_BACKGROUND_COLOR = LOOK_BACKGROUNDS.classic.light
+/** Margin Light's `--bg` (ui-design tokens): the window's color before the page paints. */
+export const DEFAULT_BACKGROUND_COLOR = LOOK_BACKGROUNDS.margin.light
 
 export interface MainWindowOptions {
   preloadPath: string

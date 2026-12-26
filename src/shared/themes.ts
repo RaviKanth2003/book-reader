@@ -11,19 +11,18 @@ export function isTheme(value: unknown): value is Theme {
   return typeof value === 'string' && (THEMES as readonly string[]).includes(value)
 }
 
-export const LOOKS = ['classic', 'japanese', 'margin'] as const
+/** F-067: Margin is the only look. A saved `classic` or `japanese` is an invalid value: it reads as the default. */
+export const LOOKS = ['margin'] as const
 export type Look = (typeof LOOKS)[number]
-export const DEFAULT_LOOK: Look = 'classic'
+export const DEFAULT_LOOK: Look = 'margin'
 
-/** Exactly one of the three look strings (the `settings.json → look` validator, F-033). */
+/** Exactly one of the look strings (the `settings.json → look` validator, F-033). */
 export function isLook(value: unknown): value is Look {
   return typeof value === 'string' && (LOOKS as readonly string[]).includes(value)
 }
 
-/** Each look and theme's `--bg`, lower-case #rrggbb; styles.css must match (unit test). */
+/** The look and theme's `--bg`, lower-case #rrggbb; styles.css must match (unit test). */
 export const LOOK_BACKGROUNDS: Readonly<Record<Look, Readonly<Record<Theme, string>>>> = {
-  classic: { light: '#f7f5ff', sepia: '#f4ecd8', dark: '#000000' },
-  japanese: { light: '#f3efe4', sepia: '#f3e8e1', dark: '#000000' },
   margin: { light: '#d5d7d3', sepia: '#d8cdb4', dark: '#000000' }
 }
 

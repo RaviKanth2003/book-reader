@@ -32,7 +32,6 @@ import {
 import { openPath } from './helpers/open-book'
 import { expectBlocked } from './helpers/saved'
 import {
-  chooseSetting,
   openSettingsWithButton,
   readSettingsBytes,
   readSettingsFile,
@@ -144,6 +143,8 @@ test.describe('evening theme', () => {
     const { window, userDataDir } = await launch({ theme: 'light', ...NIGHT })
     await startAt(window, at(21))
     await expect.poll(() => htmlTheme(window), { message: 'Dark at 21:00' }).toBe('dark')
+    // A pick for the evening is made in the View menu, which needs a book (Settings' radios are the daytime theme).
+    expect(await openPath(window, generated('two-pages.pdf'))).toBe('opened')
     await expectThemeApplied(window, 'Dark')
 
     await chooseTheme(window, 'Sepia')
@@ -273,7 +274,7 @@ test.describe('evening theme', () => {
       const s = getComputedStyle(document.activeElement)
       return [s.outlineStyle, s.outlineWidth, s.outlineColor]
     })()`)) as string[]
-    expect(ring[0]).toBe('solid')
+    expect(ring[0]).toBe('dashed')
     expect(ring[1]).toBe('2px')
     const ringColor = await tokenValue(second.window, 'color', '--focus-ring')
     expect(ring[2], 'focus ring colour').toBe(ringColor)
@@ -299,7 +300,7 @@ test.describe('evening theme', () => {
       const s = getComputedStyle(document.activeElement)
       return [s.outlineStyle, s.outlineWidth]
     })()`)) as string[]
-    expect(ringTime).toEqual(['solid', '2px'])
+    expect(ringTime).toEqual(['dashed', '2px'])
     await second.window.keyboard.press('ArrowUp') // hours of From: 19:30 -> 20:30
     await expect(fromInput(second.window)).toHaveValue('20:30')
     await expect.poll(async () => (await readSettingsFile(userDataDir))?.['eveningFrom'], { timeout: 10_000 }).toBe('20:30')
@@ -345,7 +346,7 @@ test.describe('evening theme', () => {
 
   // Catches: equal times treated as "always evening" or shown without the message, a Theme row that
   // never explains itself (or always does), a Settings -> Theme change that is shown at once or not
-  // saved, a line in the wrong colour in either look, and a line that stays after the evening ends.
+  // saved, a line in the wrong colour, and a line that stays after the evening ends.
   test('F043_AC7_equalTimesAndDaytimeRow', async () => {
     test.setTimeout(180_000)
     const { window, userDataDir } = await launch({ theme: 'light', ...NIGHT })
@@ -365,16 +366,13 @@ test.describe('evening theme', () => {
     await toInput(window).fill('07:00')
     await expect(note('Pick two different times.')).toHaveCount(0)
 
-    // The evening is active: the daytime label and the line, in both looks.
+    // The evening is active: the daytime label and the line.
     await expect.poll(() => htmlTheme(window)).toBe('dark')
     await expect(themeRow(window, 'Theme')).toHaveCount(0)
     await expect(themeRow(window, 'Theme (daytime)')).toHaveCount(1)
-    for (const look of ['Classic', 'Japanese'] as const) {
-      await chooseSetting(window, 'Look', look)
-      const line = note('Dark is shown until 07:00.')
-      await expect(line, `${look}: the line under the Theme row`).toBeVisible()
-      await expect(line, `${look}: --text-muted`).toHaveCSS('color', await tokenValue(window, 'color', '--text-muted'))
-    }
+    const line = note('Dark is shown until 07:00.')
+    await expect(line, 'the line under the Theme row').toBeVisible()
+    await expect(line, '--text-muted').toHaveCSS('color', await tokenValue(window, 'color', '--text-muted'))
 
     // Choosing Sepia in that row saves the daytime theme; Dark stays shown.
     await themeRow(window, 'Theme (daytime)').getByRole('radio', { name: 'Sepia', exact: true }).click()

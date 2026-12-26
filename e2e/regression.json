@@ -84,7 +84,7 @@
     "F021_AC1_toggleSavesFileReopenByDialogAndCard": "reading direction is saved for each book"
   },
   "F-022": {
-    "F022_AC1_panelOpensClosesAndBlocksKeys": "the settings panel opens, closes and blocks reading keys",
+    "F022_AC1_panelOpensClosesAndBlocksKeys": "the Settings screen opens, closes and blocks reading keys",
     "F022_AC3_defaultDirectionNextBookAndRestart": "the default direction reaches the next book and survives a restart"
   },
   "F-023": {
@@ -123,9 +123,6 @@
   },
   "F-032": {
     "F032_AC5_textHighlightAndSearchMarkAlignOverDetail": "highlights and search marks stay in place when zoomed"
-  },
-  "F-033": {
-    "F033_AC2_lookRadiosKeyboardAndRestart": "the chosen look survives a restart"
   },
   "F-035": {
     "F035_AC1_searchSelectionButtonAndKeyThenRejectToast": "web search for selected text, and its error message"
@@ -174,13 +171,23 @@
     "F050_AC1_notebookListsBooksNewestFirst": "the notebook lists books, newest first",
     "F050_AC5_backupThenRestoreShowsFiveAgain": "a restored backup brings the notebook and its highlights back"
   },
+  "F-051": {
+    "F051_AC6_onlyHandedOutPaths": "the Notebook can open only the book paths the app itself listed; other spellings, non-PDF, relative and network paths are refused",
+    "F051_AC3_rowOpensBookAtHighlight": "clicking or pressing Enter on a Notebook row opens its book at that highlight with the saved note, and Back returns",
+    "F051_AC5_booksThatCannotFollow": "a missing, network, password, changed or edited book says why and never selects the wrong highlight or moves the reader"
+  },
   "F-052": {
-    "F052_AC1_blackEverywhereBothLooks": "Black darkens pages and interface in both looks"
+    "F052_AC1_blackEverywhere": "Black darkens the pages and the whole interface"
+  },
+  "F-057": {
+    "F057_AC8_backupAndRestore": "shelves and the books on them come back from a backup after the app data is lost",
+    "F057_AC9_refusalsThroughPreload": "bad shelf requests change no saved data, newer files are not overwritten, and no names reach the log",
+    "F057_AC1_newShelfAndRestart": "a new shelf is saved and still there after a restart"
   },
   "F-058": {
-    "F058_AC1_chooseMarginAndRestart": "The Margin look can be chosen and is kept after a restart",
+    "F058_AC5_stitchedFocusRing": "every control shows a clear ring when it is reached with the keyboard",
     "F058_AC6_slipMessageAndLinkQuestion": "a saving warning can be dismissed and a web link in a book opens nothing when Cancel is chosen, in the Margin look",
-    "F058_AC7_nothingMoves": "switching to Margin and back moves no page or panel and loses no toolbar button"
+    "F058_AC7_nothingMoves": "no toolbar is drawn, a panel stands beside the rail, and every rail button stays inside the window"
   },
   "F-059": {
     "F059_AC1_barAlwaysThere": "the Margin bottom bar is always there, with the arrows, chapter line, track, bookmark and page numbers",
@@ -202,9 +209,37 @@
     "F062_AC3_latestThreeHighlights": "the book record shows the latest highlights and leaves a damaged highlights file untouched",
     "F062_AC2_recordShowsTheBook": "the book record shows the right book and Continue opens at the saved page"
   },
+  "F-063": {
+    "F063_AC4_keysFocusClose": "search and its panel work by keys and clicks, closing clears every mark and returns focus",
+    "F063_AC3_oneSearchPanel": "one Search panel holds the field, count and results, with no floating box"
+  },
+  "F-064": {
+    "F064_AC5_everythingStillWorks": "settings chosen on the Margin Settings screen are saved, backup and restore work, and a newer settings file is left untouched",
+    "F064_AC3_settingsIsAScreen": "Settings opens as a screen, leaves back to where the reader was, and the book's keys and wheel do nothing behind it"
+  },
+  "F-065": {
+    "F065_AC1_buttonKeyRemembered": "the margin notes button and M turn the notes on and off, and the choice is saved and kept after a restart",
+    "F065_AC4_slipAndHighlight": "a margin note follows its highlight: editing, deleting and undo keep the saved note text right"
+  },
+  "F-066": {
+    "F066_AC3_typedTextIsSaved": "a note typed in the margin slip is saved and nothing typed is lost when the reader clicks away, turns the page or closes the window",
+    "F066_AC4_marginsGoFailedSaveReadOnly": "a note is kept when the margins go away or saving fails, and a newer highlights file is left untouched",
+    "F066_AC5_emptyNoteDeleteUndo": "emptying a note keeps the highlight, and Undo brings back a deleted highlight with its note"
+  },
+  "F-067": {
+    "F067_AC2_savedClassicOrJapaneseLosesNothing": "a saved Classic or Japanese look opens as Margin and no other setting changes",
+    "F067_AC4_noLookInSettings": "Settings has no Look choice and an old look can't be saved again",
+    "F067_AC3_backupsOldAndNew": "old and new backups restore with every setting and highlight, whatever look they saved"
+  },
+  "F-068": "Deletes only. The whole suite, with the F067_AC2 and F067_AC3 cases, is its check.",
   "F-069": {
     "F069_AC4_readingNowContinues": "Reading now shows the book being read and Continue reading returns to the saved page",
     "F069_AC2_pilesInScanOrder": "piles keep every book of a folder in order, also after the window is resized",
     "F069_AC5_recentAndSheets": "a missing or damaged book stays listed and marked in the Library, nothing is dropped"
+  },
+  "F-070": {
+    "F070_AC1_picturesAppearInPlace": "the open book in the Library shows the two pages at the saved page, without moving anything, and new pages after reading on",
+    "F070_AC6_heldRenderCancelledNothingLogged": "no page picture, chapter or title is written to disk or the log, and a stuck page render leaves the Library usable",
+    "F070_AC3_rtlOpenBook": "a right-to-left book lies open with its pages in the order of its saved direction"
   }
 }

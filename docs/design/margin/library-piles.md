@@ -18,7 +18,7 @@ Drawings, in `docs/design/pitches/2026-12-25-library-looks/piles-final/`: `Piles
 
 ## 1. Grid
 
-- Side padding 40 px from 900 px window width, 20 px below it. Header, 20 px, then the rows, 30 px apart.
+- Side padding 40 px from 900 px window width, 20 px below it. Header, 20 px, then the rows, 44 px apart (30 px until batch-20: room for a lifted pile and its drag frame).
 - Everything stands on one grid of columns, one pile a column. Column gap 24 px, column at least 236 px:
   `columns = max(1, floor((W + 24) / (236 + 24)))`, `column = (W - 24 * (columns - 1)) / columns`, where
   `W` is the width inside the padding. Gives 4 at 1280, 3 at 860, 2 at 640, 6 at 1920.

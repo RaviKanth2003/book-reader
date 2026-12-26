@@ -83,6 +83,9 @@ zoom where it still fits). "Overflows" = it is wider or taller than the reading 
   this holds at or below fit spread; above it, the page's detail canvas has
   `round(region.width × devicePixelRatio)` pixels across (within 1 px) and its backdrop at most
   2,000,000 pixels.
+  (Changed by F-067, 2026-12-26: the zoom controls are in the View menu and keep their tooltips:
+  `Zoom out (Ctrl+-)`, `Zoom in (Ctrl+=)`, `Fit spread (Ctrl+0)`, `Fit width`, and the percent's
+  `… · PageUp/PageDown turn pages`.)
 - AC-3: Given a book open, when 3 `Ctrl` + wheel events of `deltaY` −40 arrive, then the zoom goes
   one step in; given no book open, and given a book loading, when 10 `Ctrl` + wheel events of
   `deltaY` −100 arrive or I press `Ctrl+=`, then `webContents.getZoomFactor()` stays 1,
@@ -190,3 +193,6 @@ zoom where it still fits). "Overflows" = it is wider or taller than the reading 
 
 ## Open questions
 (none)
+
+## Changed by F-065 (2026-12-26)
+Fit spread in the Margin look with Margin notes showing (F-065: the choice on, two pages, a reading area of at least 1,220 px) fits the spread into the area less 180 px at each side: at 1280 x 800 a page is 404 px wide, not 469. Fit width and every percent are unchanged and show no margins; `Ctrl+0` brings them back. The shown page is kept when the margins come or go.

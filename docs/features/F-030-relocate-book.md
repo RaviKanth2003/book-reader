@@ -193,3 +193,10 @@ Out (the backlog lines are in `docs/backlog.md`; the rest go there when the spec
 ## Gate 1
 Gate 1: ready (Fable for the learner, 2026-11-28). F-012 shows `done (review)` and becomes `done` when
 the v0.4 gate closes; that does not block Gate 1. Build after v0.4 closes.
+
+## Changed by F-057 (2026-12-26)
+Relocate carries the book's shelves (`shelfIds` is one more field of the book file; tested by
+`F057_AC8_relocateFolderAndHandWritten`). It runs in the shelves' queue, so no shelf change is written
+while relocate writes the same book's file. When the new place already has a book file (for example a
+shelf mark made there), that file is kept aside as before and the old book's data, with its shelves,
+is written. A never-opened book has no Recent entry and can't be relocated: put it on its shelf again.

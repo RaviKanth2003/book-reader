@@ -2,7 +2,7 @@
 id: F-033
 title: Japanese look, step 1 (look setting, palettes, Library art)
 release: v0.7
-status: done (review)
+status: retired
 depends_on: [F-005, F-011, F-022, F-023, F-028]
 ---
 
@@ -301,3 +301,6 @@ Questions 1 to 3 of the draft were decided by Fable in the learner's place on 20
 is the learner's (a ROADMAP decision):
 1. **Release placement.** `release:` is `unplaced`; ROADMAP is not touched. The learner places
    it.
+
+## Changed by F-064 (2026-12-26)
+In the Margin look the Look group stands in the `Reading` block of the Settings screen (until F-067), as three equal parts; `Margin (preview)` may wrap to two lines. Choosing `Classic` or `Japanese` there shows the Settings dialog at once; choosing `Margin (preview)` in the dialog shows the screen, with the focus on its first control.

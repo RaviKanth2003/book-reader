@@ -6,6 +6,9 @@ status: done (gate v0.4 passed 2026-11-28; Fable for the learner)
 depends_on: [F-007, F-008, F-003, F-004, F-006]
 ---
 
+(Changed by F-067, 2026-12-26: the Highlights panel is on the left, opened from the rail (F-063);
+the 640 x 480 rule is F-063 AC-6.)
+
 ## User story
 As a reader, I want a list of every highlight in the book that takes me to one with a click and
 lets me delete one, so that I can find the passages I marked again (product spec §1 "find them
@@ -175,3 +178,6 @@ book's real identity, so the book doesn't load as `changed`).
 
 ## Open questions
 (none)
+
+## Changed by F-063 (2026-12-26)
+In the Margin look the panel stands at the left, beside the rail, 320 px wide, with the shared header; a row keeps its text, note, `Page <label>` and delete, in the Margin style, 76 px high. Classic and Japanese: unchanged.

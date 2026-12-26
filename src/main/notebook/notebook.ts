@@ -25,6 +25,7 @@ import {
   newestCreatedAt,
   rowsOfFile
 } from './notebook-rules'
+import { openablePaths } from './openable'
 import { checkPlaces } from './place'
 
 export interface NotebookDeps {
@@ -46,6 +47,8 @@ export interface NotebookDeps {
   }
   exists(path: string): Promise<boolean>
   isKnownPath(path: string): boolean
+  /** F-051: gets the answer's openable paths after each load. Missing: nothing is offered. */
+  offerPaths?(paths: string[]): void
   /** F-062: a known book's key, without touching its file. Needed by `bookNotes` only. */
   keyOf?(path: string): string
   log: Pick<Log, 'info' | 'warn'>
@@ -201,6 +204,7 @@ export function createNotebook(deps: NotebookDeps): Notebook {
     built.sort((a, b) => compareBooks({ newest: a.newest, fileName: a.book.fileName, key: a.book.key }, { newest: b.newest, fileName: b.book.fileName, key: b.book.key }))
     const ordered = built.map((item) => ({ ...item.book, place: places.get(item.book.path) ?? 'missing' }))
     const capped = capRows(ordered)
+    deps.offerPaths?.(openablePaths(capped.books))
 
     const rowCount = capped.books.reduce((sum, book) => sum + book.rows.length, 0)
     log.info(`[notebook] ${capped.books.length} books, ${rowCount} highlights, ${unreadable} unreadable`)

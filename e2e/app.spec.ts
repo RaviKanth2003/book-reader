@@ -33,7 +33,8 @@ test('C001_smoke_windowTitleAndNoConsoleErrors', async () => {
     await window.reload()
     await window.waitForLoadState('load')
 
-    await expect(window.getByRole('heading', { name: 'Book Reader' })).toBeVisible()
+    await expect(window.getByText('Your shelf is empty.', { exact: true })).toBeVisible()
+    await expect(window.locator('nav[aria-label="Tools"]')).toBeVisible()
     await expect(window).toHaveTitle('Book Reader')
     const nativeTitle = await app.evaluate(({ BrowserWindow }) =>
       BrowserWindow.getAllWindows()[0]?.getTitle()

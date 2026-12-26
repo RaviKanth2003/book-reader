@@ -80,11 +80,13 @@ Out (goes to docs/backlog.md):
   with no book and with `two-pages.pdf` open, when the app is shown, then the computed background
   colour of `body`, the reading area, the toolbar and an open Contents panel is `rgb(0, 0, 0)`, and
   a screenshot pixel of the indicator row outside its controls is `rgb(0, 0, 0)`; Light and Sepia keep their F-005 and F-033 values in both looks.
+  (Changed by F-067, 2026-12-26: one look.)
 - AC-2 (before first paint): Given `settings.json` holds `"theme": "dark"` with either look, when
   the app starts, then the window's `backgroundColor` is `#000000` from creation;
   `LOOK_BACKGROUNDS.classic.dark` and `LOOK_BACKGROUNDS.japanese.dark` are `#000000` and equal
   `styles.css`'s `--bg`; given the evening theme is Dark and the clock is inside its hours (F-043),
   then `windowBackground` returns `#000000` although `theme` is `light`.
+  (Changed by F-067, 2026-12-26: also with an old look saved: black before the first paint.)
 - AC-3 (text pages: black paper, no glare, a visible edge): Given Dark and `one-page.pdf`, when the
   page is shown, then a pixel of blank paper in the page's margin has every colour channel at most
   2 (of 255); no pixel of the page has a channel above 224; the text's contrast against the paper
@@ -108,6 +110,9 @@ Out (goes to docs/backlog.md):
   least 1.5:1 against `#000000`; an open side panel has a `--border` line on its reading-area side;
   `--text` on `#000000` has a contrast between 12:1 and 18:1 (off-white, never `#ffffff`) and
   `--text-muted` at least 7:1; the focus ring is `--focus-ring` with at least 3:1 against black.
+  (Changed by F-067, 2026-12-26: in Margin's Dark the raised surface is black too; a floating
+  thing is told apart by its line (a toast: 1 px white on all four sides, no shadow; panels by the
+  line on their inner side). The focus ring is 2 px dashed.)
 - AC-6 (highlights, search, selection): Given Dark and `highlight-text.pdf` with one highlight in
   each of the five colours, a search with at least two matches, and one selected sentence, then
   each highlight band, each search match and the selection have a contrast of at least 2:1 against
@@ -121,6 +126,9 @@ Out (goes to docs/backlog.md):
   one is needed, goes into the Classic Dark block only (F-033's test compares the exact token set
   of the Japanese blocks). The highlight tokens are not re-tuned: no number here fails at today's
   `--highlight-opacity` of 0.35.
+  (Changed by F-067, 2026-12-26: search matches are outlines in `--text`, 1 px and 2 px for the
+  current one, with no fill (F-063 AC-5), at least 3:1 on the paper. Highlights and the selection
+  are unchanged.)
 - AC-7 (placeholders): Given Dark and `broken-page.pdf`, when page 7 fails, then its placeholder
   has a `rgb(0, 0, 0)` background (`--surface`), its warning icon is `--danger` and its sentence is
   `--text`, each with at least 4.5:1 against black (the app's error-state rule: a `--danger` icon,

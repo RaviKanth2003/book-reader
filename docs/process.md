@@ -54,6 +54,8 @@ Tests written after the code tend to describe what the code does instead of what
 | `in-progress` | On a feature branch, being built | Main session |
 | `in-review` | Built and tested; waiting for Gate 2 | Main session |
 | `done` | Passed Gate 2 and merged | **Me only** (the main session sets it on my word; agents never do) |
+| `retired` | Was in the app and has been taken out | Main session, at the merge that removes it |
+| `dropped` | Will not be built | **Me only** (the main session sets it on my word) |
 
 If building reveals that the spec is wrong or incomplete, the builder stops and reports it. The
 spec goes back to `draft` and passes Gate 1 again. Code never quietly differs from the spec.

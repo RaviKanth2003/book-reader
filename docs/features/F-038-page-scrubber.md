@@ -118,6 +118,9 @@ Out:
   ` — Go to page (Ctrl+G)`. The same holds with F-037's Back button shown beside the indicator
   (after one go-to jump): the button and the indicator do not overlap and the page part is still
   whole. The toolbar is unchanged (still one row, no clipped control).
+  (Changed by F-067, 2026-12-26: on Margin's bar, in a window under 900 px the gaps are 8 px (12
+  px from 900 px on), and with `Back to page N` shown the track gives way down to 64 px, so every
+  control stays inside a 640 px window.)
 - AC-3 (the bar and its marks): Given `outline.pdf` with highlights on pages 2 and 5 and a
   cross-page pair on 6–7 (added through the test hook), when the pointer enters the indicator row,
   then the bar is visible within 200 ms (at once with reduced motion), and `scrubber()` reports
@@ -128,6 +131,8 @@ Out:
   without a reload. When the pointer leaves the row and nothing is dragged, then the bar is hidden
   1,500 ms later. The bar is never shown with no book, while a book loads, with the Library open, or
   for a book with one spread (`one-page.pdf`).
+  (Changed by F-067, 2026-12-26: the bar is always there while a book is open, also unused and
+  while the book loads (F-059 AC-1, AC-5); the "no bar" states are gone.)
 - AC-4 (drag: one jump on release, no renders on the way): Given `Atomic Habits by James
   Clear.pdf` at page 20 and the bar shown, when I press on the track at 10% and move the pointer in
   40 steps to 90%, then after every step the hover label names the chapter and page under the
@@ -154,6 +159,9 @@ Out:
   `Space` and every other key act as in F-004 (the bar keeps only `←`, `→`, `Home`, `End`, `Enter`,
   `Escape`); moving focus away drops the preview. While `modalOpen` or the link question is open
   (F-028 AC-5), the bar takes no input.
+  (Changed by F-067, 2026-12-26: on Margin's bar the order is track, bookmark ribbon, page numbers
+  (F-059 AC-1), so the track is reached with `Shift+Tab` twice from the page numbers, or with
+  `Tab` from the chapter side.)
 - AC-6 (missing or failing parts): Given the next outline read set to fail (`failNextOutline`, set
   before the book opens) and `outline.pdf` opened, then the indicator shows `formatIndicator`'s text,
   the bar has no chapter ticks but still shows the position and jumps, no toast or dialog appears
@@ -179,6 +187,7 @@ Out:
   pages) and the bar shown, the bar draws at most one mark per kind per CSS pixel column of the track,
   and a 40-step drag across the whole bar starts no page render (`renderedPages()` unchanged until
   release).
+  (Changed by F-067, 2026-12-26: one look; the three themes stand.)
 
 ## Data and interfaces
 - **Saved data:** none. Nothing new in any saved file; no `schemaVersion` change.
@@ -379,3 +388,7 @@ Decided 2026-12-25 at Gate 2 by the product-owner agent (`po-decisions-v0.9.md`,
 
 ## Open questions
 None.
+
+## Changed by F-070 (2026-12-26)
+The chapter rule has a third user: the chapter line under the open book's title in the Margin
+Library, for the saved page. The rule itself is unchanged.

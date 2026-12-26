@@ -75,24 +75,22 @@ describe('settings.json: ocr (F-020)', () => {
 })
 
 describe('settings.json: look (F-033)', () => {
-  // Catches: a validator that accepts any string, a default of japanese, a field missing from
-  // one of the two lists or from rendererFields, and a load that writes the file.
+  // Catches: a validator that accepts any string, a default other than margin (F-067), a field missing
+  // from one of the two lists or from rendererFields, and a load that writes the file.
   it('F033_AC1_lookFieldDefaultsAndRejectsBadValues', async () => {
     for (const testMode of [false, true]) {
       const label = testMode ? 'test mode' : 'normal'
       const fresh = await settingsWith({}, testMode)
-      expect(fresh.settings.get().data, `${label}: no look in the file`).toMatchObject({ look: 'classic' })
+      expect(fresh.settings.get().data, `${label}: no look in the file`).toMatchObject({ look: 'margin' })
       expect(fresh.save, `${label}: load writes nothing`).not.toHaveBeenCalled()
 
-      const japanese = await settingsWith({ look: 'japanese' }, testMode)
-      expect(japanese.settings.get().data, `${label}: japanese kept`).toMatchObject({ look: 'japanese' })
-      const classic = await settingsWith({ look: 'classic' }, testMode)
-      expect(classic.settings.get().data, `${label}: classic kept`).toMatchObject({ look: 'classic' })
+      const margin = await settingsWith({ look: 'margin' }, testMode)
+      expect(margin.settings.get().data, `${label}: margin kept`).toMatchObject({ look: 'margin' })
 
-      for (const bad of ['zen', 'Japanese', '', 1, null, {}, ['japanese'], true]) {
+      for (const bad of ['zen', 'classic', 'japanese', 'Margin', '', 1, null, {}, ['margin'], true]) {
         const odd = await settingsWith({ look: bad, theme: 'dark', highlightColor: 'mint' }, testMode)
         expect(odd.settings.get().data, `${label}: ${JSON.stringify(bad)}`).toMatchObject({
-          look: 'classic',
+          look: 'margin',
           theme: 'dark',
           highlightColor: 'mint'
         })
@@ -101,10 +99,46 @@ describe('settings.json: look (F-033)', () => {
 
       const writable = await settingsWith({}, testMode)
       expect(writable.settings.rendererFields, label).toContain('look')
-      await writable.settings.patch({ look: 'japanese' })
-      expect(writable.settings.get().data, label).toMatchObject({ look: 'japanese' })
+      await writable.settings.patch({ look: 'margin' })
+      expect(writable.settings.get().data, label).toMatchObject({ look: 'margin' })
       expect(writable.save).toHaveBeenCalledTimes(1)
-      expect(writable.save.mock.calls[0]?.[1], label).toMatchObject({ look: 'japanese' })
+      expect(writable.save.mock.calls[0]?.[1], label).toMatchObject({ look: 'margin' })
+    }
+  })
+
+  // The reader's saved data. Catches: an old look that resets another field, one that drops a field
+  // this version doesn't know, a load that rewrites the file, and a next save that keeps the old
+  // look or loses a field.
+  it('F067_AC2_storedOldLookKeepsEveryOtherField', async () => {
+    const others = {
+      theme: 'sepia',
+      defaultZoom: 'fit-width',
+      defaultDirection: 'rtl',
+      highlightColor: 'mint',
+      ocr: 'off',
+      searchSite: 'duckduckgo',
+      eveningTheme: 'dark',
+      eveningFrom: '21:15',
+      eveningTo: '06:45',
+      marginNotes: true,
+      libraryFolders: ['C:\\Books'],
+      shelves: [{ id: '0b6f0f0e-6c55-4a53-9a53-0d1f5a2b7c11', name: 'Evening reading', books: [] }],
+      zz: 7
+    }
+    for (const testMode of [false, true]) {
+      // What the same file gives with a look that was always fine: the old look may differ in nothing.
+      const expected = (await settingsWith({ look: 'margin', ...others }, testMode)).settings.get().data
+      expect(expected).toMatchObject({ theme: 'sepia', defaultZoom: 'fit-width', ocr: 'off', marginNotes: true })
+      for (const stored of [{ look: 'classic' }, { look: 'japanese' }, { look: 5 }, {}]) {
+        const label = `${testMode ? 'test mode' : 'normal'}: ${JSON.stringify(stored)}`
+        const old = await settingsWith({ ...stored, ...others }, testMode)
+        expect(old.settings.get().data, label).toEqual(expected)
+        expect(old.save, `${label}: the start writes nothing`).not.toHaveBeenCalled()
+
+        await old.settings.patch({ theme: 'dark' })
+        expect(old.save, label).toHaveBeenCalledTimes(1)
+        expect(old.save.mock.calls[0]?.[1], label).toMatchObject({ ...others, look: 'margin', theme: 'dark' })
+      }
     }
   })
 })
@@ -239,5 +273,56 @@ describe('settings.json: evening theme (F-043)', () => {
       expect(writable.save, `${label}: nothing written for a bad patch`).toHaveBeenCalledTimes(1)
       expect(writable.settings.get().data, label).toMatchObject({ eveningTheme: 'dark', eveningFrom: '21:15', eveningTo: '06:45' })
     }
+  })
+})
+
+describe('settings.json: marginNotes (F-065)', () => {
+  // Catches: a default of true, a truthy string counted as on, a bad value taking the other fields
+  // with it, and a field the renderer can't write (or one missing from a mode's list).
+  it('F065_AC1_marginNotesField', async () => {
+    for (const testMode of [false, true]) {
+      const label = testMode ? 'test mode' : 'normal'
+      const fresh = await settingsWith({}, testMode)
+      expect(fresh.settings.get().data, label).toMatchObject({ marginNotes: false })
+      for (const bad of ['yes', 'true', 1, null, []]) {
+        const odd = await settingsWith({ marginNotes: bad, highlightColor: 'mint' }, testMode)
+        expect(odd.settings.get().data, `${label} ${JSON.stringify(bad)}`).toMatchObject({
+          marginNotes: false,
+          highlightColor: 'mint'
+        })
+      }
+      const on = await settingsWith({ marginNotes: true }, testMode)
+      expect(on.settings.get().data, label).toMatchObject({ marginNotes: true })
+      expect(on.save, `${label}: a load writes nothing`).not.toHaveBeenCalled()
+
+      const writable = await settingsWith({}, testMode)
+      expect(writable.settings.rendererFields, label).toContain('marginNotes')
+      await writable.settings.patch({ marginNotes: true })
+      expect(writable.settings.get().data, label).toMatchObject({ marginNotes: true })
+      expect(writable.save.mock.calls[0]?.[1], label).toMatchObject({ marginNotes: true })
+    }
+  })
+})
+
+describe('settings.json: fields after the old looks left (F-068)', () => {
+  // Catches: a field removed, renamed or added with the old looks, or a default that moved.
+  it('F068_AC3_savedFieldsUnchanged', async () => {
+    const fresh = await settingsWith({}, false)
+    expect(fresh.settings.get().data).toStrictEqual({
+      theme: 'light',
+      look: 'margin',
+      defaultZoom: 'fit-spread',
+      defaultDirection: 'ltr',
+      highlightColor: 'sunny',
+      ocr: 'auto',
+      searchSite: 'google',
+      eveningTheme: 'off',
+      eveningFrom: '20:00',
+      eveningTo: '07:00',
+      marginNotes: false,
+      libraryFolders: [],
+      shelves: []
+    })
+    expect(fresh.save).not.toHaveBeenCalled()
   })
 })

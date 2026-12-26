@@ -3,7 +3,7 @@ import { warn } from '../app-log'
 import { documentOptions, pdfjsAssetUrls } from './document-options'
 import { createPdfApi } from './pdf-api'
 import { pdfjsEngine } from './pdfjs'
-import type { CoverBox, CoverCanvas, OcrImage, PdfDocument, RenderHandle, RenderSize } from './types'
+import type { BookPagesOptions, CoverBox, CoverCanvas, OcrImage, PdfDocument, RenderHandle, RenderSize } from './types'
 
 /** The options every document is opened with: safe settings and the bundled asset folders. */
 export const pdfDocumentOptions = documentOptions(pdfjsAssetUrls(document.baseURI))
@@ -79,6 +79,12 @@ export const renderCover: (bytes: Uint8Array, box: CoverBox) => Promise<{ blob: 
 
 /** F-027: the book's title read from `bytes` (taken over) without a cover; AbortError when `signal` aborts. */
 export const readCoverTitle: (bytes: Uint8Array, signal?: AbortSignal) => Promise<string | null> = api.readCoverTitle
+
+/** F-070: chosen pages of `bytes` (taken over) as WebP images, and the outline, from one load. */
+export const renderBookPages: (
+  bytes: Uint8Array,
+  options: BookPagesOptions
+) => Promise<Array<{ page: number; blob: Blob }>> = api.renderBookPages
 
 export { readTitle } from './read-title'
 

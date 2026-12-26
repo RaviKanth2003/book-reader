@@ -14,6 +14,7 @@ import { normalizeLookupText } from '../../../../shared/lookup-text'
 import { decideHighlightKey } from '../../lib/highlight-keys'
 import type { FocusKind } from '../../lib/navigation'
 import type { PdfDocument } from '../../pdf'
+import { marginNotesStore } from '../../stores/margin-notes-store'
 import { modalStore } from '../zoom'
 import { needsRecolor } from '../../lib/highlight-groups'
 import { clearDomSelection, highlightAction, highlightDeleter, highlightsStore, stepHighlight } from './app-highlights'
@@ -22,6 +23,7 @@ import { searchTextOf, webSearch } from '../web-search'
 import { rowsOf } from './highlight-rows'
 import { readSelection, SHOWN_PAGE_SELECTOR } from './read-selection'
 import { knownGeometry } from './use-page-geometry'
+import { openNote } from './open-note'
 
 /** What has focus, for the Input map's focus rules (as F-004's navigation input). */
 function focusKindOf(target: EventTarget | null): FocusKind {
@@ -129,6 +131,22 @@ export function useHighlightInput(doc: PdfDocument): void {
         closeMeaning(event.target instanceof Element && event.target.closest('[data-testid="meaning-popup"]') !== null)
         return
       }
+      // F-065: Escape closes only an open "+n" list; the focus goes back to its button.
+      if (
+        event.key === 'Escape' &&
+        marginNotesStore.getState().openFold !== null &&
+        !modalStore.getState().modalOpen &&
+        focusKindOf(event.target) !== 'text' &&
+        !event.ctrlKey &&
+        !event.altKey &&
+        !event.metaKey
+      ) {
+        event.preventDefault()
+        const button = document.querySelector<HTMLElement>('[data-testid="slip-fold"][aria-expanded="true"]')
+        marginNotesStore.getState().closeList()
+        button?.focus({ preventScroll: true })
+        return
+      }
       // F-036: the text selected right now (a selection made by script moves the DOM selection with no pointer
       // event, so the store can lag); the store's text when the DOM selection isn't in a page.
       const liveText =
@@ -196,7 +214,7 @@ export function useHighlightInput(doc: PdfDocument): void {
           stepHighlight(-1)
           return
         case 'note':
-          if (state.selectedId !== null) state.openNoteEditor(state.selectedId)
+          if (state.selectedId !== null) void openNote(state.selectedId)
           return
       }
     }

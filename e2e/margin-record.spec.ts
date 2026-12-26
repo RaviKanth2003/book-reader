@@ -563,6 +563,8 @@ test.describe('Margin library: the book record', () => {
     const main = recordButton(window, /^Continue|^Start reading/)
     const steps = [
       main,
+      // F-057: the record's Shelves block stands after the main button
+      recordButton(window, 'Add to a shelf'),
       recordButton(window, 'Remove from recent'),
       closeRecord(window),
       recentSpine(window, 'two-pages')

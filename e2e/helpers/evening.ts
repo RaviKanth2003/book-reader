@@ -1,5 +1,5 @@
 // Helpers for F-043's e2e: the page clock, a recorder of every `data-theme` value, and the
-// Settings dialog's evening controls. e2e code has no DOM types: page-side code is a string.
+// Settings screen's evening controls. e2e code has no DOM types: page-side code is a string.
 import { expect, type Locator, type Page } from '@playwright/test'
 import { settingsDialog } from './settings'
 
@@ -12,7 +12,7 @@ export const at = (hours: number, minutes = 0, seconds = 0, dayOffset = 0): Date
 /**
  * Records, in the page, every value `<html data-theme>` ever held (`themes`, in order, from the
  * first attribute change on) and, whenever `data-theme-fading` is set, the computed
- * `transition-duration` of the toolbar at that moment (`fades`). An init script: it runs before the
+ * `transition-duration` of the rail at that moment (`fades`). An init script: it runs before the
  * app's first render of every later page load, so a first `light` that is corrected to `dark` is seen.
  */
 const RECORDER = `(() => {
@@ -26,8 +26,8 @@ const RECORDER = `(() => {
       }
       push(html.getAttribute('data-theme'))
       if (html.hasAttribute('data-theme-fading')) {
-        const header = document.querySelector('header')
-        log.fades.push(header ? getComputedStyle(header).transitionDuration : 'no-header')
+        const rail = document.querySelector('nav[data-rail]')
+        log.fades.push(rail ? getComputedStyle(rail).transitionDuration : 'no-rail')
       }
     })
     observer.observe(html, { attributes: true, attributeOldValue: true, attributeFilter: ['data-theme', 'data-theme-fading'] })

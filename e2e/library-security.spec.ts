@@ -11,12 +11,15 @@ import {
   expectCardTitles,
   libraryScope,
   libraryState,
+  openBookFromLibrary,
   rescanButton,
+  selectBook,
   snapshotTree,
   waitForAllCovers,
   type LibraryFolderFixture
 } from './helpers/library'
 import { toastTexts } from './helpers/open-book'
+import { closeRecord, recordCover } from './helpers/record'
 import { expectBlocked } from './helpers/saved'
 import { readSettingsBytes, readSettingsFile } from './helpers/settings'
 import { readTitlesBytes } from './helpers/titles'
@@ -51,7 +54,7 @@ async function clickErrorCards(window: Page): Promise<void> {
     ['password', MESSAGES.password],
     ['not-a-pdf', MESSAGES.notPdf]
   ] as const) {
-    await bookCard(window, title).click()
+    await openBookFromLibrary(window, title)
     await expect.poll(() => toastTexts(window), { message: `the message for ${title}.pdf` }).toContain(message)
     // the open failed, so the library stays
     expect((await libraryState(window)).shown).toBe(true)
@@ -123,9 +126,9 @@ test.describe('library security', () => {
     const { app, window } = await scope.launch()
     await addFolderFromEmpty(app, window, folder.dir)
     await expectCardTitles(window, ['corrupt', 'not-a-pdf', 'password', 'two-pages'])
-    await waitForAllCovers(window)
+    const covers = await waitForAllCovers(window)
 
-    const states = Object.fromEntries((await libraryState(window)).books.map((b) => [b.fileName, b.cover]))
+    const states = Object.fromEntries(covers.map((b) => [b.fileName, b.cover]))
     expect(states).toEqual({
       'corrupt.pdf': 'damaged',
       'not-a-pdf.pdf': 'not-pdf',
@@ -136,8 +139,12 @@ test.describe('library security', () => {
     await expect(bookCard(window, 'corrupt').getByText('Damaged')).toBeVisible()
     await expect(bookCard(window, 'password').getByText('Password-protected')).toBeVisible()
     await expect(bookCard(window, 'not-a-pdf').getByText('Not a PDF')).toBeVisible()
-    await expect(bookCard(window, 'two-pages').locator('img')).toHaveCount(1)
-    await expect(bookCard(window, 'two-pages')).toHaveAttribute('data-cover', 'shown')
+    await selectBook(window, bookCard(window, 'two-pages'))
+    await expect(recordCover(window)).toHaveCount(1)
+    await expect
+      .poll(() => recordCover(window).evaluate((el) => (el as unknown as { naturalWidth: number }).naturalWidth))
+      .toBeGreaterThan(0)
+    await closeRecord(window).click()
     // an error cover is never saved as a cover file
     expect(await coverFiles(app)).toHaveLength(1)
 

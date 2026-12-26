@@ -4,6 +4,10 @@ CSS variables, defined per theme on `html[data-theme=...]`, and mapped to Tailwi
 (for example `--color-surface: var(--surface)` inside Tailwind's `@theme`) so classes like
 `bg-surface` follow the active theme. Contrast ratios are against the background named.
 
+> These are the **base** values. Margin, the only look, overrides many of them (colours, radii, sizes) in the
+> `html[data-look='margin']` blocks of `styles.css`: read the value there first. A token those blocks don't
+> set keeps the value below.
+
 ## Colors
 
 | Token | Light | Sepia | Dark | Used for |
@@ -64,13 +68,13 @@ Search marks (F-014): drawn above the highlight layer, not blended or filtered; 
 Dark (F-052, black paper, measured on `highlight-text.pdf`): a match's band is 2.16:1 against the paper with text
 5.78:1 on it; the current match's band is 2.46:1 with text 4.97:1.
 
-The text selection is `--accent` at 35 % in Light and Sepia and 42 % in Dark (F-052; band and text in Classic
-2.02:1 and 5.52:1, in Aizome Night 2.36:1 and 5.28:1). Highlight bands on black paper are 2.04:1 to 2.47:1, text
+The text selection is `--accent` at 35 % in Light and Sepia and 42 % in Dark (F-052; band and text on the base
+tokens 2.02:1 and 5.52:1). Highlight bands on black paper are 2.04:1 to 2.47:1, text
 6.00:1 to 6.45:1 (`--highlight-opacity` unchanged).
 
 ## Typography
 
-- Family: `"Nunito Variable", system-ui, sans-serif`
+- Family: `"Atkinson Hyperlegible Next Variable"` for text, `"Atkinson Hyperlegible Mono Variable"` for numbers
 - Weights: 400 body, 600 labels and buttons, 800 headings
 - Sizes: `--text-xs` 12 px · `--text-sm` 14 px · `--text-base` 16 px · `--text-lg` 20 px ·
   `--text-xl` 24 px · `--text-2xl` 32 px
@@ -89,39 +93,3 @@ The text selection is `--accent` at 35 % in Light and Sepia and 42 % in Dark (F-
 - Durations: 150 ms (hover, focus), 250 ms (panels, toasts)
 - Easing: `cubic-bezier(0.2, 0.8, 0.2, 1)`
 - With `prefers-reduced-motion: reduce`: fades only, no movement
-
-## Japanese look (F-033, v0.7)
-
-A second look, chosen in Settings (`settings.json` `look`: `classic` or `japanese`; `<html data-look>`). Classic is
-the palette above and is never changed by the look. With `data-look="japanese"` three blocks,
-`html[data-look='japanese'][data-theme='light' | 'sepia' | 'dark']`, redefine exactly the tokens below; every other
-token (page filters, highlight colours, `--search-hit`, `--search-hit-current`, sizes, fonts) is inherited from the
-theme's Classic block. Light is Washi & Sumi, Dark is Aizome Night, Sepia is Sakura Dusk.
-
-| Token | Light: Washi & Sumi | Dark: Aizome Night | Sepia: Sakura Dusk |
-|---|---|---|---|
-| `--bg` | `#F3EFE4` | `#000000` | `#F3E8E1` |
-| `--surface` | `#FAF7EF` | `#000000` | `#FAF1EB` |
-| `--surface-raised` | `#FFFDF8` | `#0E1420` | `#FFF8F3` |
-| `--reading-bg` | `#E7E1D2` | `#000000` | `#E9DAD1` |
-| `--text` | `#26252A` | `#E9E6DC` | `#3B2A2E` |
-| `--text-muted` | `#5F5A50` | `#9FA9BC` | `#645052` |
-| `--border` | `#D9D2C1` | `#33405A` | `#E0CCC5` |
-| `--accent` | `#165E83` | `#86B6DC` | `#8E3B5C` |
-| `--accent-hover` | `#0F4A69` | `#A8CDEB` | `#732A48` |
-| `--accent-contrast` | `#FFFFFF` | `#0C111B` | `#FFFFFF` |
-| `--accent-soft` | `#DCE8EE` | `#22344F` | `#F3DDE3` |
-| `--coral` | `#D9482B` | `#F2906F` | `#CC4A70` |
-| `--success` | `#2F7A4D` | `#6FCF9B` | `#3F7A50` |
-| `--warning` | `#B26A00` | `#F0B955` | `#A8660A` |
-| `--warning-text` | `#855000` | `#F0B955` | `#825006` |
-| `--danger` | `#B3243A` | `#FF8A93` | `#B02A3B` |
-| `--focus-ring` | `#165E83` | `#A8CDEB` | `#8E3B5C` |
-| `--scrim` | `#26252A66` | `#00000099` | `#3B2A2E66` |
-| `--page-shadow` | `0 2px 6px #26252A1A, 0 12px 28px #165E831A` | `0 0 0 1px var(--border)` | `0 2px 6px #3B2A2E1A, 0 12px 28px #8E3B5C1A` |
-| `--art-opacity` (new, Japanese only) | `0.08` | `0.15` | `0.1` |
-
-`--art-opacity` is the opacity of the Library art layer; it may be tuned downward freely, upward only to `0.15`
-and only while `--text` and `--text-muted` keep 4.5:1 against each art ink (`--text`, `--accent`, `--coral`)
-blended at that opacity over `--reading-bg`. It is not defined in the Classic look. A unit test checks the
-contrast table (text pairs 4.5:1, non-text 3:1) for the three Japanese blocks; the Classic blocks are outside it.

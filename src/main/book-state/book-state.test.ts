@@ -78,6 +78,7 @@ function make(
     fs?: StorageFs
     harness?: Harness
     realpath?: (path: string) => string
+    exists?: (path: string) => Promise<boolean>
     /** The app's notice wrapper (as index.ts wires it): the storage's sink. */
     notices?: ReturnType<typeof wrapBookStateNotices>
   } = {}
@@ -95,9 +96,11 @@ function make(
     } as never,
     log: { info, warn },
     bookNames,
-    exists: (path) => Promise.resolve(existing.has(path)),
+    exists: options.exists ?? ((path) => Promise.resolve(existing.has(path))),
     now: () => FIXED_NOW,
-    realpath: options.realpath ?? failing
+    realpath: options.realpath ?? failing,
+    // F-057: true unless the file is surely absent
+    ...({ hasFile: (key: string) => Promise.resolve(existsSync(fileOf(key))) } as object)
   })
 }
 
@@ -134,7 +137,7 @@ describe('book state module: load and setPage', () => {
     await states.setPage(OPENED, 12)
 
     // at resolve, the file is on disk
-    expect(await parsed()).toEqual({ schemaVersion: 1, book: OPENED, page: 12, direction: null, pageOffset: 0, bookmarks: [] })
+    expect(await parsed()).toEqual({ schemaVersion: 1, book: OPENED, page: 12, direction: null, pageOffset: 0, bookmarks: [], shelfIds: [] })
     // a restart sees the page
     const again = await make({ harness: makeHarness(tmp.dir) }).load(OPENED)
     expect(again).toEqual({ bookKey: KEY, status: 'ok', page: 12, direction: null, pageOffset: 0, bookmarks: [], readOnly: false })
@@ -233,7 +236,7 @@ describe('book state module: changed books (F-007 identity rule)', () => {
     await states.setPage(OPENED, 3)
 
     expect(await readFile(join(tmp.dir, `${KEY}.changed-20261120-143005.json`), 'utf8')).toBe(bytes)
-    expect(await parsed()).toEqual({ schemaVersion: 1, book: OPENED, page: 3, direction: null, pageOffset: 0, bookmarks: [] })
+    expect(await parsed()).toEqual({ schemaVersion: 1, book: OPENED, page: 3, direction: null, pageOffset: 0, bookmarks: [], shelfIds: [] })
     // the book is ok now, and a later page does not keep another file aside
     await states.setPage(OPENED, 4)
     expect((await parsed()).page).toBe(4)
@@ -436,7 +439,7 @@ describe('book state module: the Recent list', () => {
 
     await states.keepLastBookPage(lastBook)
 
-    expect(await parsed()).toEqual({ schemaVersion: 1, book: OPENED, page: 40, direction: null, pageOffset: 0, bookmarks: [] })
+    expect(await parsed()).toEqual({ schemaVersion: 1, book: OPENED, page: 40, direction: null, pageOffset: 0, bookmarks: [], shelfIds: [] })
     expect(recentPaths()).toEqual([RAHULA_PATH, OTHER_PATH])
     expect((await states.load(OPENED)).page).toBe(40)
     expect(lines().join('\n')).not.toContain('Rahula')
@@ -472,6 +475,61 @@ describe('book state module: the Recent list', () => {
       // from its file; the PDF is gone
       { path: OTHER_PATH, fileName: 'Other.pdf', page: 7, pageCount: 20, exists: false }
     ])
+  })
+
+  // Catches: a planted or restored session.json that makes the app contact a network host while the
+  // Library draws (exists or realpath on a share), and an opened share book that is never checked.
+  it('F012_backlog_recentShareNotOpenedThisSessionIsNeverTouched', async () => {
+    const share = '\\\\nas\\books\\Far.pdf'
+    const slashes = '//nas2/books/Near.pdf'
+    const shareKey = bookKey(share, failing)
+    sessionData = {
+      recentBooks: [share, slashes, OTHER_PATH].map((path) => ({ path, openedAt: '2026-11-18T10:00:00.000Z' }))
+    }
+    await seed(7, { book: identity({ path: share, pageCount: 20 }), key: shareKey })
+    const realpath = vi.fn<(path: string) => string>(failing)
+    const exists = vi.fn((path: string) => Promise.resolve(existing.has(path)))
+    const states = make({ realpath, exists })
+    const touched = (): string[] =>
+      [...realpath.mock.calls, ...exists.mock.calls].map(([path]) => path).filter((path) => /^[\\/]{2}/.test(path))
+
+    const recent = await states.recent()
+
+    expect(touched()).toEqual([])
+    // still listed with its saved page, and not called missing: nobody looked
+    expect(recent[0]).toEqual({ path: share, fileName: 'Far.pdf', page: 7, pageCount: 20, exists: true })
+    expect(recent[1]).toMatchObject({ path: slashes, exists: true })
+    // control: a book on a drive is checked as before
+    expect(exists).toHaveBeenCalledWith(OTHER_PATH)
+
+    // opening a drive book, or removing it, looks at no share either
+    await states.load(OPENED)
+    await states.remove(OTHER_PATH)
+    expect(touched()).toEqual([])
+
+    // the reader opens the share book: from now on it is checked, and only it
+    await states.load(identity({ path: share, pageCount: 20 }))
+    const after = await states.recent()
+    expect(after.find((book) => book.path === share)?.exists).toBe(false)
+    expect(exists).toHaveBeenCalledWith(share)
+    expect(touched().some((path) => path.includes('nas2'))).toBe(false)
+  })
+
+  // Catches: a moved share book that never shows Missing: its file can't be read, so `load` never
+  // runs, and only the reader's request to open it tells main to look.
+  it('F012_backlog_goneShareBookIsMissingAfterTheReaderAskedToOpenIt', async () => {
+    const share = '\\\\nas\\books\\Far.pdf'
+    const other = '\\\\nas2\\books\\Near.pdf'
+    sessionData = { recentBooks: [share, other].map((path) => ({ path, openedAt: '2026-11-18T10:00:00.000Z' })) }
+    const exists = vi.fn(() => Promise.resolve(false))
+    const states = make({ realpath: failing, exists })
+    expect((await states.recent()).map((book) => book.exists)).toEqual([true, true])
+    expect(exists).not.toHaveBeenCalled()
+
+    states.markOpened(share)
+
+    expect((await states.recent()).map((book) => book.exists)).toEqual([false, true])
+    expect(exists.mock.calls).toEqual([[share]])
   })
 
   it('F012_AC3_removeDropsEntryOnly', async () => {
@@ -565,7 +623,7 @@ describe('book state module: direction (F-021)', () => {
 
     expect(result).toEqual({ direction: 'rtl', readOnly: false })
     // at resolve, the file is on disk with the identity, the default page and the direction
-    expect(await parsed()).toEqual({ schemaVersion: 1, book: OPENED, page: 1, direction: 'rtl', pageOffset: 0, bookmarks: [] })
+    expect(await parsed()).toEqual({ schemaVersion: 1, book: OPENED, page: 1, direction: 'rtl', pageOffset: 0, bookmarks: [], shelfIds: [] })
     // the same session and a restart both see it
     expect((await states.load(OPENED)).direction).toBe('rtl')
     const again = await make({ harness: makeHarness(tmp.dir) }).load(OPENED)
@@ -573,7 +631,7 @@ describe('book state module: direction (F-021)', () => {
     // the other direction replaces it, and the page of an earlier save is kept
     await states.setPage(OPENED, 9)
     await states.setDirection(KEY, 'ltr')
-    expect(await parsed()).toEqual({ schemaVersion: 1, book: OPENED, page: 9, direction: 'ltr', pageOffset: 0, bookmarks: [] })
+    expect(await parsed()).toEqual({ schemaVersion: 1, book: OPENED, page: 9, direction: 'ltr', pageOffset: 0, bookmarks: [], shelfIds: [] })
     // the log lines have no path and no title
     const joined = lines().join('\n').toLowerCase()
     expect(joined).not.toContain(RAHULA_PATH.toLowerCase())
@@ -613,7 +671,7 @@ describe('book state module: direction (F-021)', () => {
 
     // F-007 AC-4's steps: the old file kept aside unchanged, a fresh file with the new identity
     expect(await readFile(join(tmp.dir, `${KEY}.changed-20261120-143005.json`), 'utf8')).toBe(bytes)
-    expect(await parsed()).toEqual({ schemaVersion: 1, book: OPENED, page: 1, direction: 'ltr', pageOffset: 0, bookmarks: [] })
+    expect(await parsed()).toEqual({ schemaVersion: 1, book: OPENED, page: 1, direction: 'ltr', pageOffset: 0, bookmarks: [], shelfIds: [] })
     expect(await listing()).toEqual([`${KEY}.changed-20261120-143005.json`, `${KEY}.json`])
     // the book is ok now: the next load returns the new direction
     expect(await states.load(OPENED)).toEqual({
@@ -765,7 +823,7 @@ describe('book state module: page offset (F-040)', () => {
     const result = await states.setPageOffset(KEY, 2)
 
     expect(result).toEqual({ pageOffset: 2, readOnly: false })
-    expect(await parsed()).toEqual({ schemaVersion: 1, book: OPENED, page: 9, direction: null, pageOffset: 2, bookmarks: [] })
+    expect(await parsed()).toEqual({ schemaVersion: 1, book: OPENED, page: 9, direction: null, pageOffset: 2, bookmarks: [], shelfIds: [] })
     expect((await states.load(OPENED)).pageOffset).toBe(2)
     const again = await make({ harness: makeHarness(tmp.dir) }).load(OPENED)
     expect(again).toEqual({ bookKey: KEY, status: 'ok', page: 9, direction: null, pageOffset: 2, bookmarks: [], readOnly: false })
@@ -776,7 +834,7 @@ describe('book state module: page offset (F-040)', () => {
     // setting the direction keeps the offset, and the other way round
     await states.setPageOffset(KEY, 3)
     await states.setDirection(KEY, 'rtl')
-    expect(await parsed()).toEqual({ schemaVersion: 1, book: OPENED, page: 9, direction: 'rtl', pageOffset: 3, bookmarks: [] })
+    expect(await parsed()).toEqual({ schemaVersion: 1, book: OPENED, page: 9, direction: 'rtl', pageOffset: 3, bookmarks: [], shelfIds: [] })
     await states.setPage(OPENED, 10)
     expect((await parsed()).pageOffset).toBe(3)
     // the log has the fixed line, no number meaning, path or title
@@ -865,7 +923,7 @@ describe('book state module: page offset (F-040)', () => {
     await expect(states.setPageOffset(KEY, 2)).resolves.toEqual({ pageOffset: 2, readOnly: false })
 
     expect(await readFile(join(tmp.dir, `${KEY}.changed-20261120-143005.json`), 'utf8')).toBe(bytes)
-    expect(await parsed()).toEqual({ schemaVersion: 1, book: OPENED, page: 1, direction: null, pageOffset: 2, bookmarks: [] })
+    expect(await parsed()).toEqual({ schemaVersion: 1, book: OPENED, page: 1, direction: null, pageOffset: 2, bookmarks: [], shelfIds: [] })
     expect(await listing()).toEqual([`${KEY}.changed-20261120-143005.json`, `${KEY}.json`])
     expect(await states.load(OPENED)).toEqual({
       bookKey: KEY,
@@ -1034,5 +1092,128 @@ describe('book state module: bookmarks (F-039)', () => {
     expect(await raw()).toBe(bytes)
     // the last page is allowed
     await expect(states.setBookmarks(KEY, [65], true)).resolves.toMatchObject({ readOnly: false })
+  })
+})
+
+describe('book state module: shelves (F-057)', () => {
+  const J = '00000000-0000-4000-8000-000000000001'
+  const R = '00000000-0000-4000-8000-000000000002'
+  const known = new Set([J, R])
+  interface ShelfMethods {
+    canSetShelves(path: string, key: string): Promise<boolean>
+    setShelves(path: string, key: string, change: { on?: string; off?: string }, known: ReadonlySet<string>): Promise<unknown>
+  }
+  const shelving = (states: BookStates): ShelfMethods => states as unknown as ShelfMethods
+  const file = async (): Promise<Record<string, unknown>> => JSON.parse(await raw())
+
+  // Catches: an invented identity or page for a never-opened book, the first saved page dropping the
+  // ids, a shelf change rewriting the file without its page, bookmarks or unknown fields, a file
+  // made by a change that changes nothing.
+  it('F057_AC8_firstPageKeepsShelfIds', async () => {
+    const states = make()
+    await expect(shelving(states).setShelves(RAHULA_PATH, KEY, { off: J }, known)).resolves.toEqual({
+      ok: true,
+      stored: [],
+      changed: false
+    })
+    expect(await listing()).toEqual([])
+
+    await expect(shelving(states).setShelves(RAHULA_PATH, KEY, { on: J }, known)).resolves.toEqual({
+      ok: true,
+      stored: [J],
+      changed: true
+    })
+    expect((await file())['book'] ?? null).toBeNull()
+    expect((await file())['shelfIds']).toEqual([J])
+
+    const loaded = await states.load(OPENED)
+    expect(loaded.page).toBe(1)
+    expect(loaded.status).toBe('ok')
+    await states.setPage(OPENED, 12)
+    expect(await file()).toMatchObject({ book: OPENED, page: 12, shelfIds: [J] })
+
+    // the other order: a saved book keeps everything it has
+    const bookmarks = [{ page: 3, createdAt: '2026-11-20T10:00:00.000Z' }]
+    const rich = { schemaVersion: 1, book: OPENED, page: 30, direction: 'rtl', pageOffset: 2, bookmarks, mystery: 'kept' }
+    await writeFile(fileOf(), JSON.stringify(rich), 'utf8')
+    const restarted = make({ harness: makeHarness(tmp.dir) })
+    await expect(shelving(restarted).setShelves(RAHULA_PATH, KEY, { on: R }, known)).resolves.toMatchObject({ ok: true })
+    expect(await file()).toEqual({ ...rich, shelfIds: [R] })
+    await restarted.load(OPENED)
+    await restarted.setPage(OPENED, 31)
+    expect(await file()).toEqual({ ...rich, page: 31, shelfIds: [R] })
+  })
+
+  // Catches: the changed book's old saved data overwritten by a shelf change, or its shelves carried
+  // over to the new file; a change going on though keeping the old file failed.
+  it('F057_AC9_changedBookKeepsOldFileAside', async () => {
+    const old = JSON.stringify({ schemaVersion: 1, book: CHANGED, page: 50, shelfIds: [J] })
+    await writeFile(fileOf(), old, 'utf8')
+
+    const stuck = make({
+      fs: makeFs({
+        rename: (from, to) => (from.endsWith(`${KEY}.json`) ? Promise.reject(fsError('EACCES')) : nodeStorageFs.rename(from, to))
+      })
+    })
+    await stuck.load(OPENED)
+    await expect(shelving(stuck).setShelves(RAHULA_PATH, KEY, { on: R }, known)).resolves.toEqual({
+      ok: false,
+      reason: 'save-failed'
+    })
+    expect(await raw()).toBe(old)
+    expect(await listing()).toEqual([`${KEY}.json`])
+
+    const states = make({ harness: makeHarness(tmp.dir) })
+    expect((await states.load(OPENED)).status).toBe('changed')
+    await expect(shelving(states).setShelves(RAHULA_PATH, KEY, { on: R }, known)).resolves.toEqual({
+      ok: true,
+      stored: [R],
+      changed: true
+    })
+    expect(await listing()).toEqual([`${KEY}.changed-20261120-143005.json`, `${KEY}.json`])
+    expect(await readFile(join(tmp.dir, `${KEY}.changed-20261120-143005.json`), 'utf8')).toBe(old)
+    expect(await file()).toMatchObject({ book: OPENED, page: 1, shelfIds: [R] })
+  })
+
+  // Catches: load() renaming a damaged file aside and starting a new one (page and bookmarks lost),
+  // a newer file rewritten, a failed write kept in memory and written by the next change.
+  it('F057_AC9_damagedNewerOrFailedBookFileUntouched', async () => {
+    const newer = JSON.stringify({ schemaVersion: 999, book: OPENED, page: 30 })
+    for (const [label, bytes] of [
+      ['damaged', '{broken'],
+      ['newer version', newer]
+    ] as const) {
+      await writeFile(fileOf(), bytes, 'utf8')
+      const states = make({ harness: makeHarness(tmp.dir) })
+      await expect(shelving(states).canSetShelves(RAHULA_PATH, KEY), label).resolves.toBe(false)
+      await expect(shelving(states).setShelves(RAHULA_PATH, KEY, { on: J }, known), label).resolves.toEqual({
+        ok: false,
+        reason: 'read-only'
+      })
+      expect(await raw(), label).toBe(bytes)
+      expect(await listing(), label).toEqual([`${KEY}.json`])
+    }
+
+    const bytes = await seed(30)
+    let fail = true
+    const states = make({
+      harness: makeHarness(tmp.dir),
+      fs: makeFs({
+        rename: (from, to) => (fail ? Promise.reject(fsError('EACCES')) : nodeStorageFs.rename(from, to))
+      })
+    })
+    await expect(shelving(states).canSetShelves(RAHULA_PATH, KEY)).resolves.toBe(true)
+    await expect(shelving(states).setShelves(RAHULA_PATH, KEY, { on: J }, known)).resolves.toEqual({
+      ok: false,
+      reason: 'save-failed'
+    })
+    expect(await raw()).toBe(bytes)
+    fail = false
+    await expect(shelving(states).setShelves(RAHULA_PATH, KEY, { on: R }, known)).resolves.toEqual({
+      ok: true,
+      stored: [R],
+      changed: true
+    })
+    expect(await file()).toMatchObject({ book: OPENED, page: 30, shelfIds: [R] })
   })
 })

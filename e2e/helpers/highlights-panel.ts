@@ -3,7 +3,7 @@
 // globalThis.
 //
 // The panel's test contract (the builder must give the elements these ids and names):
-//   [data-testid="highlights-panel"]   the docked panel (320 px wide, on the right edge)
+//   [data-testid="highlights-panel"]   the docked panel (320 px wide, beside the rail)
 //   heading "Highlights (<n>)"         its title; "Highlights" while loading; F-048 "(<m> of <n>)" filtered
 //   [data-testid="panel-colours"]      F-048: the five "Show only <Colour> highlights" toggle buttons
 //   [data-testid="panel-keys"]         F-048: the J / K line
@@ -21,10 +21,11 @@ import { expect, type Locator, type Page } from '@playwright/test'
 import type { BookReaderTestHook } from '../../src/shared/e2e'
 import type { Box } from './book-spread'
 import { sampleHighlight } from './highlights-file'
+import { railButton } from './view-menu'
 
 type HookHost = { __bookReaderTest: BookReaderTestHook }
 
-export const HIGHLIGHTS_BUTTON_LABEL = 'Highlights (Ctrl+Shift+H)'
+export const HIGHLIGHTS_BUTTON_LABEL = 'Highlights'
 export const SHORTCUT = 'Control+Shift+H'
 export const EMPTY_SENTENCE = 'No highlights yet. Select text or drag a box on a page, then press Highlight.'
 export const READ_ONLY_TOOLTIP = "Highlights for this book can't be changed"
@@ -35,8 +36,8 @@ export const JAVA_PRECISELY = 'java precisely.pdf'
 
 // ---- elements ------------------------------------------------------------------------------
 
-export const highlightsButton = (window: Page): Locator =>
-  window.getByRole('button', { name: HIGHLIGHTS_BUTTON_LABEL, exact: true })
+/** The rail's button. */
+export const highlightsButton = (window: Page): Locator => railButton(window, HIGHLIGHTS_BUTTON_LABEL)
 export const panel = (window: Page): Locator => window.getByTestId('highlights-panel')
 export const panelTitle = (window: Page): Locator =>
   panel(window).getByRole('heading', { name: /^Highlights( \(\d+( of \d+)?\))?$/ })

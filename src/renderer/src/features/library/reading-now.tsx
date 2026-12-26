@@ -1,33 +1,66 @@
 // F-069: the first board of the Margin Library: the book being read lying open, its title, page and
 // `Continue reading`, and from 4 columns the other books being read as a pile in the last column.
-// The pictures of its two pages come in F-070; until then one sheet carries the title.
+// F-070: the two saved pages lie on the sheets and the chapter stands under the title; until the
+// pictures are there (or when they can't be had) one sheet carries the title.
 //
 //   DOM (= Tab order): text · open book · pile      drawn: open book · text · pile
+import { useEffect } from 'react'
+import { useStore } from 'zustand'
 import type { LibraryScan } from '../../../../shared/ipc'
 import { Button } from '../../components/ui/button'
+import { edgeLines } from '../../lib/open-pages'
 import { shelfCount, spineColour } from '../../lib/spine'
 import { bookTitleOf } from './library-card'
-import { openFromLibrary } from './index'
+import { closeOpenPages, openFromLibrary, showOpenPages, useLibrary } from './index'
+import { openPagesKey, openPagesStore, type OpenPagesState } from './open-pages-store'
 import type { ShelfEntry } from './shelf'
 import { useShelfKeys } from './shelf-keys'
-import { bookKey, BookTip, clothStyle, Spine, useShelfBook } from './spine'
+import { bookKey, BookTip, clothStyle, noNativeDrag, Spine, useShelfBook } from './spine'
 
-/** The thin lines at an outer edge: the pages lying at that side, 2 px each. */
-const edgeWidth = (share: number): number => 2 * (1 + Math.round(4 * share))
+/** The open book's pictures and chapter, when the store holds this book and page. */
+function useOpenPages(book: ShelfEntry): OpenPagesState | null {
+  const key = openPagesKey(book.path, book.page ?? 1)
+  return useStore(openPagesStore, (state) => (state.key === key ? state : null))
+}
+
+/** A page's picture, filtered for the theme as in the reader. */
+function PagePicture({ page, url, wide }: { page: number; url?: string; wide?: boolean }): React.JSX.Element {
+  return <img data-open-page={page} data-wide={wide ? '' : undefined} src={url} alt="" aria-hidden="true" />
+}
 
 function OpenBook({ book, scan }: { book: ShelfEntry; scan: LibraryScan }): React.JSX.Element {
-  const { title, label, selected, ref, click } = useShelfBook(book, scan, book.recent)
+  const { title, label, selected, ref, click, press } = useShelfBook(book, scan, book.recent, 'recent')
   const page = book.page ?? 1
   const read = book.pageCount !== undefined && book.pageCount > 0 ? page / book.pageCount : 0
-  // The saved page's side: an even page lies left, an odd one right.
-  const side = page % 2 === 0 ? 0 : 1
+  const direction = book.recent?.direction ?? 'ltr'
+  const open = useOpenPages(book)
+  const layout = open?.state === 'ready' ? open.layout : null
+  const lines = edgeLines(read, direction)
+  // The two sides in reading order; before the pictures the title lies on the saved page's side
+  // (an even page first, an odd one second).
+  const sides = [0, 1].map((side) => {
+    let content: React.ReactNode = null
+    let blank = false
+    if (layout === null) {
+      if (side === (page % 2 === 0 ? 0 : 1)) content = <span dir="auto">{title}</span>
+    } else if (layout.kind === 'sides') {
+      const shown = side === 0 ? layout.first : layout.second
+      blank = shown === null
+      if (shown !== null) content = <PagePicture page={shown} url={open?.urls.get(shown)} />
+    }
+    return (
+      <span key={side} data-sheet="" data-blank={blank ? '' : undefined} aria-hidden="true">
+        {content}
+      </span>
+    )
+  })
   return (
     <div data-recent-card="">
       <div data-spine-box="">
         <button
           ref={ref}
           type="button"
-          data-key={bookKey(book.path, true)}
+          data-key={bookKey(book.path, 'recent')}
           data-book-card=""
           data-spine=""
           data-open-book=""
@@ -35,15 +68,16 @@ function OpenBook({ book, scan }: { book: ShelfEntry; scan: LibraryScan }): Reac
           aria-label={label}
           aria-pressed={selected}
           onClick={click}
+          onPointerDown={press}
+          onDragStart={noNativeDrag}
           style={clothStyle(spineColour(title))}
         >
-          <span data-edge="" aria-hidden="true" style={{ width: edgeWidth(read) }} />
-          {[0, 1].map((sheet) => (
-            <span key={sheet} data-sheet="" aria-hidden="true">
-              {sheet === side && <span dir="auto">{title}</span>}
-            </span>
-          ))}
-          <span data-edge="" aria-hidden="true" style={{ width: edgeWidth(1 - read) }} />
+          <span data-edge="" aria-hidden="true" style={{ width: 2 * lines.left }} />
+          <span data-spread="">
+            {direction === 'rtl' ? [...sides].reverse() : sides}
+            {layout?.kind === 'wide' && <PagePicture page={layout.page} url={open?.urls.get(layout.page)} wide />}
+          </span>
+          <span data-edge="" aria-hidden="true" style={{ width: 2 * lines.right }} />
         </button>
         <BookTip title={title} fileName={book.fileName} />
       </div>
@@ -52,13 +86,18 @@ function OpenBook({ book, scan }: { book: ShelfEntry; scan: LibraryScan }): Reac
 }
 
 function ReadingText({ book, scan }: { book: ShelfEntry; scan: LibraryScan }): React.JSX.Element {
-  const { title } = useShelfBook(book, scan, book.recent)
+  const { title } = useShelfBook(book, scan, book.recent, 'recent')
   const { page = 1, pageCount = 1 } = book
+  const chapter = useOpenPages(book)?.chapter ?? null
   return (
     <div data-now-text="">
       <h4 dir="auto" title={title}>
         {title}
       </h4>
+      {/* Always there, so nothing below moves when the chapter arrives. */}
+      <p data-chapter="" dir="auto" title={chapter ?? undefined}>
+        {chapter}
+      </p>
       <p data-numbers="">
         Page {page} of {pageCount}
       </p>
@@ -85,7 +124,12 @@ export function ReadingNow({
   columns: number
   scan: LibraryScan
 }): React.JSX.Element {
-  const { stop, onFocus, onKeyDown } = useShelfKeys(pile.map((book) => bookKey(book.path, true)))
+  const { stop, onFocus, onKeyDown } = useShelfKeys(pile.map((book) => bookKey(book.path, 'recent')))
+  const shown = useLibrary((state) => state.shown)
+  const { path, page = 1 } = current
+  const direction = current.recent?.direction ?? 'ltr'
+  useEffect(() => showOpenPages(path, page, direction), [path, page, direction, scan, shown])
+  useEffect(() => closeOpenPages, [])
   return (
     <section data-shelf-row="" data-reading-now="" aria-labelledby="library-reading-now">
       <div data-board="">
@@ -106,7 +150,8 @@ export function ReadingNow({
                     scan={scan}
                     book={book}
                     recent={book.recent}
-                    stop={bookKey(book.path, true) === stop}
+                    place="recent"
+                    stop={bookKey(book.path, 'recent') === stop}
                   />
                 ))}
               </div>

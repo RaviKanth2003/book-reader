@@ -8,10 +8,13 @@ import {
   shownThemeOf,
   type SettingsStoreDeps
 } from './settings-store'
-import type { Theme } from '../../../shared/themes'
+import type { Look, Theme } from '../../../shared/themes'
+
+/** F-067: Margin is the only look, so a second value (to see a change) is one the type doesn't know. */
+const OTHER_LOOK = 'another' as string as Look
 
 const result = (theme: Settings['theme'], readOnly = false): SavedResult<Settings> => ({
-  data: { theme, defaultZoom: 'fit-spread', defaultDirection: 'ltr', highlightColor: 'sunny', look: 'classic' },
+  data: { theme, defaultZoom: 'fit-spread', defaultDirection: 'ltr', highlightColor: 'sunny', look: 'margin' },
   readOnly
 })
 
@@ -39,7 +42,7 @@ const flush = (): Promise<void> => new Promise((done) => setTimeout(done, 0))
 describe('settings store (F-005)', () => {
   it('F005_AC1_setThemeAppliesAtOnceThenPatches', async () => {
     const { store, patchSettings } = setup()
-    expect(store.getState().settings).toEqual({ theme: 'light', defaultZoom: 'fit-spread', defaultDirection: 'ltr', highlightColor: 'sunny', look: 'classic' })
+    expect(store.getState().settings).toEqual({ theme: 'light', defaultZoom: 'fit-spread', defaultDirection: 'ltr', highlightColor: 'sunny', look: 'margin' })
     expect(store.getState().loaded).toBe(false)
 
     store.getState().setTheme('sepia')
@@ -59,7 +62,7 @@ describe('settings store (F-005)', () => {
     })
     expect(getSettings).not.toHaveBeenCalled()
     await store.getState().load()
-    expect(store.getState().settings).toEqual({ theme: 'dark', defaultZoom: 'fit-spread', defaultDirection: 'ltr', highlightColor: 'sunny', look: 'classic' })
+    expect(store.getState().settings).toEqual({ theme: 'dark', defaultZoom: 'fit-spread', defaultDirection: 'ltr', highlightColor: 'sunny', look: 'margin' })
     expect(store.getState().readOnly).toBe(true)
     expect(store.getState().loaded).toBe(true)
   })
@@ -68,7 +71,7 @@ describe('settings store (F-005)', () => {
     const failure = Object.assign(new Error('secret-detail-text'), { name: 'SavedReadError' })
     const { store, warn } = setup({ getSettings: () => Promise.reject(failure) })
     await expect(store.getState().load()).resolves.toBeUndefined()
-    expect(store.getState().settings).toEqual({ theme: 'light', defaultZoom: 'fit-spread', defaultDirection: 'ltr', highlightColor: 'sunny', look: 'classic' })
+    expect(store.getState().settings).toEqual({ theme: 'light', defaultZoom: 'fit-spread', defaultDirection: 'ltr', highlightColor: 'sunny', look: 'margin' })
     expect(store.getState().readOnly).toBe(false)
     expect(store.getState().loaded).toBe(true)
     expect(warn).toHaveBeenCalledTimes(1)
@@ -128,7 +131,7 @@ type Full = Settings
 
 /** A fake main process: keeps the settings and merges every patch, like saved:patch does. */
 function serverFake(initial: Partial<Full> = {}, readOnly = false) {
-  let server: Full = { theme: 'light', defaultZoom: 'fit-spread', defaultDirection: 'ltr', highlightColor: 'sunny', look: 'classic', ...initial }
+  let server: Full = { theme: 'light', defaultZoom: 'fit-spread', defaultDirection: 'ltr', highlightColor: 'sunny', look: 'margin', ...initial }
   const patchSettings = vi.fn<SettingsStoreDeps['patchSettings']>((changes) => {
     server = { ...server, ...changes }
     return Promise.resolve({ data: server, readOnly })
@@ -222,7 +225,7 @@ describe('settings store setters (F-022)', () => {
     )
     const { store } = setup({ patchSettings })
     const answer = (defaultDirection: Full['defaultDirection'], readOnly = false): SavedResult<Settings> => ({
-      data: { theme: 'light', defaultZoom: 'fit-spread', defaultDirection, highlightColor: 'sunny', look: 'classic' },
+      data: { theme: 'light', defaultZoom: 'fit-spread', defaultDirection, highlightColor: 'sunny', look: 'margin' },
       readOnly
     })
 
@@ -280,19 +283,19 @@ describe('settings store look (F-033)', () => {
   it('F033_AC2_setLookAppliesAtOnceThenPatchesLookOnly', async () => {
     const fake = serverFake()
     const { store } = setup({ patchSettings: fake.patchSettings })
-    expect(store.getState().settings.look).toBe('classic')
+    expect(store.getState().settings.look).toBe('margin')
 
-    store.getState().setLook('japanese')
-    expect(store.getState().settings.look).toBe('japanese')
+    store.getState().setLook(OTHER_LOOK)
+    expect(store.getState().settings.look).toBe(OTHER_LOOK)
     expect(fake.patchSettings).toHaveBeenCalledTimes(1)
-    expect(fake.patchSettings).toHaveBeenCalledWith({ look: 'japanese' })
+    expect(fake.patchSettings).toHaveBeenCalledWith({ look: OTHER_LOOK })
     await flush()
-    expect(store.getState().settings.look).toBe('japanese')
-    expect(fake.current().look).toBe('japanese')
+    expect(store.getState().settings.look).toBe(OTHER_LOOK)
+    expect(fake.current().look).toBe(OTHER_LOOK)
 
-    store.getState().setLook('classic')
-    expect(store.getState().settings.look).toBe('classic')
-    expect(fake.patchSettings).toHaveBeenLastCalledWith({ look: 'classic' })
+    store.getState().setLook('margin')
+    expect(store.getState().settings.look).toBe('margin')
+    expect(fake.patchSettings).toHaveBeenLastCalledWith({ look: 'margin' })
     // The other settings are not touched by the look change.
     expect(store.getState().settings).toMatchObject({ theme: 'light', defaultZoom: 'fit-spread' })
   })

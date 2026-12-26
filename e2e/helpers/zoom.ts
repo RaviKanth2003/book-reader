@@ -1,6 +1,7 @@
 import { expect, type ElectronApplication, type Locator, type Page } from '@playwright/test'
 import type { BookReaderTestHook } from '../../src/shared/e2e'
 import { blur } from './navigation'
+import { inViewMenu, rail, viewGroup } from './view-menu'
 import type { Box, ShownPage } from './book-spread'
 
 // e2e code has no DOM types: page-side code is a string, or reads the hook through globalThis.
@@ -30,24 +31,45 @@ export function setModalOpen(window: Page, open: boolean): Promise<void> {
   )
 }
 
-/** The toolbar's "Zoom" group. */
-export const zoomGroup = (window: Page): Locator =>
-  window.getByRole('group', { name: 'Zoom', exact: true })
+/** The View menu's "Zoom" group. Only in the page while the menu is open: see `inViewMenu`. */
+export const zoomGroup = (window: Page): Locator => viewGroup(window, 'Zoom')
 
 export type ZoomButtonName = 'Zoom out' | 'Zoom in' | 'Fit spread' | 'Fit width'
 
-/** One of the group's four buttons. */
+/** One of the menu's four zoom buttons (the fits are in the group "Fit"). Only while the menu is open. */
 export const zoomButton = (window: Page, name: ZoomButtonName): Locator =>
-  zoomGroup(window).getByRole('button', { name, exact: true })
+  viewGroup(window, name.startsWith('Fit') ? 'Fit' : 'Zoom').getByRole('button', { name, exact: true })
 
-/** The text of the group: the effective percent ("90%"); the buttons are icon-only. */
-export async function zoomText(window: Page): Promise<string> {
-  return ((await zoomGroup(window).textContent()) ?? '').trim()
+/** Clicks one of the four in the View menu, `times` times, and closes the menu again. */
+export function clickZoom(window: Page, name: ZoomButtonName, times = 1): Promise<void> {
+  return inViewMenu(window, async () => {
+    for (let i = 0; i < times; i++) await zoomButton(window, name).click()
+  })
 }
 
-/** Waits until the toolbar's percent text is exactly `text`. */
-export async function expectZoomText(window: Page, text: string) {
-  await expect.poll(() => zoomText(window), { timeout: 15_000 }).toBe(text)
+/** Checks which of the two fits is pressed: one of them, or none at a step (`null`). */
+export function expectFitPressed(window: Page, pressed: 'Fit spread' | 'Fit width' | null): Promise<void> {
+  return inViewMenu(window, async () => {
+    for (const name of ['Fit spread', 'Fit width'] as const) {
+      await expect(zoomButton(window, name), name).toHaveAttribute('aria-pressed', String(name === pressed))
+    }
+  })
+}
+
+/** Checks whether one of the four is enabled. */
+export function expectZoomEnabled(window: Page, name: ZoomButtonName, enabled: boolean): Promise<void> {
+  return inViewMenu(window, () => expect(zoomButton(window, name), name).toBeEnabled({ enabled }))
+}
+
+const percentText = async (window: Page): Promise<string> =>
+  ((await zoomGroup(window).locator('[data-numbers]').textContent()) ?? '').trim()
+
+/** The effective percent the menu shows ("90%"). */
+export const zoomText = (window: Page): Promise<string> => inViewMenu(window, () => percentText(window))
+
+/** Waits until the menu's percent text is exactly `text`. */
+export function expectZoomText(window: Page, text: string): Promise<void> {
+  return inViewMenu(window, () => expect.poll(() => percentText(window), { timeout: 15_000 }).toBe(text))
 }
 
 export interface ScrollState {
@@ -154,10 +176,10 @@ export function visualViewportScale(window: Page): Promise<number> {
   return window.evaluate(`window.visualViewport.scale`) as Promise<number>
 }
 
-/** The box of the toolbar (the page's `header`). */
+/** The box of the rail, where the toolbar's controls are now. */
 export async function toolbarBox(window: Page): Promise<Box> {
-  const box = await window.locator('header').first().boundingBox()
-  if (!box) throw new Error('the toolbar is not on screen')
+  const box = await rail(window).boundingBox()
+  if (!box) throw new Error('the rail is not on screen')
   return box
 }
 

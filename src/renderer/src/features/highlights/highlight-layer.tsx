@@ -10,6 +10,7 @@
 import { firstShownPart } from '../../lib/highlight-groups'
 import { linkBox } from '../../lib/link-geometry'
 import type { PdfDocument, Size } from '../../pdf'
+import { useMarginNotes } from '../../stores/margin-notes-store'
 import { useHighlights } from './app-highlights'
 import { rowsOf } from './highlight-rows'
 import { NoteBadges } from './note-badge'
@@ -23,6 +24,8 @@ export interface HighlightLayerProps {
   shown: Size
   /** F-029: the pages shown now (a note badge sits on a highlight's first shown part). */
   shownPages: readonly number[]
+  /** F-065: slips stand beside the pages: no note badges, and the slip pointed at outlines its boxes. */
+  slips?: boolean
 }
 
 const boxStyle = (box: { x: number; y: number; width: number; height: number }): React.CSSProperties => ({
@@ -32,11 +35,12 @@ const boxStyle = (box: { x: number; y: number; width: number; height: number }):
   height: `${box.height}px`
 })
 
-export function HighlightLayer({ doc, page, shown, shownPages }: HighlightLayerProps): React.JSX.Element | null {
+export function HighlightLayer({ doc, page, shown, shownPages, slips = false }: HighlightLayerProps): React.JSX.Element | null {
   const geometry = usePageGeometry(doc, page)
   const status = useHighlights((state) => state.status)
   const highlights = useHighlights((state) => state.highlights)
   const selectedId = useHighlights((state) => state.selectedId)
+  const pointedId = useMarginNotes((state) => (slips ? state.pointedId : null))
   // Drawn only once the highlights are 'ok' ('changed' hides the old ones until a new one is made).
   if (geometry === null || status !== 'ok') return null
   const onPage = highlights.filter((highlight) => highlight.page === page)
@@ -47,6 +51,12 @@ export function HighlightLayer({ doc, page, shown, shownPages }: HighlightLayerP
   // Every part on this page of the selected row (one item, or this page's half of a pair).
   const selectedRow = selectedId === null ? undefined : rowOf(selectedId)
   const selected = selectedRow === undefined ? [] : onPage.filter((highlight) => selectedRow.ids.includes(highlight.id))
+  // Every part on this page of the pointed slip's row; the selected one has its outline already.
+  const pointedRow = pointedId === null ? undefined : rowOf(pointedId)
+  const pointed =
+    pointedRow === undefined || pointedRow === selectedRow
+      ? []
+      : onPage.filter((highlight) => pointedRow.ids.includes(highlight.id))
   // A note badge on the row's first shown part only, with the row's note.
   const noted = onPage.flatMap((highlight) => {
     const row = rowOf(highlight.id)
@@ -72,13 +82,23 @@ export function HighlightLayer({ doc, page, shown, shownPages }: HighlightLayerP
           ))
         )}
       </div>
-      <NoteBadges noted={noted} geometry={geometry} shown={shown} />
+      {!slips && <NoteBadges noted={noted} geometry={geometry} shown={shown} />}
       {selected.flatMap((highlight) =>
         highlight.rects.map((rect, i) => (
           <div
             key={`${highlight.id}:${i}`}
             data-testid="highlight-outline"
             className="highlight-outline pointer-events-none absolute"
+            style={boxStyle(linkBox(rect, geometry, shown))}
+          />
+        ))
+      )}
+      {pointed.flatMap((highlight) =>
+        highlight.rects.map((rect, i) => (
+          <div
+            key={`${highlight.id}:${i}`}
+            data-testid="highlight-pointed"
+            className="highlight-pointed pointer-events-none absolute"
             style={boxStyle(linkBox(rect, geometry, shown))}
           />
         ))

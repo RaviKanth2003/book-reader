@@ -2,13 +2,13 @@
 id: F-034
 title: Japanese look, step 2 (reading band, fonts, empty-state art)
 release: v0.13
-status: draft
+status: retired
 depends_on: [F-033, F-001, F-005, F-018, F-032]
 ---
 
 > **Not built (2026-12-25).** The learner chose one look, Margin ("one look is fine for me"). The
-> Japanese look is removed at F-067 and F-068, and this spec falls away with it. The file is kept
-> until F-068.
+> Japanese look was removed at F-067 and F-068, and this spec fell away with it. **Retired at
+> F-068's Gate 2 (2026-12-26);** the file stays as history, because old decision files point at it.
 
 Drafted 2026-11-29 from `docs/reviews/ui-art-proposal-2026-11-29.md`, shorter than F-033 on
 purpose: these are the later steps. Everything here applies only when the look is Japanese

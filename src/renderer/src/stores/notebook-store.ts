@@ -14,6 +14,16 @@ export interface NotebookState {
   result: NotebookLoadResult | null
   /** The reason of a failed load. */
   error: string | null
+  /** F-051: what the filter box holds. It, `applied` and the opened row live until the app closes. */
+  filter: string
+  /** F-051: the text that filters the list (the box's, 150 ms after the last keystroke). */
+  applied: string
+  /** F-051: the item key (`r:<book>:<row>`) of the row last opened. */
+  lastOpenedRowId: string | null
+  /** F-051: the box only; an empty text also empties `applied`. */
+  setFilter(text: string): void
+  applyFilter(): void
+  setLastOpened(key: string): void
   /** Loads the list; resolves when this load ended (also when its answer was dropped). Never rejects. */
   load(): Promise<void>
   /** Leaving the Notebook: drops the rows and any load still running. */
@@ -35,6 +45,18 @@ export function createNotebookStore(api: Pick<BookReaderApi, 'loadNotebook'>): N
     status: 'idle',
     result: null,
     error: null,
+    filter: '',
+    applied: '',
+    lastOpenedRowId: null,
+    setFilter(text) {
+      set(text === '' ? { filter: '', applied: '' } : { filter: text })
+    },
+    applyFilter() {
+      set((state) => ({ applied: state.filter }))
+    },
+    setLastOpened(key) {
+      set({ lastOpenedRowId: key })
+    },
     async load() {
       token += 1
       const mine = token

@@ -134,3 +134,28 @@ describe('highlightsWindow (F-048)', () => {
     expect(highlightsWindow(height * 3, 500, list), 'a stale scrollTop past the end').toEqual(atEnd)
   })
 })
+
+// F-064: the Margin Notebook lays its rows in the flow; these estimated heights only choose what is mounted.
+describe('notebookWindow, Margin kinds (F-064)', () => {
+  // Cast: the three kinds are F-064's; the other two are F-050's.
+  const asKinds = (list: string[]): Parameters<typeof notebookOffsets>[0] =>
+    list as unknown as Parameters<typeof notebookOffsets>[0]
+
+  // Catches: the Margin kinds given F-050's 48 / 76 px (the window lags or runs ahead of the
+  // rows on screen), the whole list mounted, and a last row the window never reaches.
+  it('F064_AC2_marginWindowStaysSmall', () => {
+    expect(notebookOffsets(asKinds(['margin-header', 'margin-row', 'margin-note-row', 'margin-header']))).toEqual([
+      0, 53, 97, 156
+    ])
+    const list = asKinds(
+      Array.from({ length: 3 }, () => ['margin-header', ...Array.from({ length: 5_000 }, () => 'margin-row')]).flat()
+    )
+    const total = 3 * 53 + 15_000 * 44
+    for (const scrollTop of [0, 1, 52, 53, 5_000, 123_456, total - 800]) {
+      const { start, end } = notebookWindow(scrollTop, 800, list)
+      expect(end - start, `scroll ${scrollTop}`).toBeLessThanOrEqual(40)
+      expect(end - start, `scroll ${scrollTop}`).toBeGreaterThanOrEqual(Math.floor(800 / 44))
+    }
+    expect(notebookWindow(total - 800, 800, list).end).toBe(list.length)
+  })
+})

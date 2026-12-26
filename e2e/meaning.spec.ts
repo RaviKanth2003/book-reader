@@ -19,7 +19,6 @@ import {
   sendLinkDialogInput,
   stubOpenExternal
 } from './helpers/links'
-import { htmlLook } from './helpers/look'
 import {
   GOOGLE,
   LONG_FIRST,
@@ -63,7 +62,7 @@ import {
   waitTextLayers,
   type HighlightLaunchOptions
 } from './helpers/text-highlighter'
-import { getZoom, setModalOpen, zoomButton } from './helpers/zoom'
+import { getZoom, setModalOpen, clickZoom } from './helpers/zoom'
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 /** Past main's 1,000 ms rate limit between two searches. */
@@ -308,18 +307,22 @@ test.describe('meaning popup', () => {
 
       // A resize closes it.
       await reopen()
+      const layerWidth = async () => Math.round((await window.locator('[data-page="2"] .textLayer').boundingBox())?.width ?? 0)
+      const widthBefore = await layerWidth()
       await setContentSize(app, 1500, 850)
       await expectInnerSize(window, 1500, 850)
       await expect(popupOf(window), where('closes on a resize')).toHaveCount(0)
       await setContentSize(app, 1600, 900)
       await expectInnerSize(window, 1600, 900)
+      // The pages are laid out again after the window reports its size: wait for that before the next drag.
+      await expect.poll(layerWidth).toBe(widthBefore)
       await waitTextLayers(window, [2, 3])
 
       // A zoom closes it.
       await reopen()
-      await zoomButton(window, 'Zoom in').click()
+      await clickZoom(window, 'Zoom in')
       await expect(popupOf(window), where('closes on a zoom')).toHaveCount(0)
-      await zoomButton(window, 'Fit spread').click()
+      await clickZoom(window, 'Fit spread')
       await waitTextLayers(window, [2, 3])
 
       // No room below: a word on the last line of page 3. The popup goes above the first line.
@@ -545,9 +548,9 @@ test.describe('meaning popup', () => {
       .not.toEqual(before.shown.map((p) => p.page))
     await window.keyboard.press(backKey('ltr'))
     await expectShown(window, [2, 3])
-    await zoomButton(window, 'Zoom in').click()
+    await clickZoom(window, 'Zoom in')
     await expect.poll(async () => (await getZoom(window)).percent).not.toEqual(before.zoom.percent)
-    await zoomButton(window, 'Fit spread').click()
+    await clickZoom(window, 'Fit spread')
     await waitTextLayers(window, [2, 3])
     // the link in the error state
     await pastRateLimit()
@@ -659,20 +662,17 @@ test.describe('meaning popup', () => {
 
   // ---- AC-7 ------------------------------------------------------------------------------
 
-  const COMBOS = THEME_NAMES.flatMap((theme) => (['classic', 'japanese'] as const).map((look) => ({ theme, look })))
-
-  // Catches: text below 4.5:1 in any theme or look, a colour that is not an existing token (the card is --surface with a
+  // Catches: text below 4.5:1 in any theme, a colour that is not an existing token (the card is --surface with a
   // --border border, text --text, the credit --text-muted), a card wider than 360 px or higher than 320 px (or the window
   // minus 16), a long result that grows past the cap instead of scrolling inside the card, a different layout per direction.
-  for (const { theme, look } of COMBOS) {
-    test(`F036_AC7_looks_${theme.toLowerCase()}_${look}`, async () => {
+  for (const theme of THEME_NAMES) {
+    test(`F036_AC7_looks_${theme.toLowerCase()}`, async () => {
       test.setTimeout(300_000)
       const userDataDir = await makeUserDataDir()
       session.track(userDataDir)
-      await writeSettingsFile(userDataDir, { schemaVersion: 1, theme: theme.toLowerCase(), look, ocr: 'off' })
+      await writeSettingsFile(userDataDir, { schemaVersion: 1, theme: theme.toLowerCase(), ocr: 'off' })
       const launched = await launchBook({ userDataDir })
       const { window } = launched
-      await expect.poll(() => htmlLook(window)).toBe(look)
       await expect.poll(() => htmlTheme(window)).toBe(theme.toLowerCase())
 
       for (const direction of ['ltr', 'rtl'] as const) {
@@ -680,7 +680,7 @@ test.describe('meaning popup', () => {
           await setDirection(window, 'rtl')
           await waitTextLayers(window, [2, 3])
         }
-        const where = `${theme} ${look} ${direction}`
+        const where = `${theme} ${direction}`
         await selectByDrag(window, 2, 'run')
         await window.keyboard.press('d')
         await expectPopup(launched)
@@ -807,7 +807,7 @@ test.describe('meaning popup', () => {
     await expectPopup(launched)
     await app.evaluate(({ clipboard }) => clipboard.writeText('sentinel-before-copy'))
     const gloss = senseItems(window).first().getByTestId('meaning-gloss')
-    await gloss.dblclick()
+    await gloss.dblclick({ position: { x: 30, y: 8 } }) // on the second word: the middle of the box is a space in Margin
     const selected = (await window.evaluate(`String(window.getSelection())`)) as string
     expect(selected.trim().length, 'a word of the definition is selected').toBeGreaterThan(0)
     expect(await gloss.innerText(), 'the selection is part of the definition').toContain(selected.trim())

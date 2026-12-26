@@ -100,6 +100,11 @@ steps in at the two gates, or when they ask for a run.
     *.config.ts` shows more than new cases in `e2e/regression.json` (each passed 3 times when added). If only
     docs changed, that pass counts: name its commit in the merge message. When main brought in another
     feature's code, both run again. The quick checks (typecheck, lint, unit, pins, suites) always run.
+  - **Fix first, then run only what the fix touches (learner, 2026-12-26):** make all the fixes, then run the
+    failing tests and the ones that check the changed code, by name (`-g`). If one fails, fix it and run only
+    that one again. Nothing that passed since the last code change runs twice. The regression suite runs **once**,
+    on the merged branch before the merge; a red test there is fixed and run again with its neighbours, not the
+    whole suite. Put this in every builder, fixer and reviewer brief.
   - **Pipeline lessons (learner, 2026-11-22), built into the workflow:** checks run once per change
     (a cheap Sonnet verifier, not a builder re-run, confirms the tester's test fixes; the reviewer
     reads the latest check output and re-runs only to confirm a doubt); packages the plan names are

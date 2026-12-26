@@ -22,6 +22,7 @@ import { blur, setDirection } from './helpers/navigation'
 import { getOpenBook, openPath, setCurrentPage, setReadDelay } from './helpers/open-book'
 import { renderedPages, waitWindowIdle } from './helpers/render-window'
 import { expectBlocked, writeStorageFile } from './helpers/saved'
+import { inViewMenu, rail, railButton } from './helpers/view-menu'
 import {
   ctrlWheel,
   electronZoomFactor,
@@ -38,6 +39,9 @@ import {
   viewOrigin,
   visualViewportScale,
   watchNeverBlank,
+  clickZoom,
+  expectFitPressed,
+  expectZoomEnabled,
   zoomButton,
   zoomGroup,
   zoomToPercent
@@ -68,14 +72,13 @@ test.describe('zoom and fit', () => {
     await setContentSize(app, 1600, 900)
     await expectInnerSize(window, 1600, 900)
     expect(await openPath(window, book(DEEPWORK))).toBe('opened')
-    await expect(zoomButton(window, 'Fit width')).toBeVisible({ timeout: 10_000 })
-    await expect(zoomButton(window, 'Fit spread')).toHaveAttribute('aria-pressed', 'true')
+    await inViewMenu(window, () => expect(zoomButton(window, 'Fit width')).toBeVisible({ timeout: 10_000 }))
+    await expectFitPressed(window, 'Fit spread')
 
     /** Fit width: the spread is the reading area's width minus 2 x 24, starts at the top, scrolls to its bottom. */
     const checkFitWidth = async (label: string, pages: number[]) => {
-      await zoomButton(window, 'Fit width').click()
-      await expect(zoomButton(window, 'Fit width')).toHaveAttribute('aria-pressed', 'true')
-      await expect(zoomButton(window, 'Fit spread')).toHaveAttribute('aria-pressed', 'false')
+      await clickZoom(window, 'Fit width')
+      await expectFitPressed(window, 'Fit width')
       await expectShown(window, pages)
       await waitRendered(window, pages.length)
       expect((await getZoom(window)).mode, label).toBe('fit-width')
@@ -98,7 +101,7 @@ test.describe('zoom and fit', () => {
       await setDirection(window, direction)
       await setCurrentPage(window, 2)
       await expectShown(window, [2, 3])
-      await zoomButton(window, 'Fit spread').click()
+      await clickZoom(window, 'Fit spread')
       await waitRendered(window, 2)
       await blur(window)
 
@@ -119,8 +122,8 @@ test.describe('zoom and fit', () => {
       await checkFitWidth(`${direction} wide`, [2, 3])
 
       // Back to fit spread: the same boxes as before (F-003 AC-5).
-      await zoomButton(window, 'Fit spread').click()
-      await expect(zoomButton(window, 'Fit spread')).toHaveAttribute('aria-pressed', 'true')
+      await clickZoom(window, 'Fit spread')
+      await expectFitPressed(window, 'Fit spread')
       await expect.poll(async () => (await getZoom(window)).mode).toBe('fit-spread')
       await waitRendered(window, 2)
       const fitAfter = await shownPages(window)
@@ -145,7 +148,7 @@ test.describe('zoom and fit', () => {
     await expectInnerSize(window, 800, 800)
     for (const direction of DIRECTIONS) {
       await setDirection(window, direction)
-      await zoomButton(window, 'Fit spread').click()
+      await clickZoom(window, 'Fit spread')
       await setCurrentPage(window, 2)
       await expect.poll(() => bookViewMode(window)).toBe('single')
       await expectShown(window, [2])
@@ -182,18 +185,18 @@ test.describe('zoom and fit', () => {
     const dpr = 1.5
     const { app, window } = await launch({ args: [`--force-device-scale-factor=${dpr}`] })
     expect(await openPath(window, book(JAVA_PRECISELY))).toBe('opened')
-    await expect(zoomButton(window, 'Zoom in')).toBeVisible({ timeout: 10_000 })
+    await inViewMenu(window, () => expect(zoomButton(window, 'Zoom in')).toBeVisible({ timeout: 10_000 }))
     await setCurrentPage(window, 2)
     await expectShown(window, [2, 3])
     await sizeWindowForPercent(app, window, 87)
 
     // Tooltips and the indicator at fit spread.
-    await expect(zoomButton(window, 'Zoom in')).toHaveAttribute('title', 'Zoom in (Ctrl+=)')
-    await expect(zoomButton(window, 'Zoom out')).toHaveAttribute('title', /Ctrl\+-/)
-    await expect(zoomButton(window, 'Fit spread')).toHaveAttribute('title', /Ctrl\+0/)
+    await inViewMenu(window, () => expect(zoomButton(window, 'Zoom in')).toHaveAttribute('title', 'Zoom in (Ctrl+=)'))
+    await inViewMenu(window, () => expect(zoomButton(window, 'Zoom out')).toHaveAttribute('title', /Ctrl\+-/))
+    await inViewMenu(window, () => expect(zoomButton(window, 'Fit spread')).toHaveAttribute('title', /Ctrl\+0/))
     await expectZoomText(window, '87%')
-    await expect(zoomGroup(window).locator('[title="Fit spread · 87%"]')).toHaveCount(1)
-    await expect(zoomButton(window, 'Fit spread')).toHaveAttribute('aria-pressed', 'true')
+    await inViewMenu(window, () => expect(zoomGroup(window).locator('[title="Fit spread · 87%"]')).toHaveCount(1))
+    await inViewMenu(window, () => expect(zoomButton(window, 'Fit spread')).toHaveAttribute('aria-pressed', 'true'))
     expect(await getZoom(window)).toEqual({ mode: 'fit-spread', percent: 87 })
     await waitRendered(window, 2)
     const fitBoxes = await shownPages(window)
@@ -248,8 +251,8 @@ test.describe('zoom and fit', () => {
     const report = await neverBlankReport(window)
     expect(report.sawLoading, 'the step went through a loading state').toBe(true)
     expect(report.violations, 'a shown page went blank').toEqual([])
-    await expect(zoomButton(window, 'Fit spread')).toHaveAttribute('aria-pressed', 'false')
-    await expect(zoomButton(window, 'Fit width')).toHaveAttribute('aria-pressed', 'false')
+    await inViewMenu(window, () => expect(zoomButton(window, 'Fit spread')).toHaveAttribute('aria-pressed', 'false'))
+    await inViewMenu(window, () => expect(zoomButton(window, 'Fit width')).toHaveAttribute('aria-pressed', 'false'))
 
     // Up to 400 %: each step is the next one, with the right canvas size.
     const up = [100, 110, 125, 150, 175, 200, 250, 300, 400]
@@ -260,8 +263,8 @@ test.describe('zoom and fit', () => {
       await expectZoomText(window, `${percent}%`)
       await expectCanvasPixels(`${percent}%`, true) // the fit spread is 87%: every step up is above fit
     }
-    await expect(zoomButton(window, 'Zoom in')).toBeDisabled()
-    await expect(zoomButton(window, 'Zoom out')).toBeEnabled()
+    await inViewMenu(window, () => expect(zoomButton(window, 'Zoom in')).toBeDisabled())
+    await inViewMenu(window, () => expect(zoomButton(window, 'Zoom out')).toBeEnabled())
     await window.keyboard.press('Control+=')
     await window.waitForTimeout(400)
     expect(await getZoom(window)).toEqual({ mode: 'percent', percent: 400 })
@@ -276,14 +279,14 @@ test.describe('zoom and fit', () => {
       await expectZoomText(window, `${percent}%`)
       await expectCanvasPixels(`${percent}%`, percent > 87)
     }
-    await expect(zoomButton(window, 'Zoom out')).toBeDisabled()
-    await expect(zoomButton(window, 'Zoom in')).toBeEnabled()
+    await inViewMenu(window, () => expect(zoomButton(window, 'Zoom out')).toBeDisabled())
+    await inViewMenu(window, () => expect(zoomButton(window, 'Zoom in')).toBeEnabled())
     await window.keyboard.press('Control+-')
     await window.waitForTimeout(400)
     expect(await getZoom(window)).toEqual({ mode: 'percent', percent: 25 })
 
-    // The toolbar buttons work like the keys.
-    await zoomButton(window, 'Zoom in').click()
+    // The menu's buttons work like the keys.
+    await clickZoom(window, 'Zoom in')
     await expect.poll(async () => (await getZoom(window)).percent).toBe(33)
 
     // Ctrl+0: back to fit spread, the same layout as before.
@@ -291,7 +294,7 @@ test.describe('zoom and fit', () => {
     await window.keyboard.press('Control+0')
     await expect.poll(async () => (await getZoom(window)).mode).toBe('fit-spread')
     await expectZoomText(window, '87%')
-    await expect(zoomButton(window, 'Fit spread')).toHaveAttribute('aria-pressed', 'true')
+    await inViewMenu(window, () => expect(zoomButton(window, 'Fit spread')).toHaveAttribute('aria-pressed', 'true'))
     await expectCanvasPixels('fit spread again')
     const fitAgain = await shownPages(window)
     for (const n of [2, 3]) {
@@ -311,7 +314,7 @@ test.describe('zoom and fit', () => {
     const dpr = 1.5
     const { app, window } = await launch({ args: [`--force-device-scale-factor=${dpr}`] })
     expect(await openPath(window, book(JAVA_PRECISELY))).toBe('opened')
-    await expect(zoomButton(window, 'Zoom in')).toBeVisible({ timeout: 10_000 })
+    await inViewMenu(window, () => expect(zoomButton(window, 'Zoom in')).toBeVisible({ timeout: 10_000 }))
     await setCurrentPage(window, 2)
     await expectShown(window, [2, 3])
     await setContentSize(app, 1700, 1000)
@@ -380,7 +383,8 @@ test.describe('zoom and fit', () => {
     const { app, window } = await launch()
 
     // No book open: the Library is the start screen, the zoom controls are hidden, and nothing zooms.
-    await expect(window.locator('header').getByRole('group', { name: 'Theme' })).toBeVisible({ timeout: 10_000 })
+    await expect(rail(window)).toBeVisible({ timeout: 10_000 })
+    await expect(railButton(window, 'View'), 'no book: no View button').toHaveCount(0)
     await expect(zoomButton(window, 'Zoom in')).toHaveCount(0)
     await expect(zoomButton(window, 'Zoom out')).toHaveCount(0)
     await expect(zoomGroup(window)).toHaveCount(0)
@@ -408,7 +412,7 @@ test.describe('zoom and fit', () => {
     await setReadDelay(app, 4_000)
     const opening = openPath(window, book(JAVA_PRECISELY))
     await expect(window.getByTestId('loading-indicator')).toBeVisible({ timeout: 10_000 })
-    await expect(zoomButton(window, 'Zoom in')).toBeDisabled()
+    await expectZoomEnabled(window, 'Zoom in', false)
     await ctrlWheel(window, -100, 10)
     await window.keyboard.press('Control+=')
     await window.waitForTimeout(300)
@@ -476,9 +480,9 @@ test.describe('zoom and fit', () => {
     )
     const first = await launch({ userDataDir })
     expect(await openPath(first.window, generated('two-pages.pdf'))).toBe('opened')
-    await expect(zoomButton(first.window, 'Fit width')).toBeVisible({ timeout: 10_000 })
+    await inViewMenu(first.window, () => expect(zoomButton(first.window, 'Fit width')).toBeVisible({ timeout: 10_000 }))
     await expect.poll(async () => (await getZoom(first.window)).mode).toBe('fit-width')
-    await expect(zoomButton(first.window, 'Fit width')).toHaveAttribute('aria-pressed', 'true')
+    await inViewMenu(first.window, () => expect(zoomButton(first.window, 'Fit width')).toHaveAttribute('aria-pressed', 'true'))
 
     // Zoom to 150 %, then open another book: fit width again; the file still says "fit-width".
     await blur(first.window)
@@ -486,7 +490,7 @@ test.describe('zoom and fit', () => {
     expect(await getZoom(first.window)).toEqual({ mode: 'percent', percent: 150 })
     expect(await openPath(first.window, book(JAVA_PRECISELY))).toBe('opened')
     await expect.poll(async () => (await getZoom(first.window)).mode).toBe('fit-width')
-    await expect(zoomButton(first.window, 'Fit width')).toHaveAttribute('aria-pressed', 'true')
+    await inViewMenu(first.window, () => expect(zoomButton(first.window, 'Fit width')).toHaveAttribute('aria-pressed', 'true'))
     await first.window.waitForTimeout(500)
     const saved = JSON.parse(await readFile(settingsFile, 'utf8')) as Record<string, unknown>
     expect(saved['defaultZoom']).toBe('fit-width')
@@ -501,9 +505,9 @@ test.describe('zoom and fit', () => {
     )
     const second = await launch({ userDataDir })
     expect(await openPath(second.window, generated('two-pages.pdf'))).toBe('opened')
-    await expect(zoomButton(second.window, 'Fit spread')).toBeVisible({ timeout: 10_000 })
+    await inViewMenu(second.window, () => expect(zoomButton(second.window, 'Fit spread')).toBeVisible({ timeout: 10_000 }))
     await expect.poll(async () => (await getZoom(second.window)).mode).toBe('fit-spread')
-    await expect(zoomButton(second.window, 'Fit spread')).toHaveAttribute('aria-pressed', 'true')
+    await inViewMenu(second.window, () => expect(zoomButton(second.window, 'Fit spread')).toHaveAttribute('aria-pressed', 'true'))
     await expectBlocked(second.app)
   })
 })

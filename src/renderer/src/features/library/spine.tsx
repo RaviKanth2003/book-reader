@@ -14,10 +14,12 @@ import { isSameBookPath } from '../../lib/book-file'
 import { spineClick } from '../../lib/book-record'
 import { cardTitle } from '../../lib/book-title'
 import { COVER_FAILURE_LABEL } from '../../lib/cover-failure'
-import { bookLook, type Cloth, spineColour, spineLabel } from '../../lib/spine'
+import type { BookPlace } from '../../lib/shelf-rows'
+import { bookLook, type BookLook, type Cloth, spineColour, spineLabel } from '../../lib/spine'
 import { setPendingOpen } from './book-record'
 import { enqueueTitle, libraryStore, openFromLibrary, useLibrary } from './index'
 import { bookTitleOf } from './library-card'
+import { armDrag } from './shelf-drag'
 import { useNearView } from './use-near-view'
 
 export interface SpineBook {
@@ -32,7 +34,13 @@ export interface SpineBook {
 const SHEET_HEIGHT = 34
 
 /** What the roving Tab stop and the focus keeping know a book by. */
-export const bookKey = (path: string, fromRecent: boolean): string => `${fromRecent ? 'recent' : 'folder'}|${path}`
+export const bookKey = (path: string, place: BookPlace): string => `${place}|${path}`
+
+/** How long the book is in its pile and where it begins (also of the gap a drag opens for it). */
+export const boxStyle = (look: BookLook): React.CSSProperties => ({
+  width: `calc(100% - ${look.lengthStep}px)`,
+  marginLeft: Math.min(look.lengthStep, Math.max(0, look.lengthStep / 2 + look.indent))
+})
 
 /** The cloth as CSS variables: the stylesheet picks by theme. */
 export const clothStyle = (cloth: Cloth): React.CSSProperties =>
@@ -47,10 +55,20 @@ export interface ShelfBookState {
   /** The element watched for "near the view". */
   ref(element: HTMLButtonElement | null): void
   click(event: React.MouseEvent): void
+  /** F-057: a press that may become a drag. */
+  press(event: React.PointerEvent<HTMLElement>): void
 }
 
+/** The browser's own drag of a picture would end ours. */
+export const noNativeDrag = (event: React.DragEvent): void => event.preventDefault()
+
 /** What a lying book and the open book share: today's title and name, the selection and the click. */
-export function useShelfBook(book: SpineBook, scan: LibraryScan, recent: RecentBook | undefined): ShelfBookState {
+export function useShelfBook(
+  book: SpineBook,
+  scan: LibraryScan,
+  recent: RecentBook | undefined,
+  place: BookPlace
+): ShelfBookState {
   const [element, setElement] = useState<HTMLButtonElement | null>(null)
   const near = useNearView(element)
   const readNow = useLibrary((state) => state.titles[book.path])
@@ -58,7 +76,7 @@ export function useShelfBook(book: SpineBook, scan: LibraryScan, recent: RecentB
   const selected = useLibrary(
     (state) =>
       state.selected !== null &&
-      state.selected.fromRecent === (recent !== undefined) &&
+      state.selected.place === place &&
       isSameBookPath(state.selected.path, book.path)
   )
   const titleState = readNow ?? book.title
@@ -80,12 +98,17 @@ export function useShelfBook(book: SpineBook, scan: LibraryScan, recent: RecentB
     const action = spineClick(event.detail, selected)
     if (action === 'open') void openFromLibrary(book.path)
     if (action !== 'select') return
-    libraryStore.getState().select({ path: book.path, fromRecent: recent !== undefined })
+    libraryStore.getState().select({ path: book.path, place })
     // The second click of a double-click opens this book, wherever it lands.
     if (event.detail === 1) setPendingOpen(book.path)
   }
 
-  return { title, label, selected, missing, error, ref: setElement, click }
+  const press = (event: React.PointerEvent<HTMLElement>): void => {
+    if (missing || error !== null) return
+    armDrag(event, { path: book.path, title, pageCount: book.pageCount }, place)
+  }
+
+  return { title, label, selected, missing, error, ref: setElement, click, press }
 }
 
 export function BookTip({ title, fileName }: { title: string; fileName: string }): React.JSX.Element {
@@ -105,32 +128,36 @@ export function Spine({
   book,
   scan,
   recent,
-  stop
+  place,
+  stop,
+  lifted = false
 }: {
   book: SpineBook
   /** A newer scan asks for an unread title again. */
   scan: LibraryScan
   /** A book that stands there because it is in Recent. */
   recent?: RecentBook
+  place: BookPlace
   /** The one Tab stop of its shelf. */
   stop: boolean
+  /** A drag's gap opens below it (F-057). */
+  lifted?: boolean
 }): React.JSX.Element {
-  const { title, label, selected, missing, error, ref, click } = useShelfBook(book, scan, recent)
+  const { title, label, selected, missing, error, ref, click, press } = useShelfBook(book, scan, recent, place)
   const sheet = missing || error !== null
   const { page, pageCount } = book
   const look = bookLook(title, pageCount)
   const cloth = spineColour(title)
   const midBook = !sheet && page !== undefined && pageCount !== undefined && page > 1 && page < pageCount - 1
-  const indent = Math.min(look.lengthStep, Math.max(0, look.lengthStep / 2 + look.indent))
   const Icon = missing ? TriangleAlert : FileWarning
 
   const box = (
-    <div data-spine-box="" style={{ width: `calc(100% - ${look.lengthStep}px)`, marginLeft: indent }}>
+    <div data-spine-box="" data-lifted={lifted ? '' : undefined} style={boxStyle(look)}>
       <button
         ref={ref}
         type="button"
         tabIndex={stop ? 0 : -1}
-        data-key={bookKey(book.path, recent !== undefined)}
+        data-key={bookKey(book.path, place)}
         data-book-card=""
         data-spine=""
         data-binding={look.binding}
@@ -140,6 +167,8 @@ export function Spine({
         aria-label={label}
         aria-pressed={selected}
         onClick={click}
+        onPointerDown={press}
+        onDragStart={noNativeDrag}
         style={{ height: sheet ? SHEET_HEIGHT : look.thickness, ...(sheet ? {} : clothStyle(cloth)) }}
       >
         <span data-spine-title="" dir="auto">

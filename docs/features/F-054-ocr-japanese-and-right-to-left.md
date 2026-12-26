@@ -1,10 +1,15 @@
 ---
 id: F-054
 title: OCR for Japanese and right-to-left books
-release: v0.13
-status: draft
+release: none
+status: dropped
 depends_on: [F-053, F-020, F-021]
 ---
+
+> **Dropped (learner, 2026-12-26).** "Okay after this version 12. whatever features you have I think you
+> can remove I don't require. Rather than adding new ideas or feature." Not built and no longer planned.
+> The file is kept as history; nothing below is a plan. What follows v0.12 is the closing version,
+> `docs/releases/v1.0-closing.md`.
 
 **Parked by the learner's v0.12 choice, 2026-12-25.**
 

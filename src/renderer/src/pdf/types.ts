@@ -150,6 +150,18 @@ export interface CoverCanvas extends RenderCanvas {
   toBlob(type: 'image/webp' | 'image/png', quality: number): Promise<Blob | null>
 }
 
+/** F-070: what renderBookPages is asked to do with one load of a book. */
+export interface BookPagesOptions {
+  signal: AbortSignal
+  /** The table of contents, before the pages are drawn; not called when it can't be read. */
+  onOutline(entries: OutlineEntry[], pageCount: number): void
+  /** The pages to draw and the box of each, from the sizes of the pages asked about. */
+  choose(
+    pageCount: number,
+    sizeOf: (page: number) => Promise<Size>
+  ): Promise<Array<{ page: number; maxWidth: number; maxHeight: number }>>
+}
+
 /** F-019: a page rendered for OCR: a PNG of the page as shown, its scale and its pixel size. */
 export interface OcrImage {
   image: Blob

@@ -24,6 +24,7 @@ import { chooseTheme } from './helpers/themes'
 import { getOpenBook, openPath, setCurrentPage } from './helpers/open-book'
 import { holdOcr } from './helpers/ocr'
 import { expectBlocked } from './helpers/saved'
+import { inViewMenu } from './helpers/view-menu'
 import { getZoom, scrollState, setModalOpen, zoomButton, zoomToPercent } from './helpers/zoom'
 
 const DEEPWORK = 'DeepWork.pdf'
@@ -54,7 +55,7 @@ test.describe('zoom input', () => {
     await setContentSize(app, 1600, 900)
     await expectInnerSize(window, 1600, 900)
     expect(await openPath(window, book(DEEPWORK))).toBe('opened')
-    await expect(zoomButton(window, 'Zoom in')).toBeVisible({ timeout: 10_000 })
+    await inViewMenu(window, () => expect(zoomButton(window, 'Zoom in')).toBeVisible({ timeout: 10_000 }))
 
     const wheel = (extra: Partial<WheelEventSpec> = {}): WheelEventSpec => ({ deltaY: 100, atMs: 0, ...extra })
     const press = async (key: string) => {
@@ -186,7 +187,7 @@ test.describe('zoom input', () => {
     test.setTimeout(120_000)
     const { app, window } = launched
     expect(await openPath(window, generated('rtl.pdf'))).toBe('opened')
-    await expect(zoomButton(window, 'Fit spread')).toBeVisible({ timeout: 10_000 })
+    await inViewMenu(window, () => expect(zoomButton(window, 'Fit spread')).toBeVisible({ timeout: 10_000 }))
     await setDirection(window, 'rtl')
     await expectShown(window, [1])
     await waitRendered(window, 1)
@@ -364,11 +365,11 @@ test.describe('zoom input', () => {
     await setContentSize(app, 1600, 900)
     await expectInnerSize(window, 1600, 900)
     expect(await openPath(window, book(DEEPWORK))).toBe('opened')
-    await expect(zoomButton(window, 'Zoom in')).toBeVisible({ timeout: 10_000 })
+    await inViewMenu(window, () => expect(zoomButton(window, 'Zoom in')).toBeVisible({ timeout: 10_000 }))
     await chooseTheme(window, 'Dark')
     await zoomToPercent(window, 90)
     // The percent's tooltip says the page keys turn pages while zoomed.
-    await expect(window.locator('[title^="Zoom · 90%"]')).toHaveAttribute('title', /PageUp\/PageDown turn pages/)
+    await inViewMenu(window, () => expect(window.locator('[title^="Zoom · 90%"]')).toHaveAttribute('title', /PageUp\/PageDown turn pages/))
     await setCurrentPage(window, 2)
     await expectShown(window, [2, 3])
     const state = await scrollState(window)

@@ -54,6 +54,8 @@ export interface BookOpenerDeps {
 export interface BookOpener {
   /** Opens the book at `path`; the newest request wins (AC-6). */
   open(path: string): Promise<OpenOutcome>
+  /** F-051: how many requests got past the "already open" check (read by the test hook). */
+  openCount(): number
   /**
    * F-026: the same flow for `saved.path`. After loadDocument, reopenTarget decides the page: the
    * saved one when the file is unchanged, else page 1 plus the "has changed" toast (tone
@@ -92,6 +94,7 @@ export function createBookOpener(deps: BookOpenerDeps): BookOpener {
   let latest = 0
   let cancelLoadingTimer: (() => void) | null = null
   let dialogPending = false
+  let opens = 0
 
   /** Stops the loading timer and hides the indicator. */
   const stopLoading = (): void => {
@@ -125,6 +128,7 @@ export function createBookOpener(deps: BookOpenerDeps): BookOpener {
       books.getState().setStarting(false)
       return 'unchanged'
     }
+    opens += 1
 
     if (books.getState().loading !== null) {
       // An indicator is already showing for an older open: it switches to this file at once
@@ -261,5 +265,5 @@ export function createBookOpener(deps: BookOpenerDeps): BookOpener {
     return open(path)
   }
 
-  return { open, reopen, openWithDialog, openDrop }
+  return { open, openCount: () => opens, reopen, openWithDialog, openDrop }
 }

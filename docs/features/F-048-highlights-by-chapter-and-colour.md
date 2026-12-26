@@ -142,6 +142,9 @@ Part Two 8-8) with five text highlights written to its highlights file before la
   it in `--text-xs` `--text-muted` reads exactly `J / K: next / previous highlight`. In a 640 × 480 window in Light,
   Sepia and Dark the five buttons fit on one line inside the 320 px panel and no header text
   overlaps a count. No log line holds a chapter title or highlight text (D10).
+  (Changed by F-067, 2026-12-26: in the Margin panel (F-063 AC-2) the colour buttons are 36 px, 4
+  px apart; the chosen one has a 2 px `--text` frame; there is no hairline under the filter; the
+  hint `J / K to move` stands at the right; chapter headers are 13 px, weight 600, in `--text`.)
 
 ## Data and interfaces
 - **No IPC, no preload, no saved data.**
@@ -232,3 +235,6 @@ Decided by the product-owner agent (`docs/reviews/po-decisions-v0.11.md`, "F-048
 
 ## Open questions
 None.
+
+## Changed by F-063 (2026-12-26)
+In the Margin look the five colour buttons are 36 px with a 16 px square in the bar's mark colours, the chosen one framed, with the hint `J / K to move` at the right; chapter headers are 13/600 and keep `· n`.

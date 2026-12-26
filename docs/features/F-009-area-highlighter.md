@@ -32,6 +32,8 @@ Out (goes to docs/backlog.md):
   with that box within 1 px, the dashed area selection is gone, and the store and the saved file
   hold one highlight with `kind: 'area'`, `page: 2`, one rect and no `text`; after a restart it is
   drawn in the same place; in both reading directions.
+  (Changed by F-067, 2026-12-26: unchanged rule, repaired: the pill stands 8 px from the
+  selection; the placing sum uses the pill's real height (38 px).)
 - AC-2: Given `mixed-scanned.pdf` showing [2, 3] (page 2 text, page 3 scanned), then the pointer is
   the text cursor over page 2's text and the crosshair over page 3; when I drag on page 3, then a
   dashed area selection is drawn and `getSelection().toString()` is empty; when I drag across
@@ -108,3 +110,9 @@ Out (goes to docs/backlog.md):
 
 ## Open questions
 (none)
+
+## Changed by F-065 (2026-12-26)
+In the Margin look while note margins show (F-065), an area highlight has a slip in its page's outer margin that reads `Area · page <label>`, then its note if it has one; no note badge is drawn on the page then. Where the margins cannot show, the badge is used as before.
+
+## Changed by F-066 (2026-12-26)
+In the Margin look while note margins show, an area highlight's note is written in its slip (F-066): the editor's first line reads `Area · page <label>`, then `Note`, the box and `Done`.

@@ -224,13 +224,18 @@ test.describe('cross-page highlights', () => {
     await expect(deleteButton(window)).toBeVisible()
     // the selected pill (380 px) can be wider than a 360 px page, so check it is anchored to page 3:
     // its vertical centre is inside the page and its box overlaps the page horizontally
-    const pill = await deleteButton(window).boundingBox()
-    expect(pill, 'the Delete button has a box').not.toBeNull()
+    const pill = await deleteButton(window).locator('xpath=ancestor::*[@data-ui="float"][1]').boundingBox()
+    expect(pill, 'the pill has a box').not.toBeNull()
     if (pill) {
       const centreY = pill.y + pill.height / 2
       expect(centreY >= page3.y && centreY <= page3.y + page3.height, 'the pill sits on page 3 (vertically)').toBe(true)
       expect(pill.x < page3.x + page3.width && pill.x + pill.width > page3.x, 'the pill overlaps page 3 (horizontally)').toBe(true)
     }
+
+    // the pill may end past a small page; its last button stays in the window
+    const last = await deleteButton(window).boundingBox()
+    expect(last, 'the Delete button has a box').not.toBeNull()
+    if (last) expect(last.x + last.width, 'the Delete button ends inside the window').toBeLessThanOrEqual(800)
 
     // Delete removes both; one toast
     await deleteButton(window).click()

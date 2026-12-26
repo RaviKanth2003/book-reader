@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
+import type { Look } from '../../shared/themes'
 
 vi.mock('electron', () => ({ WebContentsView: class {}, app: {}, shell: {} }))
 vi.mock('../window', () => ({ lockZoom: vi.fn() }))
@@ -27,7 +28,7 @@ function fakeView(frameUrl = PAGE_URL) {
 type FakeView = ReturnType<typeof fakeView>
 const eventOf = (view: FakeView) => ({ sender: view.webContents, senderFrame: view.webContents.mainFrame })
 
-function setup(options: { theme?: () => 'light' | 'sepia' | 'dark'; look?: () => 'classic' | 'japanese' } = {}) {
+function setup(options: { theme?: () => 'light' | 'sepia' | 'dark'; look?: () => Look } = {}) {
   let now = 10_000
   const timers: Array<{ at: number; callback: () => void; cancelled: boolean }> = []
   const views: FakeView[] = []
@@ -41,7 +42,7 @@ function setup(options: { theme?: () => 'light' | 'sepia' | 'dark'; look?: () =>
     }),
     pageUrl: PAGE_URL,
     theme: options.theme ?? (() => 'dark' as const),
-    look: options.look ?? (() => 'classic' as const),
+    look: options.look ?? (() => 'margin' as const),
     openExternal: vi.fn<(url: string) => Promise<void>>(() => Promise.resolve()),
     setModal: vi.fn(),
     notify: vi.fn(),
@@ -135,13 +136,13 @@ describe('link question', () => {
       }
     })
     throwing.askAndReady()
-    expect(throwing.question.get(eventOf(throwing.views[0]))).toEqual({ url: URL_EXAMPLE, theme: 'light', look: 'classic' })
+    expect(throwing.question.get(eventOf(throwing.views[0]))).toEqual({ url: URL_EXAMPLE, theme: 'light', look: 'margin' })
     const invalid = setup({ theme: () => 'neon' as never })
     invalid.askAndReady()
-    expect(invalid.question.get(eventOf(invalid.views[0]))).toEqual({ url: URL_EXAMPLE, theme: 'light', look: 'classic' })
+    expect(invalid.question.get(eventOf(invalid.views[0]))).toEqual({ url: URL_EXAMPLE, theme: 'light', look: 'margin' })
     const dark = setup()
     dark.askAndReady()
-    expect(dark.question.get(eventOf(dark.views[0]))).toEqual({ url: URL_EXAMPLE, theme: 'dark', look: 'classic' })
+    expect(dark.question.get(eventOf(dark.views[0]))).toEqual({ url: URL_EXAMPLE, theme: 'dark', look: 'margin' })
   })
 
   // Catches: a question that always takes the saved (daytime) theme, so in the evening it differs
@@ -151,29 +152,30 @@ describe('link question', () => {
       const saved = shown === 'light' ? 'dark' : 'light'
       const t = setup({ theme: () => saved })
       t.question.ask(URL_EXAMPLE, shown)
-      expect(t.question.get(eventOf(t.views[0])), shown).toEqual({ url: URL_EXAMPLE, theme: shown, look: 'classic' })
+      expect(t.question.get(eventOf(t.views[0])), shown).toEqual({ url: URL_EXAMPLE, theme: shown, look: 'margin' })
     }
     const without = setup({ theme: () => 'sepia' })
     without.question.ask(URL_EXAMPLE)
     expect(without.question.get(eventOf(without.views[0]))?.theme).toBe('sepia')
   })
 
-  // Catches: a question that never carries the look (the view stays Classic), one that reads the
-  // look only once at start-up, and a throwing or invalid settings read that isn't Classic.
+  // Catches: a question that never carries the look, one that reads the look only once at start-up,
+  // and a throwing or invalid settings read that isn't Margin (F-067: the only look).
   it('F033_AC3_linkQuestionCarriesSavedLook', () => {
-    const japanese = setup({ look: () => 'japanese' })
-    japanese.askAndReady()
-    expect(japanese.question.get(eventOf(japanese.views[0]))).toEqual({
+    const margin = setup({ look: () => 'margin' })
+    margin.askAndReady()
+    expect(margin.question.get(eventOf(margin.views[0]))).toEqual({
       url: URL_EXAMPLE,
       theme: 'dark',
-      look: 'japanese'
+      look: 'margin'
     })
     // The look is read when the question opens, not once at creation.
-    let current: 'classic' | 'japanese' = 'classic'
-    const live = setup({ look: () => current })
-    current = 'japanese'
+    const read = vi.fn(() => 'margin' as const)
+    const live = setup({ look: read })
+    expect(read).not.toHaveBeenCalled()
     live.askAndReady()
-    expect(live.question.get(eventOf(live.views[0]))?.look).toBe('japanese')
+    expect(live.question.get(eventOf(live.views[0]))?.look).toBe('margin')
+    expect(read).toHaveBeenCalled()
 
     const throwing = setup({
       look: () => {
@@ -181,10 +183,28 @@ describe('link question', () => {
       }
     })
     throwing.askAndReady()
-    expect(throwing.question.get(eventOf(throwing.views[0]))).toEqual({ url: URL_EXAMPLE, theme: 'dark', look: 'classic' })
+    expect(throwing.question.get(eventOf(throwing.views[0]))).toEqual({ url: URL_EXAMPLE, theme: 'dark', look: 'margin' })
     const invalid = setup({ look: () => 'zen' as never })
     invalid.askAndReady()
-    expect(invalid.question.get(eventOf(invalid.views[0]))).toEqual({ url: URL_EXAMPLE, theme: 'dark', look: 'classic' })
+    expect(invalid.question.get(eventOf(invalid.views[0]))).toEqual({ url: URL_EXAMPLE, theme: 'dark', look: 'margin' })
+  })
+
+  // Catches: a fallback left at an old look, so the question shows without Margin's colours when the
+  // settings can't be read or still name an old look.
+  it('F067_AC1_linkQuestionFallsBackToMargin', () => {
+    const readers: Array<() => Look> = [
+      () => {
+        throw new Error('settings unreadable')
+      },
+      () => 'classic' as never,
+      () => 'japanese' as never,
+      () => undefined as never
+    ]
+    for (const look of readers) {
+      const t = setup({ look })
+      t.askAndReady()
+      expect(t.question.get(eventOf(t.views[0]))).toEqual({ url: URL_EXAMPLE, theme: 'dark', look: 'margin' })
+    }
   })
 
   it('F028_AC4_refusedUrlsAndSecondRequest', () => {
@@ -255,7 +275,7 @@ describe('link question', () => {
     expect(t.deps.openExternal).not.toHaveBeenCalled()
     expect(t.question.current().url).toBe(URL_EXAMPLE)
     expect(view.destroy).not.toHaveBeenCalled()
-    expect(t.question.get(eventOf(view))).toEqual({ url: URL_EXAMPLE, theme: 'dark', look: 'classic' })
+    expect(t.question.get(eventOf(view))).toEqual({ url: URL_EXAMPLE, theme: 'dark', look: 'margin' })
 
     // A stale view (removed, then a new question) can't answer for the new one.
     t.question.cancel('book-changed')
@@ -270,7 +290,7 @@ describe('link question', () => {
 
     // A valid cancel clears pending and removes the view.
     const live = t.views[1]
-    expect(t.question.get(eventOf(live))).toEqual({ url: 'https://other.example/', theme: 'dark', look: 'classic' })
+    expect(t.question.get(eventOf(live))).toEqual({ url: 'https://other.example/', theme: 'dark', look: 'margin' })
     expect(t.question.decide(eventOf(live), 'cancel')).toBe(true)
     expect(t.question.get(eventOf(live))).toBeNull()
     t.advance(CLOSE_FADE_MS)
@@ -312,7 +332,7 @@ describe('link question', () => {
     // A view that asked (before or after its page reported ready) is never cancelled by the watchdog.
     const before = setup()
     before.question.ask(URL_EXAMPLE)
-    expect(before.question.get(eventOf(before.views[0]))).toEqual({ url: URL_EXAMPLE, theme: 'dark', look: 'classic' })
+    expect(before.question.get(eventOf(before.views[0]))).toEqual({ url: URL_EXAMPLE, theme: 'dark', look: 'margin' })
     before.viewEvents[0].ready()
     before.advance(10_000)
     expect(before.question.isPending()).toBe(true)
@@ -321,7 +341,7 @@ describe('link question', () => {
     const after = setup()
     after.askAndReady()
     after.advance(1_000)
-    expect(after.question.get(eventOf(after.views[0]))).toEqual({ url: URL_EXAMPLE, theme: 'dark', look: 'classic' })
+    expect(after.question.get(eventOf(after.views[0]))).toEqual({ url: URL_EXAMPLE, theme: 'dark', look: 'margin' })
     after.advance(10_000)
     expect(after.question.isPending()).toBe(true)
     expect(after.views[0].destroy).not.toHaveBeenCalled()
@@ -346,7 +366,7 @@ describe('link question', () => {
       'file:///app/out/renderer/./link-dialog.html'
     ]) {
       view.webContents.mainFrame.url = url
-      expect(t.question.get(eventOf(view)), url).toEqual({ url: URL_EXAMPLE, theme: 'dark', look: 'classic' })
+      expect(t.question.get(eventOf(view)), url).toEqual({ url: URL_EXAMPLE, theme: 'dark', look: 'margin' })
     }
     // Another page, a query, another host or scheme, or no URL is still refused.
     for (const url of [

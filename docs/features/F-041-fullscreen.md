@@ -119,6 +119,9 @@ Out (goes to `docs/backlog.md`):
   answer is the window's `isFullScreen()`; a window that was maximized before is maximized after;
   in quiet test mode (C-005) `setFullScreen` is never called and only the flag and the event
   change (Decisions 1).
+  (Changed by F-067, 2026-12-26: the fullscreen button is in the View menu (F-061 AC-3), which
+  needs an open book. It reads `Fullscreen` with `F11` beside it, and `Leave fullscreen` while in
+  fullscreen; it has no tooltip, pressed state or icon. `F11` and `Escape` are unchanged.)
 - AC-2 (controls step back, pages don't move): Given `outline.pdf` in fullscreen with the pointer
   in the middle of the reading area and focus on the page, then after 1,500 ms the toolbar, the
   indicator row and both arrows are not visible (`opacity: 0`, `pointer-events: none`, not removed
@@ -127,6 +130,8 @@ Out (goes to `docs/backlog.md`):
   row (with F-037's Back button when there is a target, F-039's ribbon and F-038's bar); into the
   left 80 px strip, the left arrow. In all three cases the shown pages' boxes are the same before
   and after (no relayout). 1,500 ms after the pointer returns to the middle they are hidden again.
+  (Changed by F-067, 2026-12-26: the zone that brings the controls back is the left edge (the
+  rail, 56 px, F-061 AC-6) and the bar's zone at the foot (F-059 AC-6); there are no side strips.)
 - AC-3 (keyboard and open things): Given fullscreen with controls hidden, when I press `Tab`, then
   the control that receives focus is visible with its focus ring and stays visible while focus is
   inside it. When I press `Ctrl+G`, `Ctrl+F`, `Ctrl+Shift+C`, `Ctrl+Shift+H` or `Ctrl+Shift+B`,
@@ -148,10 +153,15 @@ Out (goes to `docs/backlog.md`):
   2026-12-25, during the build). Given a normal window,
   `Escape` is unchanged. Given Settings open (`modalOpen`), `F11` still toggles the window but
   `Escape` closes Settings first. Given the link question (F-028) open, `F11` does nothing.
+  (Changed by F-067, 2026-12-26: Settings is a screen (F-064): while it shows in fullscreen the
+  rail and the bar stay, as on the Library in AC-5; `Escape` leaves Settings first and fullscreen
+  stays.)
 - AC-5 (other screens): Given fullscreen, when I open the Library (`Ctrl+L`), return to the empty
   window, or a book is loading, then the toolbar is visible and stays visible (D20's own hiding of
   reading controls is unchanged); when the book is shown again the reading rules apply again. Given
   no book open, `F11` and the button still toggle fullscreen.
+  (Changed by F-067, 2026-12-26: the other screens keep the rail. With no book open there is no
+  View menu, so fullscreen is left and entered with `F11`.)
 - AC-6 (the window stays the app's own, D18 and the security baseline): Given fullscreen, then
   `Menu.getApplicationMenu()` is `null`, no menu bar is shown, `document.fullscreenElement` is
   `null`, and a `document.documentElement.requestFullscreen()` call from the page is still refused.
@@ -170,6 +180,8 @@ Out (goes to `docs/backlog.md`):
   bottom `--border` line and the indicator row with a top `--border` line across the full width,
   and text on them keeps the contrast the `ui-design` skill asks (4.5:1). With reduced motion the
   controls appear and disappear without a fade.
+  (Changed by F-067, 2026-12-26: one look, three themes. The rail's right line takes the place of
+  the toolbar's bottom line; the bar always has a surface.)
 
 ## Data and interfaces
 - **IPC (main validates, sender = the main window's page only):**
@@ -302,3 +314,6 @@ Decided by the product-owner agent (`docs/reviews/po-decisions-v0.10.md`, "F-041
 15. Two cases stay without a test (`docs/accepted-gaps.md`): a control that appears later than
     200 ms, and the bottom edge zone showing F-038's bar by itself. "`Escape` closes an open
     go-to-page from any focus" is a backlog line (needs a decision), not part of this feature.
+
+## Changed by F-064 (2026-12-26)
+The Margin Settings screen is not "reading": while it shows in fullscreen the rail stays visible, as on the Library and the Notebook, and `F11` works. `Escape` leaves the Settings screen before it leaves fullscreen.

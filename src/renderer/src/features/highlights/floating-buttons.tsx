@@ -21,6 +21,7 @@ import { highlightAction, highlightDeleter, highlightsStore, useHighlights } fro
 import { ColorSwatches } from './color-swatches'
 import { rowsOf } from './highlight-rows'
 import { NoteEditor } from './note-editor'
+import { openNote } from './open-note'
 import { useHighlightInput } from './use-highlight-input'
 import { knownGeometry } from './use-page-geometry'
 
@@ -36,8 +37,8 @@ export interface PlacedPageBox {
 export const READ_ONLY_TITLE = "Highlights for this book can't be changed"
 /** The gap between the line and the pill. */
 const GAP_PX = 8
-/** The pill's height (Button size sm, h-8). */
-const PILL_HEIGHT_PX = 32
+/** The pill's real height: its 36 px buttons and a 1 px border each side. */
+const PILL_HEIGHT_PX = 38
 /** Room kept for the pill's width when it is moved in from the right edge. */
 const HIGHLIGHT_PILL_ROOM_PX = 520
 /** The same for the selected-highlight pill (swatches, note button, delete). */
@@ -83,21 +84,27 @@ function selectionAnchors(
   return first === null || last === null ? null : { first, last }
 }
 
+/** The room across for the pills and the note editor, in content coordinates. */
+export interface Bounds {
+  left: number
+  right: number
+}
+
 /** Above the first line, or below the last one when there is no room above; kept inside the box. */
-function abovePillPosition(anchors: { first: Box; last: Box }, content: Size, room: number): React.CSSProperties {
+function abovePillPosition(anchors: { first: Box; last: Box }, content: Size, bounds: Bounds, room: number): React.CSSProperties {
   const above = anchors.first.y - GAP_PX - PILL_HEIGHT_PX
   if (above >= 0) {
-    const left = Math.max(0, Math.min(anchors.first.x, content.width - room))
+    const left = Math.max(bounds.left, Math.min(anchors.first.x, bounds.right - room))
     return { top: `${above}px`, left: `${left}px` }
   }
-  return pillPosition(anchors.last, content, room)
+  return pillPosition(anchors.last, content, bounds, room)
 }
 
 /** Below the line, or above it when the pill wouldn't fit below; kept inside the content box. */
-function pillPosition(anchor: Box, content: Size, room: number): React.CSSProperties {
+function pillPosition(anchor: Box, content: Size, bounds: Bounds, room: number): React.CSSProperties {
   const below = anchor.y + anchor.height + GAP_PX
   const top = below + PILL_HEIGHT_PX <= content.height ? below : Math.max(0, anchor.y - GAP_PX - PILL_HEIGHT_PX)
-  const left = Math.max(0, Math.min(anchor.x, content.width - room))
+  const left = Math.max(bounds.left, Math.min(anchor.x, bounds.right - room))
   return { top: `${top}px`, left: `${left}px` }
 }
 
@@ -112,9 +119,14 @@ export interface FloatingButtonsProps {
   pages: readonly PlacedPageBox[]
   /** The content box's size. */
   content: Size
+  /** F-065: the room between the note margins; without it, the whole content box. */
+  bounds?: Bounds
+  /** F-066: false while the note margins show (the slip is the editor) or the form changes. */
+  popover: boolean
 }
 
-export function FloatingButtons({ doc, pages, content }: FloatingButtonsProps): React.JSX.Element | null {
+export function FloatingButtons({ doc, pages, content, bounds: room, popover }: FloatingButtonsProps): React.JSX.Element | null {
+  const bounds = room ?? { left: 0, right: content.width }
   useHighlightInput(doc)
   const status = useHighlights((state) => state.status)
   const readOnly = useHighlights((state) => state.readOnly)
@@ -143,7 +155,7 @@ export function FloatingButtons({ doc, pages, content }: FloatingButtonsProps): 
     }
     return (
       <>
-      <div data-ui="float" className={PILL_CLASS} style={abovePillPosition(anchors, content, HIGHLIGHT_PILL_ROOM_PX)}>
+      <div data-ui="float" className={PILL_CLASS} style={abovePillPosition(anchors, content, bounds, HIGHLIGHT_PILL_ROOM_PX)}>
         <Button
           variant="ghost"
           size="sm"
@@ -182,18 +194,20 @@ export function FloatingButtons({ doc, pages, content }: FloatingButtonsProps): 
   }
 
   const editor = (() => {
-    if (editing === undefined || editingNoteId === null || status !== 'ok' || bookKey === null) return null
+    if (!popover || editing === undefined || editingNoteId === null || status !== 'ok' || bookKey === null) return null
     const anchor = anchorOf(editing)
     if (anchor === null) return null
     return (
       <NoteEditor
         key={editing.id}
+        form="popover"
         bookKey={bookKey}
         id={editingNoteId}
         initial={editing.note}
         readOnly={readOnly}
         anchor={anchor}
         content={content}
+        bounds={bounds}
       />
     )
   })()
@@ -206,7 +220,7 @@ export function FloatingButtons({ doc, pages, content }: FloatingButtonsProps): 
     if (anchor === null) return null
     const hasNote = selected.note !== null
     return (
-      <div data-ui="float" className={PILL_CLASS} style={pillPosition(anchor, content, SELECTED_PILL_ROOM_PX)}>
+      <div data-ui="float" className={PILL_CLASS} style={pillPosition(anchor, content, bounds, SELECTED_PILL_ROOM_PX)}>
         <ColorSwatches
           mode="recolor"
           current={selected.color}
@@ -227,7 +241,7 @@ export function FloatingButtons({ doc, pages, content }: FloatingButtonsProps): 
           disabled={readOnly}
           title={readOnly ? READ_ONLY_TITLE : hasNote ? 'Edit note (N)' : 'Add note (N)'}
           onMouseDown={keepSelection}
-          onClick={() => highlightsStore.getState().openNoteEditor(selectedId)}
+          onClick={() => void openNote(selectedId)}
         >
           <StickyNote aria-hidden="true" className="size-4 shrink-0" />
           {hasNote ? 'Edit note' : 'Add note'}

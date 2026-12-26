@@ -1,15 +1,12 @@
 // Where the library shows (F-011).
 //
 //   no book open:  first scan not back ─► the plain reading background
-//                  no folders, no recent book at all ─► F-001's empty state + "Add a library folder"
+//                  no folders, no recent book at all ─► the empty shelf + "Add a library folder"
 //                  else                ─► the library
 //   a book open:   the library covers the reading area while shown; the book stays mounted
 //                  under it (inert, so Tab can't reach it, and never redrawn)
 import { useEffect, useRef } from 'react'
-import { LibraryArt } from '../../components/art/library-art'
-import { useSettings } from '../themes'
 import { openBookStore } from '../../stores/open-book-store'
-import { EmptyState } from '../open-book/empty-state'
 import { addLibraryFolder, libraryButtonRef, useLibrary } from './index'
 import { LibraryView } from './library-view'
 import { focusFirstRecentCard } from './recent-section'
@@ -21,35 +18,23 @@ export function LibraryScreen({
   focusOpenButton
 }: {
   onOpen(): void
-  /** F-026 polish (3), passed on to the empty state. */
+  /** F-026 polish (3), passed on to the empty shelf. */
   focusOpenButton: boolean
 }): React.JSX.Element | null {
   const scan = useLibrary((state) => state.scan)
   const recent = useLibrary((state) => state.recent)
-  const look = useSettings((state) => state.settings.look)
   const tab = useLibrary((state) => state.tab)
-  const japanese = look === 'japanese'
   if (scan === null) return null
-  // No folders and no recent book (even a Missing one counts): F-001's empty state. Otherwise the library shows the Recent row.
+  // No folders and no recent book (even a Missing one counts): the empty shelf. Otherwise the library.
   const empty = scan.folders.length === 0 && recent.length === 0
-  // F-061: in Margin the rail shows the Notebook with an empty Library too.
-  const content = empty && look === 'margin' && tab === 'books' ? (
+  // F-061: the rail shows the Notebook with an empty Library too.
+  return empty && tab === 'books' ? (
     <>
       <h1 className="sr-only">Library</h1>
       <ShelfEmpty onOpen={onOpen} focusOnMount={focusOpenButton} onAddFolder={() => void addLibraryFolder()} />
     </>
-  ) : empty && look !== 'margin' ? (
-    <EmptyState onOpen={onOpen} focusOnMount={focusOpenButton} onAddFolder={() => void addLibraryFolder()} />
   ) : (
-    <LibraryView onOpen={onOpen} focusRecent transparent={japanese} />
-  )
-  if (!japanese) return content
-  // F-033: the Japanese look's art layer sits behind the content (and only here, never over a book).
-  return (
-    <div className="relative h-full">
-      <LibraryArt />
-      <div className="relative h-full">{content}</div>
-    </div>
+    <LibraryView onOpen={onOpen} focusRecent />
   )
 }
 

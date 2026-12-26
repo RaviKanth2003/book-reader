@@ -140,6 +140,9 @@ test.describe('drop a book', () => {
     expect(await openPath(window, book(JAVA))).toBe('opened')
     await setCurrentPage(window, 5)
     expect((await getOpenBook(window))?.currentPage).toBe(5)
+    // A drag begun while pages render can leave the drop zone up: the backlog test
+    // dropZone_goesWhenTheDragLeavesWhilePagesRender.
+    await expect(window.locator('[data-testid="spread-page"] [data-testid="page-canvas"][data-state="rendered"]')).toHaveCount(2)
 
     const next = book(SPRING)
     await dropFiles(launched, [next])
@@ -155,7 +158,7 @@ test.describe('drop a book', () => {
 
     await dragFiles(launched, [book(BUDDHA)])
     await expect(zone).toBeVisible()
-    await expect(zone).toContainText('Drop a PDF to open it')
+    await expect(zone).toContainText('Drop to open')
 
     await cancelDrag(launched)
     await expect(zone).toBeHidden()

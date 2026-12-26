@@ -17,6 +17,8 @@ export function createAppNotebook(deps: {
   bookStates: Pick<BookStates, 'offsetOf'>
   isKnownPath(path: string): boolean
   keyOf(path: string): string
+  /** F-051: the Notebook's part of the Library's allow-list. */
+  offerPaths(paths: string[]): void
   log: Log
 }): Notebook {
   return createNotebook({
@@ -38,6 +40,7 @@ export function createAppNotebook(deps: {
     exists: async (path) => (await stat(path)).isFile(),
     isKnownPath: deps.isKnownPath,
     keyOf: deps.keyOf,
+    offerPaths: deps.offerPaths,
     log: deps.log
   })
 }

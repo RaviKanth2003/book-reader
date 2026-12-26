@@ -89,6 +89,16 @@ export const IpcChannel = {
   librarySaveCover: 'library:save-cover',
   /** renderer → main (invoke), (path: unknown, title: unknown) → void: caches a book's PDF title (F-027). */
   librarySaveTitle: 'library:save-title',
+  /** renderer → main (invoke), (name: unknown, path?: unknown) → CreateShelfReply: a new shelf, with that book on it (F-057). */
+  shelvesCreate: 'shelves:create',
+  /** renderer → main (invoke), (id: unknown, name: unknown) → ShelvesReply (F-057). */
+  shelvesRename: 'shelves:rename',
+  /** renderer → main (invoke), (id: unknown) → ShelvesReply: no book file is touched (F-057). */
+  shelvesDelete: 'shelves:delete',
+  /** renderer → main (invoke), (id: unknown) → ShelvesReply: Undo of a delete of this session (F-057). */
+  shelvesRestore: 'shelves:restore',
+  /** renderer → main (invoke), (path: unknown, change: unknown) → SetBookShelfReply: `{ on?, off? }` shelf ids (F-057). */
+  shelvesSetBook: 'shelves:set-book',
   /** renderer → main (invoke), (book: unknown) → BookStateLoadResult: the book's saved page (F-012). */
   bookStateLoad: 'book-state:load',
   /** renderer → main (invoke), (path: unknown) → RecentBook[]: drops a book from Recent (F-012). */
@@ -156,14 +166,21 @@ export interface StorageNotice {
 export type ReadBookFailure = 'not-pdf' | 'unreadable'
 export type ReadBookResult =
   | { ok: true; path: string; fileName: string; bytes: Uint8Array }
-  | { ok: false; path: string; fileName: string; reason: ReadBookFailure }
+  | {
+      ok: false
+      path: string
+      fileName: string
+      reason: ReadBookFailure
+      /** library:read only: a share path the reader didn't open in this session, so nobody looked at the file. */
+      notOpened?: true
+    }
 
 /** The saved files the renderer may read and patch (v0.1b saved-data contract, F-023). */
 export type SavedFileName = 'settings' | 'session'
 /** The renderer's view of `settings.json`: `theme` (F-005), `defaultZoom` (F-006), `defaultDirection` (F-022). */
 export interface Settings {
   theme: Theme
-  /** F-033: 'classic' or 'japanese'. */
+  /** F-033: always 'margin' since F-067. */
   look: Look
   defaultZoom: DefaultZoom
   defaultDirection: DefaultDirection
@@ -181,6 +198,8 @@ export interface Settings {
   eveningTheme?: EveningTheme
   eveningFrom?: string
   eveningTo?: string
+  /** F-065: the Margin look's notes beside the pages. Main always sends it; missing means off. */
+  marginNotes?: boolean
 }
 /** F-036: one sense of an entry. Plain strings only: the popup draws them as text. */
 export interface MeaningSense {
@@ -400,11 +419,16 @@ export type BookTitle = { state: 'unread' } | { state: 'read'; title: string | n
 export interface RecentBook {
   path: string
   fileName: string
-  page: number
-  pageCount: number
+  /** Main always sets both. */
+  page?: number
+  pageCount?: number
   exists: boolean
   /** F-027: main sets it in every scan; absent means unread. */
   title?: BookTitle
+  /** F-070: the reading direction saved for the book (F-021); absent when none is. */
+  direction?: 'ltr' | 'rtl'
+  /** F-057: the shelves the book is on; absent when none. */
+  shelfIds?: string[]
 }
 
 /**
@@ -447,6 +471,10 @@ export interface LibraryBook {
   /** F-060: the saved position; both set, or both absent. */
   page?: number
   pageCount?: number
+  /** F-070: the reading direction saved for the book (F-021); absent when none is. */
+  direction?: 'ltr' | 'rtl'
+  /** F-057: the shelves the book is on; absent when none. */
+  shelfIds?: string[]
 }
 /** `library:scan`'s result (F-011). F-012 adds `recent?: RecentBook[]` (release doc). */
 export interface LibraryScan {
@@ -456,7 +484,22 @@ export interface LibraryScan {
   truncated: boolean
   /** F-012: the Recent books, newest first; main always sets it. */
   recent?: RecentBook[]
+  /** F-057: the reader's own shelves, in the stored order; absent when there are none. */
+  shelves?: Shelf[]
 }
+/** F-057: a shelf of the reader's own. */
+export interface Shelf {
+  id: string
+  name: string
+}
+/** F-057: why main changed nothing. */
+export type ShelfRefusal = 'not-listed' | 'missing' | 'read-only' | 'save-failed' | 'limit' | 'name-taken' | 'invalid'
+export type ShelvesReply = { ok: true; shelves: Shelf[] } | { ok: false; reason: ShelfRefusal }
+/** `shelfIds` is absent when a path was given but its book file couldn't be saved: the shelf exists. */
+export type CreateShelfReply =
+  | { ok: true; id: string; shelves: Shelf[]; shelfIds?: string[] }
+  | { ok: false; reason: ShelfRefusal }
+export type SetBookShelfReply = { ok: true; shelfIds: string[] } | { ok: false; reason: ShelfRefusal }
 /** Why a card shows an error cover (F-011). */
 export type CoverFailure = 'damaged' | 'password' | 'not-pdf' | 'unreadable'
 
@@ -585,6 +628,15 @@ export interface BookReaderApi {
   librarySaveCover(path: string, bytes: Uint8Array): Promise<void>
   /** F-027: caches a listed (or Recent) book's PDF title (at most 4,000 characters, or null). */
   saveBookTitle(path: string, title: string | null): Promise<void>
+  /** F-057: a new shelf; with `path`, that book goes on it. Refusals resolve with their reason. */
+  shelvesCreate(name: string, path?: string): Promise<CreateShelfReply>
+  shelvesRename(id: string, name: string): Promise<ShelvesReply>
+  /** F-057: no book file is touched. */
+  shelvesDelete(id: string): Promise<ShelvesReply>
+  /** F-057: Undo of a delete of this session. */
+  shelvesRestore(id: string): Promise<ShelvesReply>
+  /** F-057: puts a listed book on `on` and takes it off `off`, in one write. */
+  shelvesSetBook(path: string, change: { on?: string; off?: string }): Promise<SetBookShelfReply>
   /** F-018: whether Book Reader is in Windows' "Open with" list for PDFs. */
   openWithStatus(): Promise<OpenWithStatus>
   /** F-018: writes (or rewrites) the per-user Open with entries; rejects when Windows refused. */

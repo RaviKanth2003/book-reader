@@ -43,7 +43,7 @@ import {
 } from './helpers/library'
 import { blur, expectIndicator, goToInput, goToMessage, indicator } from './helpers/navigation'
 import { getOpenBook, openPath, setCurrentPage, toastTexts } from './helpers/open-book'
-import { makeMovedBook, newWrapper, oldWrapper, relocateButton } from './helpers/relocate'
+import { makeMovedBook, newWrapper, oldWrapper, selectMissing } from './helpers/relocate'
 import { expectBlocked } from './helpers/saved'
 import { openSettingsWithButton } from './helpers/settings'
 import { openBookAt } from './helpers/text-highlighter'
@@ -279,7 +279,8 @@ test.describe('F-040 page number offset', () => {
     await openBookAt(launched, OUTLINE, { page: 1 })
     await expectIndicator(window, 'Cover (1 of 8)')
     await setCurrentPage(window, 4)
-    await expectIndicator(window, 'Part One · 2 pages left · 1–2 (4–5 of 8)')
+    await expect(window.getByTestId('bar-chapter')).toHaveText('Part One · 2 pages left')
+    await expectIndicator(window, '1–2 (4–5 of 8)')
     await openGoTo(window)
     await expect(setPrintedButton(window)).toHaveCount(0)
     await expect(useNumbersButton(window)).toHaveCount(0)
@@ -462,7 +463,7 @@ test.describe('F-040 page number offset', () => {
     await expect(oldWrapper(window).getByText('Missing', { exact: true })).toBeVisible({ timeout: 15_000 })
 
     await stubOpenDialog(app, moved.newPath)
-    await relocateButton(oldWrapper(window)).click()
+    await (await selectMissing(window)).click()
     await expect.poll(() => savedOffset(userDataDir, moved.newPath), { timeout: 20_000 }).toBe(2)
     await expect(newWrapper(window)).toBeVisible()
 

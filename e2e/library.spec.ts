@@ -16,17 +16,21 @@ import {
   libraryHeading,
   libraryScope,
   libraryState,
+  openBookFromLibrary,
+  openRecentBook,
   recentCard,
   removeFolderButtons,
   rescanButton,
   setFolderDialogResult,
-  snapshotTree
+  snapshotTree,
+  waitForAllCovers
 } from './helpers/library'
+import { folderShelves } from './helpers/piles'
 import { getOpenBook, openPath, toastTexts } from './helpers/open-book'
 import { expectBlocked } from './helpers/saved'
 import { readSettingsFile } from './helpers/settings'
 
-const HEADING = 'Pick a book to start reading'
+const HEADING = 'Your shelf is empty.'
 const ONE = generated('one-page.pdf')
 const TWO = generated('two-pages.pdf')
 const RTL = generated('rtl.pdf')
@@ -45,6 +49,13 @@ test.afterEach(async () => {
 const savedFolders = (userDataDir: string) => async (): Promise<unknown> =>
   (await readSettingsFile(userDataDir))?.['libraryFolders']
 
+/** Each folder shelf's count line, in folder order (Margin's "All books (n)"). */
+const shelfCounts = (window: Page) => folderShelves(window).locator('[data-shelf-count]')
+
+/** Rescan on an empty folder's own shelf (the heading line has another). */
+const shelfRescan = (window: Page) =>
+  window.locator('[data-board-message]').getByRole('button', { name: 'Rescan', exact: true })
+
 /** Hides the library by opening a book, then shows it again with Ctrl+L. */
 async function showAgain(window: Page): Promise<void> {
   expect(await openPath(window, ONE)).toBe('opened')
@@ -59,12 +70,10 @@ test.describe('library', () => {
 
     // F-001's empty state, with a second button
     await expect(window.getByText(HEADING)).toBeVisible()
-    await expect(window.getByRole('button', { name: 'Open a book', exact: true })).toHaveCount(1)
+    await expect(window.getByRole('button', { name: 'Open a file', exact: true })).toHaveCount(1)
     await expect(window.getByText('or drop a PDF here')).toBeVisible()
     await expect(addFolderFromEmptyState(window)).toHaveCount(1)
     await expect(addFolderFromEmptyState(window)).toBeVisible()
-    // no library page yet: there is nothing to list
-    await expect(libraryHeading(window)).toHaveCount(0)
     expect(await libraryState(window)).toMatchObject({ shown: true, folders: [], books: [] })
 
     // a cancelled dialog changes nothing
@@ -84,7 +93,7 @@ test.describe('library', () => {
 
     // the library replaces the empty state: heading, the folder, "All books (3)"
     await expect(libraryHeading(window)).toBeVisible()
-    await expect(window.getByText('All books (3)')).toBeVisible()
+    await expect(shelfCounts(window)).toHaveText([/^3 books/])
     await expectCardTitles(window, ['a', 'B', 'c'])
     expect((await libraryState(window)).folders).toEqual([folder.dir])
     // the folder's path is shown (middle-truncated at most: its start and end are there)
@@ -115,7 +124,7 @@ test.describe('library', () => {
     await expectCardTitles(second.window, ['a', 'B', 'c'])
     expect(await getOpenBook(second.window)).toBeNull()
     expect(await libraryState(second.window)).toMatchObject({ shown: true, folders: [folder.dir] })
-    await expect(second.window.getByText('All books (3)')).toBeVisible()
+    await expect(shelfCounts(second.window)).toHaveText([/^3 books/])
     await expect(second.window.getByText(HEADING)).toHaveCount(0)
     await expectBlocked(second.app, 0)
   })
@@ -132,7 +141,7 @@ test.describe('library', () => {
     await expect(rescanButton(window)).toBeVisible()
     await rescanButton(window).click()
     await expectCardTitles(window, ['one-page', 'two-pages'])
-    await expect(window.getByText('All books (2)')).toBeVisible()
+    await expect(shelfCounts(window)).toHaveText([/^2 books/])
 
     // another file is added, then the library is hidden and shown again
     await folder.put('rtl.pdf', RTL)
@@ -219,7 +228,7 @@ test.describe('library', () => {
     // each book still has one card
     await expectCardTitles(window, ['a', 'b'])
     await expect(bookCards(window)).toHaveCount(2)
-    await expect(window.getByText('All books (2)')).toBeVisible()
+    await expect(shelfCounts(window)).toHaveText([/^1 book/, /^1 book/])
     await expectBlocked(app, 0)
   })
 
@@ -232,13 +241,16 @@ test.describe('library', () => {
     // an empty folder: the message and "Rescan"
     await addFolderFromEmpty(app, window, empty.dir)
     await expect(window.getByText(EMPTY_MESSAGE)).toBeVisible()
-    await expect(rescanButton(window)).toBeVisible()
+    await expect(shelfRescan(window)).toBeVisible()
     // then a folder with a book that can't be opened: an error cover
     await addFolderFromLibrary(app, window, broken.dir)
     await expectCardTitles(window, ['corrupt'])
+    await waitForAllCovers(window) // a cover (or its failure) is made when the book's record opens
     await expect.poll(async () => (await libraryState(window)).books[0]?.cover, { timeout: 15_000 }).toBe('damaged')
     await expect(window.getByText('Damaged')).toBeVisible()
-    await expect(window.getByText(EMPTY_MESSAGE)).toHaveCount(0)
+    // each folder has its own shelf (F-060): the message is on the empty folder's only, not the book's
+    await expect(folderShelves(window).nth(1).getByText(EMPTY_MESSAGE)).toHaveCount(0)
+    await expect(window.getByText(EMPTY_MESSAGE)).toHaveCount(1)
 
     /** Does any element in `nodes` (or below one) have `property` equal to `var(token)`? */
     const usesToken = (nodes: string, property: 'backgroundColor' | 'color', token: string) =>
@@ -259,20 +271,10 @@ test.describe('library', () => {
       expect(reading.expected, `${theme}: --reading-bg is defined`).not.toBe('')
       expect(reading.hit, `${theme}: the reading background is applied`).toBe(true)
 
-      const card = await usesToken(`Array.from(document.querySelectorAll('[data-book-card]'))`, 'backgroundColor', '--surface-raised')
-      expect(card.count, `${theme}: a card`).toBe(1)
-      expect(card.hit, `${theme}: the card's cover box is on --surface-raised`).toBe(true)
-
-      const pill = await usesToken(
-        `Array.from(document.querySelectorAll('button')).filter((b) => b.getAttribute('aria-label') === 'Remove folder').map((b) => b.parentElement)`,
-        'backgroundColor',
-        '--surface-raised'
-      )
-      expect(pill.count, `${theme}: two folder pills`).toBe(2)
-      expect(pill.hit, `${theme}: a folder pill is on --surface-raised`).toBe(true)
+      await expect(window.locator('[data-book-card][data-white="error"]'), `${theme}: the damaged sheet`).toHaveCount(1)
 
       const icon = await usesToken(
-        `Array.from(document.querySelectorAll('[data-book-card][data-cover="damaged"] svg'))`,
+        `Array.from(document.querySelectorAll('[data-book-card][data-white="error"] svg'))`,
         'color',
         '--danger'
       )
@@ -286,7 +288,7 @@ test.describe('library', () => {
     for (const theme of THEMES) {
       await window.evaluate(`document.documentElement.setAttribute('data-theme', ${JSON.stringify(theme)})`)
       await expect(window.getByText(EMPTY_MESSAGE), theme).toBeVisible()
-      await expect(rescanButton(window), theme).toBeVisible()
+      await expect(shelfRescan(window), theme).toBeVisible()
     }
     await expectBlocked(app, 0)
   })
@@ -299,7 +301,7 @@ test.describe('library: undo after removing a folder (ADV-04)', () => {
     const { app, window, userDataDir } = await scope.launch()
     await addFolderFromEmpty(app, window, folder.dir)
     await expectCardTitles(window, ['a', 'B', 'c'])
-    await expect(window.getByText('All books (3)')).toBeVisible()
+    await expect(shelfCounts(window)).toHaveText([/^3 books/])
 
     // one click on the x: the start screen comes back, with a message that says the files are safe
     await removeFolderButtons(window).first().click()
@@ -311,7 +313,7 @@ test.describe('library: undo after removing a folder (ADV-04)', () => {
     // Undo: the same folder and the same books, saved again; the message is gone
     await undoButton(window).click()
     await expectCardTitles(window, ['a', 'B', 'c'])
-    await expect(window.getByText('All books (3)')).toBeVisible()
+    await expect(shelfCounts(window)).toHaveText([/^3 books/])
     expect((await libraryState(window)).folders).toEqual([folder.dir])
     await expect.poll(savedFolders(userDataDir), { timeout: 5000 }).toEqual([folder.dir])
     await expect.poll(() => toastTexts(window)).toEqual([])
@@ -353,7 +355,7 @@ test.describe('library: undo after removing a folder (ADV-04)', () => {
     await addFolderFromEmpty(app, window, folder.dir)
     await expectCardTitles(window, ['a', 'b'])
     // a.pdf is read (it is in Recent), then b.pdf is the open book; a.pdf's file goes away
-    await bookCards(window).first().click()
+    await openBookFromLibrary(window, 'a')
     await expect.poll(async () => (await getOpenBook(window))?.fileName).toBe('a.pdf')
     expect(await openPath(window, folder.path('b.pdf'))).toBe('opened')
     await rm(folder.path('a.pdf'))
@@ -363,7 +365,7 @@ test.describe('library: undo after removing a folder (ADV-04)', () => {
     await expect(recentCard(window, 'a').getByText('Missing', { exact: true })).toBeVisible()
 
     // the Missing card says why it can't open; the library stays, and Remove folder answers at once
-    await recentCard(window, 'a').click()
+    await openRecentBook(window, 'a')
     await expect.poll(() => toastTexts(window), { timeout: 10_000 }).toHaveLength(1)
     expect((await libraryState(window)).shown).toBe(true)
     await removeFolderButtons(window).first().click({ timeout: 5000 })

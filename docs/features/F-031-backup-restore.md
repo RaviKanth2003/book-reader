@@ -45,6 +45,10 @@ Out (the backlog line is in `docs/backlog.md`; the rest go there when the spec i
   `books\<key>.json` (changes not yet on disk are flushed first), and nothing else; the dialog shows
   `Backed up 2 books and 5 highlights to "Book Reader backup <YYYY-MM-DD>.json".` (singular `1
   book`, `1 highlight`); 0 blocked requests.
+  (Changed by F-067, 2026-12-26: `Back up…` and `Restore…` are in the Data block of the Settings
+  screen (F-064). The restore question is the one dialog left there; its backdrop is the scrim in
+  every theme. A backup that holds `look: "classic"` or `"japanese"` is restored whole and shown
+  in Margin (F-067 AC-3).)
 - AC-2: Given that backup, then a highlight deleted, the theme set to Dark and a third book
   opened, when I click "Restore…", choose the backup (dialog stubbed) and confirm `Restore your
   data from <date, time>? Your current data is set aside first, and Book Reader restarts.` with
@@ -276,3 +280,12 @@ Out (the backlog line is in `docs/backlog.md`; the rest go there when the spec i
 ## Gate 1
 Gate 1: ready (Fable for the learner, 2026-11-28). F-012 and F-027 show `done (review)` and become
 `done` when the v0.4 gate closes; that does not block Gate 1. Build after v0.4 closes.
+
+## Changed by F-057 (2026-12-26)
+A backup carries my shelves with no new code: their names are in `settings.json` (`shelves`) and what
+stands on them in each book's file (`shelfIds`). A backup made before F-057 restores with no shelves and
+no error. Every shelved book has a book file, also a never-opened one, so a large library reaches the
+2,000-file limit sooner (backlog, "needs a decision").
+
+## Changed by F-064 (2026-12-26)
+In the Margin look `Back up…`, `Restore…` and the result line stand in the `Your data` block of the Settings screen. The restore question is still a dialog; while it is open `Escape` closes only the question, and `Ctrl+,` and the rail's `Settings` do nothing until it is answered.

@@ -3,6 +3,7 @@ import { readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
+  deferred,
   fsError,
   makeFs,
   makeHarness,
@@ -206,5 +207,40 @@ describe('F-007 rejectOnSaveFailure', () => {
     expect(file.get().data.alpha).toBe('old')
     expect(await raw()).toBe(before)
     expect(h.notices.map((n) => n.kind)).toEqual(['read-only'])
+  })
+})
+
+describe('F-057 rejectOnSaveFailure beside another change', () => {
+  // Catches: the failed shelf save putting memory back to before it, dropping a theme chosen while
+  // it was pending; the refused shelf left on disk by the other patch's write.
+  it('F057_AC9_failedStrictPatchKeepsOtherChange', async () => {
+    const real = h.create()
+    const reached = deferred()
+    const release = deferred()
+    let calls = 0
+    // alpha plays the theme, beta the shelves: the first strict save of beta fails late
+    const failing = {
+      load: real.load.bind(real),
+      save: (name: string, data: object): Promise<void> => {
+        calls += 1
+        if (calls !== 2) return real.save(name, data)
+        reached.resolve()
+        return release.promise.then(() => Promise.reject(fsError('EACCES')))
+      }
+    }
+    const file = make(failing as never)
+    await file.load()
+    await file.patch({ alpha: 'light', beta: 'before' })
+
+    const strict = file.patch({ beta: 'refused' }, { rejectOnSaveFailure: true })
+    await reached.promise
+    const other = file.patch({ alpha: 'dark' })
+    release.resolve()
+    await expect(strict).rejects.toThrow()
+    await other
+    await file.flush()
+
+    expect(file.get().data).toEqual({ alpha: 'dark', beta: 'before' })
+    expect(JSON.parse(await raw())).toEqual({ schemaVersion: 1, alpha: 'dark', beta: 'before' })
   })
 })

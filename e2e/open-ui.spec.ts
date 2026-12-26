@@ -9,7 +9,7 @@ import { openPath, pushStorageNotice, setReadDelay } from './helpers/open-book'
 
 const BUDDHA = 'Dr_Walpola_Rahula_What_the_Buddha_Taught.pdf'
 const JAVA = 'java precisely.pdf'
-const HEADING = 'Pick a book to start reading'
+const HEADING = 'Your shelf is empty.'
 const THEMES = ['light', 'sepia', 'dark']
 
 /** The computed color of the first element matching `selector`, and of `var(--token)`. */
@@ -43,7 +43,7 @@ test.describe('open book UI', () => {
           window.screenshot({ path: join(outDir, `${theme}-${state}.png`) })
 
         // Empty state.
-        await expect(window.getByRole('button', { name: 'Open a book', exact: true })).toBeVisible()
+        await expect(window.getByRole('button', { name: 'Open a file', exact: true })).toBeVisible()
         await expect(window.getByText('or drop a PDF here')).toBeVisible()
         await shot('empty')
 
@@ -191,7 +191,7 @@ test.describe('open book UI', () => {
     try {
       await setReadDelay(app, 1000)
       await stubOpenDialog(app, generated('not-a-pdf.pdf'))
-      const openButton = window.getByRole('button', { name: 'Open a book', exact: true })
+      const openButton = window.getByRole('button', { name: 'Open a file', exact: true })
       await openButton.focus()
       await expect(openButton).toBeFocused()
       await window.keyboard.press('Enter')
@@ -200,7 +200,7 @@ test.describe('open book UI', () => {
       await expect(window.getByTestId('loading-indicator')).toBeVisible({ timeout: 2000 })
       await expect(openButton).toHaveCount(0)
 
-      // It fails: the error toast shows, the empty state is back with "Open a book" focused.
+      // It fails: the error toast shows, the empty state is back with "Open a file" focused.
       await expect(window.locator('[data-testid="toast"][data-tone="error"]')).toHaveCount(1, {
         timeout: 5000
       })
@@ -217,11 +217,24 @@ test.describe('open book UI', () => {
     const { window } = launched
     try {
       await window.evaluate(`document.documentElement.setAttribute('data-theme', 'sepia')`)
-      const muted = (await window.evaluate(
-        `getComputedStyle(document.documentElement).getPropertyValue('--text-muted')`
-      )) as string
-      // 4.70:1 on --reading-bg (the old #74624A gave 4.42:1, under the 4.5:1 rule)
-      expect(muted.trim().toLowerCase()).toBe('#705e46')
+      const tokenOf = async (name: string): Promise<string> =>
+        ((await window.evaluate(
+          `getComputedStyle(document.documentElement).getPropertyValue('${name}')`
+        )) as string)
+          .trim()
+          .toLowerCase()
+      const muted = await tokenOf('--text-muted')
+      // Margin's Sepia value, and the 4.5:1 rule on --reading-bg
+      expect(muted).toBe('#5c5240')
+      const luminance = (hex: string): number => {
+        const [r, g, b] = [1, 3, 5].map((i) => {
+          const x = parseInt(hex.slice(i, i + 2), 16) / 255
+          return x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4
+        })
+        return 0.2126 * (r ?? 0) + 0.7152 * (g ?? 0) + 0.0722 * (b ?? 0)
+      }
+      const [light, dark] = [luminance(await tokenOf('--reading-bg')), luminance(muted)].sort((a, b) => b - a)
+      expect(((light ?? 0) + 0.05) / ((dark ?? 0) + 0.05)).toBeGreaterThanOrEqual(4.5)
     } finally {
       await launched.close()
     }

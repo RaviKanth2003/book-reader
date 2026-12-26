@@ -14,6 +14,9 @@ file, "F-039 Gate 2"). The full e2e suite has not run on this code; it runs when
 (learner rule, 2026-12-25, which replaces "once at the end of this merge wave, on the F-047 branch").
 A failure in that run that names bookmarks reopens this acceptance.
 
+(Changed by F-067, 2026-12-26: the Bookmarks panel is on the left, opened from the rail (F-063);
+the bookmark ribbon is on the bar (F-059); the 640 x 480 rule is F-061 AC-1 and F-063 AC-6.)
+
 ## User story
 As a reader, I want to mark a page without highlighting anything on it, see my marked pages in a
 list and jump back to one with a click, so that I can keep my place in more than one part of a book
@@ -340,3 +343,6 @@ By the product-owner agent (`docs/reviews/po-decisions-v0.9.md`, "F-039 Gate 2")
 
 ## Open questions
 None.
+
+## Changed by F-063 (2026-12-26)
+In the Margin look the panel stands at the left, beside the rail; a row is the ribbon and its one label (`rowLabel`) at 15 px, the current one with a 2 px ink ring. Classic and Japanese: unchanged.

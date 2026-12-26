@@ -11,12 +11,14 @@
 // a stamp main computes from its own stat.
 import { win32 } from 'node:path'
 import type { BookTitle, LibraryBook, LibraryScan, ReadBookResult, RecentBook } from '../../shared/ipc'
+import { isSharePath, type SavedPosition } from '../book-state/book-state'
 import type { BookAccess } from '../book-access'
 import { readBook, type BookFs } from '../book-files'
 import type { Log } from '../log'
 import type { SettingsFile } from '../saved/app-files'
 import { folderKey, MAX_LIBRARY_FOLDERS } from '../saved/library-folders'
 import type { SavedFile } from '../saved/saved-file'
+import { liveShelves, shelvesOf } from '../shelves/shelf-rules'
 import { cutTitle, exceeds, MAX_SAVE_TITLE_CHARS, type TitlesFile } from '../saved/titles-file'
 import { createAllowList } from './allow-list'
 import { coverFileName, coverStamp, isWebp, type Covers } from './covers'
@@ -61,9 +63,13 @@ export interface LibraryDeps {
   /** F-012: the Recent books (book-state's `recent()`); `scan()` returns them as `recent`. */
   recent(): Promise<RecentBook[]>
   /** F-060: book-state's saved positions by the scan's book keys. */
-  positions?(keys: readonly string[]): Promise<ReadonlyMap<string, { page: number; pageCount: number }>>
+  positions?(keys: readonly string[]): Promise<ReadonlyMap<string, SavedPosition>>
   /** The paths besides the scan that library:open accepts: F-012's `recentBooks`. */
   extraPaths(): readonly string[]
+  /** Whether the reader opened this path in this session; left out: no path was. */
+  openedThisSession?(path: string): boolean
+  /** Told each path `open` accepted: the reader asked for it, also when its file turns out to be gone. */
+  onOpen?(path: string): void
   /** F-062: the book key of a network path without touching it (no realpath). */
   networkKey?(path: string): string
   /** Main's folder dialog, or the test stub. */
@@ -73,6 +79,10 @@ export interface LibraryDeps {
   log: Pick<Log, 'info' | 'warn'>
   now(): number
 }
+
+export type ShelfBookResult =
+  | { ok: true; path: string; key: string }
+  | { ok: false; reason: 'invalid' | 'not-listed' | 'missing' }
 
 export interface Library {
   scan(): Promise<LibraryScan>
@@ -85,6 +95,8 @@ export interface Library {
   restoreFolder(path: unknown): Promise<LibraryScan>
   read(path: unknown): Promise<ReadBookResult>
   open(path: unknown): boolean
+  /** F-051: the paths `open` also accepts: those of the latest `notebook:load` answer. */
+  setNotebookPaths(paths: readonly string[]): void
   getCover(path: unknown): Promise<Uint8Array | null>
   saveCover(path: unknown, bytes: unknown): Promise<void>
   /** F-027: caches the PDF title of a listed book (cut to 400 code points); never logs it. */
@@ -93,6 +105,8 @@ export interface Library {
   isKnownPath(path: string): boolean
   /** F-062: a known book's key: the scan's own; a network path's without disk access. */
   bookKeyOfKnown(path: string): string
+  /** F-057: a book that may go on a shelf: a listed path whose file is there, with its book key. */
+  shelfBook(path: unknown): Promise<ShelfBookResult>
   /** Test hook: library:read calls that reached the file system. */
   readsDone(): number
 }
@@ -137,7 +151,18 @@ export function createLibrary(deps: LibraryDeps): Library {
     return path
   }
 
-  const stampOf = async (path: string): Promise<{ size: number; stamp: string } | null> => {
+  /**
+   * A share path that is only in Recent and wasn't opened in this session: session.json can hold any
+   * path (planted, restored), so drawing the Library must not contact its host. `open` still works.
+   */
+  const mustNotTouch = (path: string): boolean =>
+    isSharePath(path) && !scanKeys.has(path) && deps.openedThisSession?.(path) !== true
+
+  /** The path's book key; a path that must not be touched gets it without realpath. */
+  const keyOfPath = (path: string): string =>
+    deps.networkKey !== undefined && mustNotTouch(path) ? deps.networkKey(path) : deps.bookKey(path)
+
+  const stampOnDisk = async (path: string): Promise<{ size: number; stamp: string } | null> => {
     try {
       const info = await bookFs.stat(path)
       return { size: info.size, stamp: coverStamp({ size: info.size, mtimeMs: info.mtimeMs ?? 0 }) }
@@ -145,6 +170,10 @@ export function createLibrary(deps: LibraryDeps): Library {
       return null
     }
   }
+
+  /** Null for a file that can't be stat-ed, and for a path that must not be touched. */
+  const stampOf = (path: string): ReturnType<typeof stampOnDisk> =>
+    mustNotTouch(path) ? Promise.resolve(null) : stampOnDisk(path)
 
   /** F-027: `read` when the cached entry for the key was read at this stamp, else `unread`. */
   const titleOf = (
@@ -187,7 +216,7 @@ export function createLibrary(deps: LibraryDeps): Library {
     const titleEntries = titles.get().data.titles
     const keyOfScanned = (book: { path: string; key: string }): string =>
       scanKeyOf === undefined ? deps.bookKey(book.path) : book.key
-    let positions: ReadonlyMap<string, { page: number; pageCount: number }> = new Map()
+    let positions: ReadonlyMap<string, SavedPosition> = new Map()
     try {
       if (deps.positions !== undefined) positions = await deps.positions(result.books.map(keyOfScanned))
     } catch (error) {
@@ -195,7 +224,8 @@ export function createLibrary(deps: LibraryDeps): Library {
     }
     const keys = new Map<string, string>()
     const books: LibraryBook[] = await mapLimit(result.books, STAT_CONCURRENCY, async (book) => {
-      const stamp = await stampOf(book.path)
+      // The scan just found it in a folder the reader chose, so a share is fine here.
+      const stamp = await stampOnDisk(book.path)
       const key = keyOfScanned(book)
       keys.set(book.path, key)
       const cover = stamp !== null && cached.has(coverFileName(key, stamp.stamp)) ? 'cached' : 'missing'
@@ -219,6 +249,12 @@ export function createLibrary(deps: LibraryDeps): Library {
       log.warn(`[library] couldn't read the recent books: ${error instanceof Error ? error.name : 'unknown'}`)
     }
     const withTitles = await mapLimit(recent, STAT_CONCURRENCY, async (book) => {
+      if (mustNotTouch(book.path)) {
+        // Its stamp is unknown: the saved title, else none, so the page doesn't ask for one.
+        const key = keyOfPath(book.path)
+        const saved = Object.prototype.hasOwnProperty.call(titleEntries, key) ? titleEntries[key] : undefined
+        return { ...book, title: { state: 'read', title: saved?.title ?? null } as BookTitle }
+      }
       const stamp = await stampOf(book.path)
       let key: string
       try {
@@ -228,7 +264,20 @@ export function createLibrary(deps: LibraryDeps): Library {
       }
       return { ...book, title: titleOf(key, stamp?.stamp ?? null, titleEntries) }
     })
-    return { folders: result.folders, books, truncated: result.truncated, recent: withTitles }
+    // F-057: the shelves as they are now; ids of no shelf aren't sent.
+    const shelves = liveShelves(settings.get().data.shelves)
+    const onShelves = <B extends { shelfIds?: string[] }>(book: B): B => {
+      const { shelfIds, ...rest } = book
+      const ids = shelvesOf(shelfIds, shelves)
+      return (ids.length === 0 ? rest : { ...rest, shelfIds: ids }) as B
+    }
+    return {
+      folders: result.folders,
+      books: books.map(onShelves),
+      truncated: result.truncated,
+      recent: withTitles.map(onShelves),
+      ...(shelves.length === 0 ? {} : { shelves })
+    }
   }
 
   return {
@@ -295,6 +344,7 @@ export function createLibrary(deps: LibraryDeps): Library {
 
     async read(input) {
       const path = listedPath('library:read', input)
+      if (mustNotTouch(path)) return { ok: false, path, fileName: win32.basename(path), reason: 'unreadable', notOpened: true }
       const info = await stampOf(path)
       if (info !== null && info.size > MAX_LIBRARY_READ_BYTES) throw refuse('library:read', 'too-large')
       reads += 1
@@ -305,17 +355,25 @@ export function createLibrary(deps: LibraryDeps): Library {
       )
     },
 
+    setNotebookPaths(paths) {
+      allowList.replaceNotebook(paths)
+    },
+
     open(input) {
-      const path = listedPath('library:open', input)
+      // F-051: the one call that also takes the Notebook's paths.
+      if (typeof input !== 'string') throw refuse('library:open', 'not-a-string')
+      if (!allowList.mayOpen(input)) throw refuse('library:open', 'not-allowed')
+      const path = input
       deps.access.allow(path)
+      deps.onOpen?.(path)
       return true
     },
 
     async getCover(input) {
       const path = listedPath('library:get-cover', input)
       const info = await stampOf(path)
-      // F-062: a missing file has no stamp: its saved cover, for the book record.
-      if (info === null) return covers.readLatest(deps.bookKey(path))
+      // F-062: a missing file (or an untouched share) has no stamp: its saved cover.
+      if (info === null) return covers.readLatest(keyOfPath(path))
       return covers.read(deps.bookKey(path), info.stamp)
     },
 
@@ -349,8 +407,20 @@ export function createLibrary(deps: LibraryDeps): Library {
     bookKeyOfKnown(path) {
       const scanned = scanKeys.get(path)
       if (scanned !== undefined) return scanned
-      if (deps.networkKey !== undefined && /^[\\/]{2}/.test(path)) return deps.networkKey(path)
+      if (deps.networkKey !== undefined && isSharePath(path)) return deps.networkKey(path)
       return deps.bookKey(path)
+    },
+
+    async shelfBook(path) {
+      if (typeof path !== 'string') return { ok: false, reason: 'invalid' }
+      if (!allowList.isAllowed(path)) return { ok: false, reason: 'not-listed' }
+      try {
+        if (!(await bookFs.stat(path)).isFile()) return { ok: false, reason: 'missing' }
+        // The scan's own key, the one its shelves are read by.
+        return { ok: true, path, key: scanKeys.get(path) ?? deps.bookKey(path) }
+      } catch {
+        return { ok: false, reason: 'missing' }
+      }
     },
 
     readsDone: () => reads

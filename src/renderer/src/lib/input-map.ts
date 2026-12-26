@@ -225,3 +225,9 @@ export function decideBookmarkKey(
   if (ctx.loading || ctx.focus === 'text') return { kind: 'none' }
   return { kind: 'toggle' }
 }
+
+/** F-065: M (also Shift+M) turns Margin notes on or off; in a text input it types. */
+export function isMarginNotesKey(e: NavKey, focus: FocusKind): boolean {
+  if (e.key !== 'm' && e.key !== 'M') return false
+  return !e.ctrlKey && !e.altKey && e.metaKey !== true && !e.repeat && focus !== 'text'
+}

@@ -1,15 +1,19 @@
 import { describe, expect, it, vi } from 'vitest'
+import type { Look } from '../../../../shared/themes'
 import { createSettingsStore } from '../../stores/settings-store'
 import { startThemeSync } from './apply-theme'
 
-function setup(initial?: 'sepia' | 'dark', initialLook: 'classic' | 'japanese' = 'classic') {
+/** F-067: Margin is the only look, so a second value (to see a change) is one the type doesn't know. */
+const OTHER_LOOK = 'another' as string as Look
+
+function setup(initial?: 'sepia' | 'dark', initialLook: Look = 'margin') {
   const store = createSettingsStore({
-    getSettings: () => Promise.resolve({ data: { theme: 'light', defaultZoom: 'fit-spread', defaultDirection: 'ltr', highlightColor: 'sunny', look: 'classic' }, readOnly: false }),
+    getSettings: () => Promise.resolve({ data: { theme: 'light', defaultZoom: 'fit-spread', defaultDirection: 'ltr', highlightColor: 'sunny', look: 'margin' }, readOnly: false }),
     patchSettings: (changes) =>
-      Promise.resolve({ data: { theme: changes.theme ?? 'light', defaultZoom: 'fit-spread', defaultDirection: 'ltr', highlightColor: 'sunny', look: 'classic' }, readOnly: false }),
+      Promise.resolve({ data: { theme: changes.theme ?? 'light', defaultZoom: 'fit-spread', defaultDirection: 'ltr', highlightColor: 'sunny', look: 'margin' }, readOnly: false }),
     warn: vi.fn()
   })
-  if (initial !== undefined || initialLook !== 'classic') {
+  if (initial !== undefined || initialLook !== 'margin') {
     store.setState({ settings: { theme: initial ?? 'light', defaultZoom: 'fit-spread', defaultDirection: 'ltr', highlightColor: 'sunny', look: initialLook } })
   }
   const root = { dataset: {} as DOMStringMap }
@@ -35,7 +39,7 @@ describe('theme sync (F-005)', () => {
     expect(timers).toHaveLength(0)
 
     // A change updates the theme and starts the fade, which the timer removes after 200 ms.
-    store.setState({ settings: { theme: 'sepia', defaultZoom: 'fit-spread', defaultDirection: 'ltr', highlightColor: 'sunny', look: 'classic' } })
+    store.setState({ settings: { theme: 'sepia', defaultZoom: 'fit-spread', defaultDirection: 'ltr', highlightColor: 'sunny', look: 'margin' } })
     expect(root.dataset.theme).toBe('sepia')
     expect(root.dataset.themeFading).not.toBeUndefined()
     expect(timers).toHaveLength(1)
@@ -43,13 +47,13 @@ describe('theme sync (F-005)', () => {
     timers[0]?.callback()
     expect(root.dataset.themeFading).toBeUndefined()
 
-    store.setState({ settings: { theme: 'dark', defaultZoom: 'fit-spread', defaultDirection: 'ltr', highlightColor: 'sunny', look: 'classic' } })
+    store.setState({ settings: { theme: 'dark', defaultZoom: 'fit-spread', defaultDirection: 'ltr', highlightColor: 'sunny', look: 'margin' } })
     expect(root.dataset.theme).toBe('dark')
     expect(root.dataset.themeFading).not.toBeUndefined()
 
     // After the unsubscribe nothing follows the store.
     stop()
-    store.setState({ settings: { theme: 'light', defaultZoom: 'fit-spread', defaultDirection: 'ltr', highlightColor: 'sunny', look: 'classic' } })
+    store.setState({ settings: { theme: 'light', defaultZoom: 'fit-spread', defaultDirection: 'ltr', highlightColor: 'sunny', look: 'margin' } })
     expect(root.dataset.theme).toBe('dark')
   })
 
@@ -64,33 +68,33 @@ describe('theme sync (F-005)', () => {
   // Catches: a sync that sets data-look only at start (no change at once), one that fades the
   // look (the look has no fade flag), and one that lets a look change disturb data-theme.
   it('F033_AC2_lookSyncSetsDataLookAtStartAndOnChange', () => {
-    const initial = setup(undefined, 'japanese')
+    const initial = setup(undefined, OTHER_LOOK)
     startThemeSync(initial.store, initial.root, initial.setTimer)
-    expect(initial.root.dataset.look).toBe('japanese')
+    expect(initial.root.dataset.look).toBe(OTHER_LOOK)
     expect(initial.root.dataset.theme).toBe('light')
 
     const { store, root, timers, setTimer } = setup()
     const stop = startThemeSync(store, root, setTimer)
-    expect(root.dataset.look).toBe('classic')
+    expect(root.dataset.look).toBe('margin')
 
-    store.setState({ settings: { ...store.getState().settings, look: 'japanese' } })
-    expect(root.dataset.look).toBe('japanese')
+    store.setState({ settings: { ...store.getState().settings, look: OTHER_LOOK } })
+    expect(root.dataset.look).toBe(OTHER_LOOK)
     expect(root.dataset.theme).toBe('light')
     expect(root.dataset.themeFading).toBeUndefined()
     expect(timers).toHaveLength(0)
 
-    store.setState({ settings: { ...store.getState().settings, look: 'classic' } })
-    expect(root.dataset.look).toBe('classic')
+    store.setState({ settings: { ...store.getState().settings, look: 'margin' } })
+    expect(root.dataset.look).toBe('margin')
 
     // A theme change keeps the look.
-    store.setState({ settings: { ...store.getState().settings, look: 'japanese' } })
+    store.setState({ settings: { ...store.getState().settings, look: OTHER_LOOK } })
     store.setState({ settings: { ...store.getState().settings, theme: 'dark' } })
-    expect(root.dataset.look).toBe('japanese')
+    expect(root.dataset.look).toBe(OTHER_LOOK)
     expect(root.dataset.theme).toBe('dark')
 
     stop()
-    store.setState({ settings: { ...store.getState().settings, look: 'classic' } })
-    expect(root.dataset.look).toBe('japanese')
+    store.setState({ settings: { ...store.getState().settings, look: 'margin' } })
+    expect(root.dataset.look).toBe(OTHER_LOOK)
   })
 })
 

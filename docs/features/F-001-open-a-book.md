@@ -37,12 +37,16 @@ still pass.
   window shows an "Open a book" button and the text "or drop a PDF here"; when I click the button
   or press `Ctrl+O`, then `showOpenDialog` is called with the single filter
   `{ name: 'PDF', extensions: ['pdf'] }`.
+  (Changed by F-067, 2026-12-26: the big button reads `Open a file` and stands on the empty
+  Library (`Your shelf is empty.`); there is no toolbar and no button named `Open`.)
 - AC-2: Given the file dialog, when I choose `Dr_Walpola_Rahula_What_the_Buddha_Taught.pdf`, then
   the window title is "Dr Walpola Rahula What the Buddha Taught — Book Reader" (changed by F-027,
   2026-11-27: the title rule, not the raw file name; the PDF's own title when it has a sensible
   one), the open-book
   state reports 65 pages and current page 1, and the toolbar shows the Open button. While reading
   the file takes longer than 300 ms, a loading indicator with the file name is shown.
+  (Changed by F-067, 2026-12-26: with a book open there is no Open button on screen: `Ctrl+O`
+  opens the file dialog, and the Library (`Ctrl+L`) has `Open a file` (F-061).)
 - AC-3: Given the app is open, when I drop one PDF onto the window, then it opens exactly as in
   AC-2, and the window still shows the app (it doesn't navigate to the file).
 - AC-4: Given the app is open, when I drop a file whose name doesn't end in `.pdf` (any case), a
@@ -58,6 +62,7 @@ still pass.
   is kept too; the history is cleared only when the open document changes.) If a second open starts while one is still loading, the latest one
   wins and the earlier one is cancelled. (`destroy` is called once on the previous document,
   observed with a spy.)
+  (Changed by F-067, 2026-12-26: the "button" route is the Library's `Open a file`.)
 - AC-7: Given the window is open, when the main process sends a storage notice, then a message
   with the notice's text appears and stays until I dismiss it; several notices stack, newest on
   top.

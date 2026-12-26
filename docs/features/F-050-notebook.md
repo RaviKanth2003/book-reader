@@ -355,3 +355,9 @@ Decided by the product-owner agent in the learner's place (`docs/reviews/po-deci
 
 ## Open questions
 None.
+
+## Changed by F-064 (2026-12-26)
+In the Margin look the Notebook is a white column 720 px wide on the desk colour. Each book's group starts with a 6 x 32 px block in the book's cloth colour (the Library's colour for it), its title, and at the right its count and `Missing` or `Network drive`. A row has a 12 px square in the highlight's mark colour, the text at 15 px (up to two lines), a note on its own line, and the page at the right in Mono; rows are at least 44 px and as high as they need (measured), not one fixed height, and the windowed list still mounts at most AC-6's bound. Data, order, caps and every sentence are unchanged; Classic and Japanese look as before.
+
+## Changed by F-051 (2026-12-26)
+In the Margin look only: a filter box stands under the count line, and each row is a button that opens its book at that highlight (F-051). While a filter is applied the count line reads `<shown> of <all> highlights` and each group's count the same for its book; books without a matching row are hidden. The heading line holds only `Back to <title>`. Within a session the Notebook remembers the filter text and the opened row (not a tab); after a restart the box is empty. `NotebookBook.path` of the latest `notebook:load` answer may be sent to `library:open` (never a network share path). Classic and Japanese: rows stay plain text with no filter box, as above.

@@ -3,7 +3,6 @@
 // dialog. Nothing here can open a link: main does, after a valid "Open".
 import '@fontsource-variable/atkinson-hyperlegible-mono'
 import '@fontsource-variable/atkinson-hyperlegible-next'
-import '@fontsource-variable/nunito'
 import '../styles.css'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'

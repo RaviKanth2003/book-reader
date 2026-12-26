@@ -44,12 +44,16 @@ Out (goes to docs/backlog.md):
   F-049's result list; `Escape` with the focus in that list closes the list and puts the focus
   back in the search input, and a second `Escape` there closes the box); given `rtl.pdf` and the query "פרק", then each of its 12
   pages has at least one match; in both reading directions.
+  (Changed by F-067, 2026-12-26: search is the Search panel on the left (F-063 AC-3, AC-4):
+  `Ctrl+F` or the rail's `Search` opens it; closing it gives the focus to that rail button.)
 - AC-2: Given `highlight-text.pdf` showing [2, 3] and a query matching S1, then the current match's
   marked box is within 2 px of F-008's text-range boxes for S1 on each side, at fit spread and at
   200%; other matches on the shown spread have the softer mark; at 200%, going to a match outside
   the view scrolls the reading area so its box is fully visible; the marks are drawn above the
   page filter, so they are visible in Light, Sepia and Dark; moving to a match on another spread
   removes the old spread's marks.
+  (Changed by F-067, 2026-12-26: matches are ink outlines, 1 px and 2 px for the current one, with
+  no fill (F-063 AC-5).)
 - AC-3: Given a book open, when the query has no match, then the box says "No matches" and the
   page doesn't move; given `scanned.pdf` with `ocr: 'off'`, then it says "This book has only scanned pages. Turn
   on "Read text on scanned pages" in Settings to search it.", and with `ocr: 'auto'` and no page
@@ -59,6 +63,8 @@ Out (goes to docs/backlog.md):
   1,000 matches the search stops and the count reads "<i> of 1,000+"; with no book open the
   "Search" button is disabled and `Ctrl+F` does nothing; after searching for `zebra-quartz-7`,
   `main.log` doesn't contain it (D10).
+  (Changed by F-067, 2026-12-26: "No matches" stands in the Search panel; the 640 x 480 rule is
+  F-063 AC-6.)
 - AC-4: Given `javabook.pdf` open at its first spread in a 1600 × 900 window, when I search for
   "class", then the count starts growing within 1 s and the full count is reached within 30 s;
   during the search, pressing `→` 5 times at one press per 500 ms shows spreads whose canvases
@@ -181,3 +187,9 @@ AC-4's 30 s is an estimate (about 1,300 text extractions); the planner measures 
 Recognized scanned pages are searched (F-020 AC-3): AC-1's note and AC-3's scanned-only sentence are
 replaced by F-020's sentences, the Out line "Search on scanned pages" is done, and `scannedSkipped`
 splits into `unreadSkipped` and `offSkipped`.
+
+## Changed by F-063 (2026-12-26)
+In the Margin look search is one panel at the left (field, count line, notes, results); there is no floating box. A match on the page is an ink outline, 1 px, the current one 2 px, never a tint. `Escape` in the field and `Close` leave the focus on the page; `Enter` and `Shift+Enter` also step from the page while the panel is open. Classic and Japanese: unchanged.
+
+## Changed by F-051 (2026-12-26)
+`Ctrl+F` with the Margin Notebook shown puts the focus in the Notebook's filter box and selects its text; the book's search does not open behind it, also with a book open. Everywhere else the key is unchanged. The filter uses this feature's text rules (`normalizeQuery`, `normalizeText`).

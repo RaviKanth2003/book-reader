@@ -3,8 +3,8 @@
 // reads through globalThis.
 //
 // The panel's test contract (the builder must give the elements these ids and names):
-//   button "Contents (Ctrl+Shift+C)"      the toolbar button (aria-pressed while the panel is open)
-//   [data-testid="contents-panel"]        the docked panel (320 px wide, on the right edge)
+//   button "Contents"                     the rail's button (aria-pressed while the panel is open)
+//   [data-testid="contents-panel"]        the docked panel (320 px wide, beside the rail)
 //   heading "Contents"                    its title
 //   button "Close contents"               the close button
 //   [data-testid="contents-list"]         the scrolling list of rows
@@ -22,10 +22,11 @@ import { expect, type Locator, type Page } from '@playwright/test'
 import { readFile } from 'node:fs/promises'
 import type { BookReaderTestHook } from '../../src/shared/e2e'
 import { generated } from './fixtures'
+import { railButton } from './view-menu'
 
 type HookHost = { __bookReaderTest: BookReaderTestHook }
 
-export const CONTENTS_BUTTON_LABEL = 'Contents (Ctrl+Shift+C)'
+export const CONTENTS_BUTTON_LABEL = 'Contents'
 export const SHORTCUT = 'Control+Shift+C'
 export const OUTLINE_PDF = 'outline.pdf'
 export const SPRING = 'Build+Your+API+with+Spring.pdf'
@@ -50,9 +51,8 @@ export const OUTLINE_ROWS = [
 
 // ---- elements ------------------------------------------------------------------------------
 
-/** The toolbar's button, or the Margin rail's (F-061: its name is plain). */
-export const contentsButton = (window: Page): Locator =>
-  window.getByRole('button', { name: /^Contents( \(Ctrl\+Shift\+C\))?$/ })
+/** The rail's button. */
+export const contentsButton = (window: Page): Locator => railButton(window, CONTENTS_BUTTON_LABEL)
 export const contentsPanel = (window: Page): Locator => window.getByTestId('contents-panel')
 export const contentsTitle = (window: Page): Locator =>
   contentsPanel(window).getByRole('heading', { name: 'Contents', exact: true })
@@ -92,10 +92,10 @@ export async function currentTitles(window: Page): Promise<string[]> {
 
 // ---- opening and waiting -------------------------------------------------------------------
 
-/** Opens the panel with the toolbar button or the shortcut and waits until it is shown. */
+/** Opens the panel with the rail's button or the shortcut and waits until it is shown. */
 export async function openContents(window: Page, via: 'button' | 'key' = 'button'): Promise<void> {
   if (via === 'button') {
-    await expect(contentsButton(window), 'the toolbar has a "Contents" button').toHaveCount(1)
+    await expect(contentsButton(window), 'the rail has a "Contents" button').toHaveCount(1)
     await contentsButton(window).click()
   } else {
     await window.keyboard.press(SHORTCUT)
